@@ -1,15 +1,10 @@
-"""Concrete editor traces, replayed through the same pinned workflow as release."""
-import json
+"""Concrete editor traces verified directly through verification.graphcheck."""
 import unittest
 from copy import deepcopy
 from fractions import Fraction
-from hashlib import sha256
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from formal_graph import crossing_measure, crossing_pairs, turns
-from verification.scopecheck import digest
-from verification.workflow import validate_flow, verify_flows
+from verification import graphcheck
 
 
 def port(pid, side="out", data="number"):
@@ -44,37 +39,36 @@ def supply_chain():
 
 
 class GraphTests(unittest.TestCase):
-    def setUp(self):
-        temp = TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name).resolve()
-
-    def pin(self, scope, before, *operations, capture="R"):
+    def replay(self, before, *operations, certificates=None):
         flow, rows = [], []
+        current = before
         for i, (params, after, observed) in enumerate(operations):
             step = dict(params, id=f"op{i}")
             if i == 0 or step["kind"] == "state":
-                step["before"] = before
+                step["before"] = current
             if step["kind"] == "state":
                 step["after"] = after
             flow.append(step)
-            rows.append(dict(observed, id=step["id"], ms=i + 1, before=before, after=after))
-            before = after
-        capabilities = {f"port-{step['edit']}" if step["kind"] == "ports" else step["kind"]
-                        for step in flow if step["kind"] != "state"}
-        case = dict(flow=flow, graph_operations=sorted(capabilities))
-        validate_flow(case)
-        proof = dict(scope=scope, case_sha256=digest(case), build="B", capture_id=capture, steps=rows)
-        data = json.dumps(proof).encode()
-        name = f"{scope}-{capture}.json"
-        (self.root / name).write_bytes(data)
-        return case, dict(artifact=name, sha256=sha256(data).hexdigest())
-
-    def replay(self, before, *operations, certificates=None):
-        case, ref = self.pin("edit", before, *operations)
-        cases = dict(edit=case)
-        return verify_flows(cases, cases, dict(build="B", capture_id="R", flows=dict(edit=ref)), self.root,
-                            certificates=certificates)
+            rows.append(dict(observed, id=step["id"], ms=i + 1, before=current, after=after))
+            current = after
+        graphcheck.validate_sequence(flow)
+        issued = set()
+        queries = {}
+        seen_collapse = set()
+        for step, row in zip(flow, rows):
+            if step["kind"] == "state":
+                graphcheck.remember_ids(row["before"], issued)
+                graphcheck.remember_ids(row["after"], issued)
+                continue
+            graphcheck.validate(step)
+            res = graphcheck.verify(step, row, issued=issued, certificates=certificates)
+            if step["kind"] == "collapse":
+                seen_collapse.update(res)
+            queries[step["id"]] = res
+        if any(step["kind"] == "collapse" for step in flow):
+            if not {"through", "disconnected"} <= seen_collapse:
+                raise ValueError("collapse checks require both a through-group path and a disconnected group in the same run")
+        return queries
 
     def test_move_nested_overlapping_selection_once_including_hidden_descendants(self):
         load = (dict(kind="state"), nested(0), {})
@@ -231,22 +225,6 @@ class GraphTests(unittest.TestCase):
             self.replay(graph, (dict(east, queries=[]), left, dict(paths=[])))
         with self.assertRaisesRegex(ValueError, "fictitious"):
             self.replay(graph, (east, left, through), (west, both, dict(paths=[["Cedar", "West", "Depot"]])))
-
-        # A second legitimate path must not replace the through-group witness on a partial repeat.
-        for snapshot in (graph, left, right):
-            snapshot["edges"]["direct"] = edge("source", "mill")
-        cases, refs = {}, {}
-        cases["east"], refs["east"] = self.pin("east", graph, (east, left, through))
-        cases["west"], refs["west"] = self.pin("west", graph, (west, right, disconnected))
-        primary = verify_flows(cases, cases, dict(build="B", capture_id="R", flows=refs), self.root, certificates=[])
-        for result in (through, dict(paths=[["Cedar", "Mill"]])):
-            _, ref = self.pin("east", graph, (east, left, result), capture="repeat")
-            repeat = dict(build="B", capture_id="repeat", flows={"east": ref})
-            if result == through:
-                verify_flows(cases, repeat["flows"], repeat, self.root, primary_queries=primary)
-            else:
-                with self.assertRaisesRegex(ValueError, "repeat changed"):
-                    verify_flows(cases, repeat["flows"], repeat, self.root, primary_queries=primary)
 
     def test_repeated_copy_remaps_subtree_internal_and_both_boundary_directions(self):
         def cluster(tag, x, keep):

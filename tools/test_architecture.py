@@ -7,7 +7,6 @@ from pathlib import Path
 import unittest
 
 import formal
-import measure
 import primitives
 import ui_model
 
@@ -107,9 +106,6 @@ class ArchitectureTests(unittest.TestCase):
         cycles = _sccs(mod_of, edges)
         self.assertEqual(cycles, [], f"Unexpected dependency cycle(s) in tools/: {cycles}")
 
-    def test_measure_names_match_registered_measures(self):
-        self.assertEqual(set(measure.MEASURES), set(primitives.MEASURE_NAMES))
-
     def test_formal_sources_exist(self):
         missing = [rel for rel in formal.SOURCES if not (ROOT / rel).is_file()]
         self.assertEqual(missing, [], f"Missing formal.SOURCES entries: {missing}")
@@ -136,7 +132,6 @@ class ArchitectureTests(unittest.TestCase):
                 "VERIFICATION_CALCULI", "proof_ceiling", "support", "verification_calculus",
             },
             "ontology": {"TBox", "derive_closure", "load_vocabularies", "validate_tbox_and_abox"},
-            "measure": {"parse_json", "same_state", "wilson"},
         }
         mod_of, _ = _module_graph()
         offenders: list[str] = []

@@ -1,8 +1,6 @@
 """Compare approved and observed identities, not the provenance of either record."""
 from lean_emit import id_term
-from primitives import nonblank
-
-from .scopecheck import names, record, require
+from primitives import names, nonblank, record, require
 
 
 # These models compare complete, already eligible inventories. Other rules

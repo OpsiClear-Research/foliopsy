@@ -1,6 +1,6 @@
 # Constitution and first principles
 
-[Home](../README.md) · [Design guide](guide.md) · [Research strategy](research_strategy.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Live summary](../views/constitution.md) · [Authoring](authoring.md)
+[Home](../README.md) · [Design guide](guide.md) · [Research strategy](research_strategy.md) · [Measurements](measurements.md) · [Live summary](../views/constitution.md) · [Authoring](authoring.md)
 
 [Architecture](#three-layer-architecture) · [Epistemic tiers](#epistemic-tiers) · [Tier 0 constitution](#tier-0--formal-constitution) · [Axiom families](#the-seven-axiom-families) · [Admission gates](#rule-admission-gates) · [Self-critique](#self-critique-biases-and-violations-rejected) · [Excluded myths](#tier-3--excluded-biases-myths-and-hazards)
 

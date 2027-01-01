@@ -1,7 +1,7 @@
 """Finite Python/Lean agreement checks, not proofs of Python, perception or submitted evidence."""
 from fractions import Fraction
 from itertools import chain, combinations, product
-from math import nextafter
+from math import comb, nextafter
 
 from primitives import _MISSING, nonblank as text
 import profile_checks
@@ -9,7 +9,6 @@ import calculus
 import formal_graph
 import formal_profile
 import formal_target
-import layout_metrics
 import measure
 import policy
 from decisions import _CONTEXT, _STYLES, context_from, look_of, select
@@ -161,9 +160,26 @@ def _inside(width, height, rect):
     return _term("insideBox", width, height, *rect), _bool(ok)
 
 
+def _overlap(peer_id, boxes):
+    intersections = excluded = 0
+    for a, b in combinations(boxes, 2):
+        if a.right <= b.left or b.right <= a.left or a.bottom <= b.top or b.bottom <= a.top:
+            continue
+        if a != b and (a.contains(b) or b.contains(a)):
+            excluded += 1
+        else:
+            intersections += 1
+    eligible = comb(len(boxes), 2) - excluded
+    result = (f"{intersections}/{eligible} non-contained box pairs overlap" if eligible else
+              "overlap unavailable (no non-contained box pairs)")
+    return dict(rule="space-no-overlap", peer_id=peer_id, eligible_pairs=eligible, excluded_pairs=excluded,
+                intersections=intersections if eligible else None, fraction=intersections / eligible if eligible else None,
+                detail=f"{peer_id!r}: {result}; nested pairs excluded: {excluded}.")
+
+
 def _peers(a, b):
     a, b = tuple(map(_rational, a)), tuple(map(_rational, b))
-    result = layout_metrics._overlap("pair", (measure.Box.from_rect(*a), measure.Box.from_rect(*b)))
+    result = _overlap("pair", (measure.Box.from_rect(*a), measure.Box.from_rect(*b)))
     if result["intersections"] is not None:  # Nested pairs are excluded, not disjoint.
         yield _term("peerOverlap", *a, *b), _bool(result["intersections"])
 

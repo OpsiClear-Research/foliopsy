@@ -109,3 +109,20 @@ def route_cases(graph, lines, endpoints):
             scores.append(_crossing_score(score))
     if pairs:
         yield example(f"decide (routeCrossings [{', '.join(pairs)}] = [{', '.join(scores)}])")
+
+
+class Collapse:
+    """Encode only node ordinals and the underlying valid directed links, never authored IDs."""
+    def __init__(self, nodes, links):
+        self.ids = {node: i for i, node in enumerate(sorted(nodes))}
+        self.edges = str(sorted((self.ids[a], self.ids[b]) for a, targets in links.items() for b in targets))
+        self.examples = []
+
+    def path(self, src, dst, path):
+        steps = [self.ids[node] for node in path]
+        self.examples.append(example(f"pathOK {self.edges} {self.ids[src]} {self.ids[dst]} {steps}"))
+
+    def cuts(self, src, targets, reached):
+        cut = str(sorted(self.ids[node] for node in reached))
+        for dst in targets:
+            self.examples.append(example(f"cutOK {self.edges} {self.ids[src]} {self.ids[dst]} {cut}"))

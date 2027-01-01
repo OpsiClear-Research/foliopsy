@@ -1,12 +1,12 @@
 # Measurements
 
-[Foliopsy](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release) · [Constitution](constitution.md)
+[Foliopsy](../README.md) · [Design guide](guide.md) · [Constitution](constitution.md)
 
 Measuring is one step of an audit. A measured failure can make a rule **failed**, but no measurement here makes a rule **verified**: that takes [recorded evidence](guide.md#verify-with-evidence).
 
 | You have | Use |
 | --- | --- |
-| A page | [Inspect one page](#inspect-one-page), or [adapt a reference](#adapt-a-reference) and check the result |
+| A page | [Inspect one page](#inspect-one-page) |
 | Competing designs | [Compare prototypes](#compare-prototypes) |
 | A running interface | [Test moving targets](#test-moving-targets) |
 | Coordinates, colours, timings or task results | [Measure layouts](#measure-layouts) or [test a composition](#test-a-composition) |

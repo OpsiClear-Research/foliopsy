@@ -1,13 +1,13 @@
 # Verify and review a design with Foliopsy
 
-[Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md) · [Constitution](constitution.md)
+[Home](../README.md) · [Measurements](measurements.md) · [Authoring](authoring.md) · [Constitution](constitution.md)
 
 Interfaces made by humans or AI can look good and still hide small flaws. Foliopsy does not choose a style or make a design look good. It verifies designs by finding measurable flaws with formal rules, sources and tests.
 
 - **Audit:** [In full, by hand](#verify-with-evidence) · [In full, with an agent](../skills/foliopsy/SKILL.md) · [A quick check in your browser](#audit-a-page-in-your-browser) · [One page from the command line](measurements.md#inspect-one-page) · [A claimed look](#check-a-claimed-look)
 - **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically)
 - **Constrain:** [Design brief](#get-a-design-brief) · [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
-- **Evaluate:** [Layout diagnostics](#read-layout-diagnostics) · [Composition](#test-a-composition-not-a-doctrine) · [Lean proofs](#what-lean-proves) · [Blind studies](#run-a-blind-study)
+- **Evaluate:** [Layout diagnostics](#read-layout-diagnostics) · [Composition](#test-a-composition-not-a-doctrine) · [Lean proofs](#what-lean-proves)
 
 ## Use the visual guide
 
@@ -61,7 +61,7 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 **Try motion.** With JavaScript on, expand the [appointment summary](../views/examples.html#ehr-time-motion) with **Details** and activate it again mid-transition. Does the latest action take effect immediately? Compare focus and state with **Skip animation**. Try Space or Enter on the [ticket](../views/examples.html#time-motion), [shopping bag](../views/examples.html#shop-time-motion) and [pitch guide](../views/examples.html#studio-time-motion). Consider [purpose and frequency](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) as Emil Kowalski suggests: does the movement still help on repeated use? Reduced motion and forced colours also skip transitions. On [screens](../views/examples.html#studio-screen-restraint), **Replay cues** shows competing motion when settings allow. Direct links and stills work without JavaScript.
 
-**More practice.** [Resume a mix](../examples/studio.html) or [see four faults marked in a field mapping](../examples/counterexample.html), then [connect the right amount](../examples/trial-x.html#practice). These JavaScript simulations make no real bookings or charges. Launch a task from an example to use **Back to the example**.
+**More practice.** [Resume a mix](../examples/studio.html). These JavaScript simulations make no real bookings or charges. Launch a task from an example to use **Back to the example**.
 
 ### Audit a page in your browser
 
@@ -467,87 +467,11 @@ Other limits matter in practice:
 - **Layout and type.** Box containment, overlap, grid relations, reflow order and line capacity depend on supplied geometry and font metrics. A centroid with nonnegative weights and positive total lies within the coordinate range; zero total gives no centre. This says nothing about perceived balance.
 - **Interaction.** Focus recovery needs stable IDs and an available fallback. Atomic handling of an effect and saved result for a durable intent key can establish at most one commit, not delivery. Fieldwise undo can't detect a change later reversed or a restored start date that invalidates an end date. [Concurrent undo](measurements.md#concurrent-undo) needs approved conflict units and write histories, not snapshots alone.
 - **Information.** Filtering preserves retained IDs and order. A directed path proves reachability; a set containing the source, excluding the target and closed under outgoing edges proves the opposite.
-- **Completeness.** For a [group move](release.md#workflow-evidence), correct displacements aren't enough. Lean checks a nonempty selection and exactly one row per expected ID, including every moved member. Python supplies the pre-move inventory minus ancestors allowed to refit and checks containment separately. If the original snapshot omits an unrelated node, matching the inventory can't reveal it.
+- **Completeness.** For a group move, correct displacements aren't enough. Lean checks a nonempty selection and exactly one row per expected ID, including every moved member. Python supplies the pre-move inventory minus ancestors allowed to refit and checks containment separately. If the original snapshot omits an unrelated node, matching the inventory can't reveal it.
 
-Install [Lean](https://lean-lang.org/install/) with the [pinned toolchain](../lean-toolchain) on `PATH`. [Build commands](authoring.md#build-and-check) distinguish the standalone model from the linked checks. Strict builds, `design.py --verify` and `formal.py` check the model, linked theorems, catalogue and finite Python agreement cases for the selected profile. These cases neither prove Python correct on all inputs nor exercise the application.
-
-**Optional release verification** adds [approval, coverage and evidence checks](release.md#verify-a-release). The risk inventory must include a high-risk case. Unlike routine diagnostics, this workflow requires independent repeats for all high-risk cases and any additional cases selected in the plan. Every applicable `must` needs a pass; only a demonstrated `should` failure can receive an approved exception. A coverage proof can't supply a missing observation.
+Install [Lean](https://lean-lang.org/install/) with the [pinned toolchain](../lean-toolchain) on `PATH`. [Build commands](authoring.md#build-and-check) distinguish the standalone model from the linked checks. Strict builds and `formal.py` check the model, linked theorems, catalogue and finite Python agreement cases for the selected profile. These cases neither prove Python correct on all inputs nor exercise the application.
 
 The [axiom audit](https://lean-lang.org/doc/reference/4.32.0/Axioms/) permits only `propext`, `Classical.choice` and `Quot.sound`, not `sorry` or design postulates. Generated checks are named for dependency auditing; they aren't new design theorems. Independently review the compiler, verifier and statements. Challenge a guarantee by changing a fact that should reverse it: a reduced-motion update must preserve focus as well as content. Omitting focus from the plan isn't a successful observation.
-
-## Run a blind study
-
-These are two different studies, not reports of human results. Keep private records outside the repository. Get consent for anonymous responses and timing, allow withdrawal and agree on stopping and missing-data rules in advance. Show participants only their assigned materials, **not this guide or the answer keys**.
-
-### Try the guide on unfamiliar design problems
-
-This pilot tests designers' decisions, not whether users can operate an interface. The [case sheet](../examples/review.html) collects nothing.
-
-1. Agree on the rubric below, group size, time limit and completion criteria before recruiting. Run `uv run tools/review.py plan STUDY --per-group 6`, replacing `STUDY` with a new private directory under an existing parent. Use a positive multiple of six per group for balanced case orders.
-2. Recruit designers unfamiliar with the cases. Enrol them in shuffled row order from private `key.csv` (`code,group,order`), one code each. Keep assignments fixed: `guide` receives the [example reader](../views/examples.html); `no-guide` does not. Don't reassign withdrawals.
-3. Show or print one local case at a time in assigned order: [A](../examples/review.html#only-a), [B](../examples/review.html#only-b), [C](../examples/review.html#only-c). No hints, feedback or group labels. Match setup and time allowance including lookup. Record responses by code and case; time from presentation to submission or stopping.
-4. Give an independent human reviewer the blank, shuffled `scores.csv`, rubric, cases and responses in score-sheet order. Remove identifying details, credentials, resource references and other assignment cues. Keep the reviewer blind to group, order and timing. They score the seven fields after `failure` for completed answers. The facilitator adds attempt details separately by code and case. Keep every assigned row.
-
-```csv
-code,case,seconds,finished,failure,diagnosis,priority,decision,two_feasible_options,rationale,regression_check,unsupported_intervention
-```
-
-| Attempt | Record |
-| --- | --- |
-| Started | Finite nonnegative `seconds`. `failure=yes` or `no` for an observed setup or process failure or interruption, **not** an incorrect decision. |
-| Finished | `finished=yes`; score all seven criteria `yes` or `no`. An omitted required element earns `no`. Only `two_feasible_options` on C may be `n/a` when retention is warranted. |
-| Stopped early | `finished=no`; all seven criteria `unobserved`. |
-| Not observed | Leave `seconds` empty. Enter `unobserved` for `finished`, `failure` and all seven criteria. Other blanks are unscored, not zero. |
-
-Lock scores and key separately **before** decoding. Run `uv run tools/review.py report STUDY`. By group and case, compare assigned, finished, unfinished and missing counts, process failures per observed attempt and median seconds with counts separately for finished and unfinished work. Read each criterion as yes / (yes + no) alongside unobserved and n/a counts. No observations means no estimate.
-
-Don't pool cases, treat repeated answers as independent or offset false positives against detections. The report describes entries; it cannot verify consent, blinding or evidence, or establish significance, causal benefit or compliance. If an error recurs with the guide, revise the advice and retry with fresh cases.
-
-<details>
-<summary>Facilitator and reviewer only: agree on scoring before sessions</summary>
-
-Credit a diagnosis grounded in the views, the most important consequence to address or protect, a justified change or retention, and a repeatable check with an expected result. When change is warranted, look for two distinct feasible options and a reason to prefer one. Accept other solutions that protect the outcome. Lack of a defect doesn't automatically earn credit. Score `unsupported_intervention=yes` for a fix without evidence of a problem, even alongside a justified change. Asking to test uncertainty isn't a defect claim.
-
-Compare `diagnosis` on A and B (detections) separately from `unsupported_intervention` on C (false positives). Use only observed answers for each denominator.
-
-- **A — tool library.** Two holds say “Cordless drill”. Details lose the ID; D-271 was released instead of D-184. Carry the ID through details and release, or release from an identified row with target-specific confirmation. Weigh extra steps against risk. Reorder, release D-184 and verify D-271 remains held.
-- **B — volunteer roster.** SH-302 was saved as a draft but returns as “Published”. Activity shows a draft and no notification. Prevent reliance on false coverage: derive status from the saved record, or show pending until refreshed and confirm only successful publication. Weigh immediacy against certainty. Save and return: SH-302 must show 09:30 as a draft with no notification. Stacked phone fields and equivalent 12/24-hour times aren't defects.
-- **C — print queue (control).** Retain the behaviour. Both jobs say “Annual report”, but the ID stays visible and the user confirms a reversible pause of P-184, not cancellation. On return only P-184 is **Paused** with **Resume**; P-271 remains **Queued**. Check both IDs and next actions after reordering. User-initiated status change and reflow preserving shared navigation order aren't defects.
-
-</details>
-
-### Run a blind practice comparison offline
-
-Compare two ways of connecting fields, not guided versus unguided development. Open [Trial X](../examples/trial-x.html) and [Trial Y](../examples/trial-y.html) locally **without `#practice`**. Keep the [shared brief](../examples/compare.yaml), design conditions and key away from participants.
-
-1. Recruit [likely users](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing). Within each input group (keyboard only or mouse only), randomly assign equal numbers to X and Y. Prefer one fresh attempt each. If testing both, balance X→Y and Y→X and analyse first attempts separately. Match device, viewport, zoom and access setup; allow usual assistive technology.
-2. Reload each time. Confirm only Orders ID → Ledger Reference exists and nothing is selected. Give only this prompt, without hints or demonstrations. Stop at completion or abandonment.
-
-   > Make the **Sales** amount in Ledger come from the **Total** in Orders. Show how you know which way the data goes. Then undo just your change, leaving the existing connection intact.
-
-3. Give each attempt a random code. Keep file, input and order in a separate lookup. Record endpoints at commit, direction shown, undo, final links, corrected mistakes, recovery and help requested versus given. Exclude personal data and clues to the UI.
-
-```csv
-code,committed_links,direction_shown,undo_used,final_links,original_kept,mistakes,help_requested,help_given,recovery,finished,exact,direction,restored,unassisted
-```
-
-Shuffle rows. A human reviewer independent of the designers and moderator scores the last four fields `yes`, `no` or `unobserved` **without the lookup or key**:
-
-- **Exact:** only Orders Total → Ledger Sales / Amount was added at claimed success, not Tax or Returns.
-- **Direction:** the person correctly identified source and destination before undo.
-- **Restored:** undo removed that addition; ID → Reference stayed intact throughout.
-- **Unassisted:** finished with all three yes and no help given. Self-correction counts.
-
-Lock scores before decoding. Compare counts with denominators by input and order, including mistakes, recovery, help and unfinished attempts. Two implementations cannot isolate one cue. [Automated checks cannot determine accessibility](https://www.w3.org/WAI/test-evaluate/tools/selecting/).
-
-<details>
-<summary>Reveal design conditions only after scoring</summary>
-
-Both designers originally received `examples/compare.yaml`. X also received the brief from `uv run tools/design.py examples/compare.yaml`; Y received requirements alone. Both have since been revised against the rules. Earlier simulations followed a narrow-layout repair to Y and preceded X's stable endpoint IDs. They establish neither first-draft parity nor human performance on the current pages.
-
-For separate practice only, open [X in practice mode](../examples/trial-x.html#practice) and use **Swap amount rows** to check that the connection follows the endpoints. Connect two fields and undo while the new link is highlighted. Repeat with reduced motion: only the original link should remain. Trace the cue with `uv run tools/design.py examples/editor.yaml --explain time-choreography`.
-
-</details>
 
 ## Diagnose, UI logic trees, and self-verification
 

@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
+from unicodedata import normalize
 
 import yaml
 
@@ -258,3 +260,37 @@ def valid_action_mode(mode):
 def printable(line):
     """Do not let supplied goals, IDs or parser errors inject terminal controls or status lines."""
     return line if line.isprintable() else "".join(c if c.isprintable() else ascii(c)[1:-1] for c in line)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def record(obj, label, text, other=""):
+    fields = text.split()
+    require(isinstance(obj, dict) and obj.keys() == {*fields, *other.split()}
+            and all(nonblank(obj[k]) for k in fields),
+            f"{label}: expected nonblank {text}" + (f" and fields {other}" if other else "")
+            if text else f"{label}: expected fields {other}")
+
+
+def digest(obj):
+    try:
+        canonical = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    except (TypeError, RecursionError) as exc:
+        raise ValueError(f"cannot represent as canonical JSON: {exc}") from exc
+    return sha256(canonical.encode()).hexdigest()
+
+
+def names(values, label):
+    require(isinstance(values, list) and values and all(map(nonblank, values)),
+            f"{label}: expected a nonempty list of nonblank strings")
+    unique = set(values)
+    require(len(unique) == len(values), f"{label}: duplicate entry")
+    return unique
+
+
+def identity(value, role):
+    require(nonblank(value), f"expected a nonblank {role} identity")
+    return "".join(normalize("NFKC", value).split()).casefold()

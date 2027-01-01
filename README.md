@@ -110,7 +110,6 @@ This is interface practice, not clinical advice.
 - [AI-generated UI and anti-slop profile](docs/ai-slop.md): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés
 - [Research strategy and art-history atlas](docs/research_strategy.md): bottom-up primitive × failure-operator coverage methodology (13 × 8 matrix, 25 historical lineages) and pure-Python completeness verification
 - [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth and automation tables
-- [Release verification](docs/release.md): optional approval and evidence for a specific build
 - [Change Foliopsy](docs/authoring.md): sources, builds and tests
 
 ## License

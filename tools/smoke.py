@@ -2,7 +2,7 @@
 import filecmp
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from itertools import groupby, product
+from itertools import groupby
 from pathlib import Path
 import re
 from threading import Event, Thread
@@ -25,8 +25,6 @@ REFS = (ROOT / "views/references.html").as_uri()
 LEAN = (ROOT / "views/lean.html").as_uri()
 RULES = (ROOT / "views/rules.html").as_uri()
 CASES = (ROOT / "views/cases.html").as_uri()
-TRIAL = (ROOT / "examples/trial-x.html").as_uri()
-REVIEW = (ROOT / "examples/review.html").as_uri()
 DOMAINS = {"ehr": "Medical EHR", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
 COMPACT_TOOLBAR = "ehr-shape-icons--compact-toolbar"
 # Former cross-product bookmarks and the articles they used to point to.
@@ -842,14 +840,6 @@ def guide_entry(page, orders):
 
     page.goto(GUIDE + "#state-consequences")
     expect(demo).to_have_attribute("href", "../examples/ehr.html?from=state-consequences")
-
-    # A link from a lesson must open practice, not a blind trial.
-    for anchor in ("shape-identity-stability", "shape-anchor-inset", "state-semantic-structure"):
-        page.goto(GUIDE + "#" + anchor)
-        demo.press("Enter")
-        expect(page).to_have_url(f"{TRIAL}?from={anchor}#practice")
-        expect(page.locator("#practice-progress")).to_be_visible()
-        expect(page.locator("[data-return]")).to_have_attribute("href", "../views/examples.html#" + anchor)
 
 
 def contexts(page, orders):
@@ -2390,174 +2380,6 @@ def basis(page):
     expect(detail.get_by_text("One way to fix it:", exact=True)).to_be_visible()
 
 
-def review(page, *, scripts=True):
-    page.goto(REVIEW)
-    cases = page.locator('section[id^="case-"]:visible')
-    prompts = page.locator("#brief ol li:visible")
-    expect(cases).to_have_count(3)
-    expect(prompts).to_have_count(4)
-    questions = prompts.all_inner_texts()
-    for case in "abc":
-        page.goto(REVIEW + "#only-" + case)
-        for media in ("screen", "print"):
-            page.emulate_media(media=media)
-            expect(cases).to_have_id("case-" + case)
-            expect(cases.locator(".views")).to_be_visible()
-            expect(prompts).to_have_text(questions)
-            expect(page.locator("a:visible")).to_have_count(0)
-            # Which button is filled is a fact of the case, on paper too.
-            filled = cases.locator(".actions span:last-child").last
-            expect(filled).to_have_css("print-color-adjust", "exact")
-            expect(filled).to_have_css("color", "rgb(255, 255, 255)")
-        expect(page).to_have_title(f"Case {case.upper()} · Design review" if scripts else "Design review")
-    page.emulate_media(media="screen")
-    if scripts:  # They forgive a capital letter in the address.
-        page.goto(REVIEW + "#only-B")
-        expect(cases).to_have_id("case-b")
-        page.goto(REVIEW)
-        page.get_by_role("link", name="Only C").press("Enter")
-        expect(page.locator("#case-c")).to_be_focused()
-        page.go_back()
-        expect(page.get_by_role("link", name="Only C")).to_be_focused()
-
-    # The case turns on two codes, so large text on a phone must not break them.
-    viewport = page.viewport_size
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(REVIEW + "#only-a")
-    page.evaluate("document.documentElement.style.fontSize = '32px'")
-    assert page.locator("#case-a :is(code, .code, .state)").evaluate_all(
-        "codes => codes.every(code => code.getClientRects().length === 1 && code.offsetHeight < 80)")
-    assert page.locator("#case-a .tool b").evaluate_all("names => names.every(name => name.offsetHeight < 120)")
-    page.set_viewport_size(viewport)
-
-
-FIELD_PLACES = "fields => fields.map(f => { const r = f.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height]; })"
-
-
-def practice(page):
-    page.goto(TRIAL)
-    swap = page.locator("#reorder")
-    expect(swap).to_be_hidden()
-    page.goto("about:blank")  # Load practice as a new document, not a hash change.
-    page.goto(TRIAL + "#practice")
-    fixed = ["ID in Orders", "Reference in Ledger"]
-    total, sales, returns = "Total in Orders", "Sales / Amount in Ledger", "Returns / Amount in Ledger"
-    paths = page.locator("#inputs .path:visible")
-    connections = page.locator("#connections dd:visible")
-    page.get_by_role("button", name="Connect from " + total).click()
-    page.get_by_role("button", name="Connect to " + sales).click()
-    expect(paths).to_have_text(["Reference", "Returns / Amount", "Sales / Amount"])
-    expect(connections).to_have_text(fixed + [total, sales])
-    swap.click()
-    for view in ("#text", "#canvas"):
-        page.locator(view).click()
-        expect(page.locator(view)).to_have_attribute("aria-pressed", "true")
-        expect(paths).to_have_text(["Reference", "Sales / Amount", "Returns / Amount"])
-        expect(page.locator("#inputs .state:visible")).to_have_text(["Fixed", "Connected", "Available"])
-        expect(connections).to_have_text(fixed + [total, sales])
-    page.locator("#undo").click()
-    expect(connections).to_have_text(fixed)
-    expect(page.locator("#undo")).to_be_disabled()
-
-    def button(name):
-        return page.get_by_role("button", name=name, exact=True)
-
-    def inspect(source, target, flag):
-        row = button(f"{source} {target} {flag} Inspect")
-        expect(row).to_have_accessible_description(f"From {source} to {target}")
-        expect(row).to_have_attribute("aria-pressed", "false")
-        for pressed in ("true", "false"):
-            row.click()
-            expect(row).to_have_attribute("aria-pressed", pressed)
-            expect(row.locator(".inspect")).to_have_text("Inspect", use_inner_text=True)
-        return row
-
-    page.goto((ROOT / "examples/trial-y.html").as_uri())
-    expect(button("ID text output in Orders")).to_be_disabled()
-    expect(button("Reference text input in Ledger")).to_be_disabled()
-    inspect(*fixed, "Fixed")
-    button("Total money output in Orders").click()
-    button("Sales / Amount money input in Ledger").click()
-    first = inspect(total, sales, "Latest")
-    tax = "Tax in Orders"
-    button("Tax money output in Orders").click()
-    button("Returns / Amount money input in Ledger").click()
-    expect(button(f"{total} {sales} Inspect")).to_have_accessible_description(f"From {total} to {sales}")
-    inspect(tax, returns, "Latest")
-    page.locator("#undo").click()
-    expect(first).to_be_visible()
-    expect(page.get_by_role("status")).to_contain_text(f"Removed: {tax} to {returns}")
-    expect(page.locator("#undo")).to_contain_text("Undo Total connection")
-
-    # The blind study compares these two, so what they share must stay the same.
-    trials = ((TRIAL, "Connect from " + total, "Connect to " + sales, "#connections > li"),
-              ((ROOT / "examples/trial-y.html").as_uri(), "Total money output in Orders",
-               "Sales / Amount money input in Ledger", "#routes > li"))
-    # Once as the page comes, and once in a wider font, as on other systems.
-    for (trial, source, target, rows), font in product(trials, (None, "Verdana, sans-serif")):
-        page.goto(trial)
-        if font:
-            page.add_style_tag(content=f"* {{ font-family: {font} !important }}")
-        fields = page.locator(".field").evaluate_all(FIELD_PLACES)
-        button(source).dblclick()  # One choice, not a choice and its cancellation.
-        button(target).click()
-        expect(page.locator(rows)).to_have_count(2)
-        expect(page.locator("#undo")).to_contain_text("Undo Total connection")
-        # A second click where Undo was pressed must not reach Redo.
-        places = [page.locator(name).bounding_box() for name in ("#undo", "#redo")]
-        page.keyboard.press("Control+z")
-        expect(page.locator(rows)).to_have_count(1)
-        assert places == [page.locator(name).bounding_box() for name in ("#undo", "#redo")], (trial, font)
-        assert fields == page.locator(".field").evaluate_all(FIELD_PLACES), (trial, font)
-        page.locator("#redo").click()
-        expect(page.locator(rows)).to_have_count(2)
-        with page.expect_event("dialog") as question:
-            page.once("dialog", lambda dialog: dialog.accept())
-            page.reload()
-        assert question.value.type == "beforeunload"
-        expect(page.locator(rows)).to_have_count(1)
-    # A phone held sideways has no Esc key, so Cancel stays beside the inputs.
-    page.set_viewport_size({"width": 844, "height": 390})
-    page.goto(TRIAL)
-    button("Connect from " + total).click()
-    button("Connect to " + sales).hover()
-    expect(page.locator("#cancel")).to_be_in_viewport(ratio=1)
-    # With large text the bar must neither resize under the pointer nor cover the inputs.
-    for width, height, scale, font in ((450, 700, 1.5, None), (450, 700, 2, None), (390, 844, 2, "Verdana"), (455, 256, 2, None),
-                                       (341, 192, 1.5, None), (320, 568, 1, None)):
-        page.set_viewport_size({"width": width, "height": height})
-        page.goto(TRIAL)
-        if font:
-            page.add_style_tag(content=f"* {{ font-family: {font} !important }}")
-        page.evaluate("size => document.documentElement.style.fontSize = size", f"{scale * 100}%")
-        # Read the height within the press itself: a frame later, the page may already have changed it.
-        bar = button("Connect from " + total).evaluate(
-            "source => { source.click(); return document.querySelector('#guide').getBoundingClientRect().height; }")
-        for target in (returns, sales):
-            button("Connect to " + target).hover()
-            assert page.locator("#guide").bounding_box()["height"] == bar, (width, scale, font)
-        page.wait_for_timeout(600)  # Cancel can stand where the button was. A faster press counts as a double click.
-        page.locator("#cancel").click()
-        page.wait_for_timeout(600)
-        button("Connect from " + total).click()
-        page.wait_for_timeout(600)
-        button("Connect to " + sales).click()
-        expect(connections).to_have_text(fixed + [total, sales])
-    page.goto((ROOT / "examples/trial-y.html").as_uri())
-    page.set_viewport_size({"width": 911, "height": 512})  # A laptop at 150% zoom.
-    expect(page.locator(".keys")).to_be_visible()
-    page.set_viewport_size({"width": 1280, "height": 720})
-    reference = page.locator("#ledger .field").first
-    button("Total money output in Orders").drag_to(reference, force=True)
-    expect(page.get_by_role("status")).to_contain_text("Reference in Ledger is already connected")
-
-    viewport = page.viewport_size
-    page.set_viewport_size({"width": 320, "height": 720})
-    page.goto((ROOT / "examples/counterexample.html").as_uri())
-    controls_fit(page, "a:visible")
-    page.set_viewport_size(viewport)
-
-
 def reference_pages(page):
     """Reference owns Constitution, References and Lean theorems with a shared sub-nav."""
     viewport = page.viewport_size
@@ -2598,7 +2420,6 @@ def main():
         page.set_default_timeout(3000)
         # The reader is large and loads slowly without a GPU. Actions stay at 3 s.
         page.set_default_navigation_timeout(30000)
-        practice(page)
         orders = reading_order(page)
         rules_page(page)
         reference_pages(page)
@@ -2720,7 +2541,6 @@ def main():
             expect(lesson.locator("figure.avoid .sample")).to_be_visible()
             expect(lesson.locator(".motion-demo button")).to_be_hidden()
         plain.set_viewport_size(viewport)
-        review(plain, scripts=False)
         browser.close()
         assert not errors, errors
 

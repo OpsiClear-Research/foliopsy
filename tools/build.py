@@ -572,10 +572,6 @@ _CONTINUATIONS = {
         (("studio-color-contrast",), "#studio-screen-economy", "Studio review: check contrast and visual economy on the mix screen"),
         (("studio-screen-economy",), "#studio-journey", "Studio review: finish the export when the reverb plugin fails"),
         (("studio-journey", "studio-state-progressive-failure"), "studio.html", "Try recovering a studio export"),
-        (("shape-edge-direction",), "counterexample.html", "Try tracing an ambiguous connection"),
-        (("shape-anchor-inset",), "trial-x.html#practice", "Try connecting two ports"),
-        (("state-semantic-structure",), "trial-x.html#practice", "Try mapping fields in the text view"),
-        (("shape-identity-stability",), "trial-x.html#practice", "Try the field mapping exercise"),
     )
     for anchor in articles
 }

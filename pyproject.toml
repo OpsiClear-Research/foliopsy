@@ -35,7 +35,6 @@ foliopsy = [
 [tool.setuptools.exclude-package-data]
 foliopsy = [
     "tools/test_*.py", "tools/smoke*.py", "tools/run_tests.py",
-    "tools/capture.py", "tools/release.py", "tools/review.py",
     "tools/build.py", "tools/views_html.py",
     "tools/field_capture.py", "tools/field_benchmark.py",
 ]

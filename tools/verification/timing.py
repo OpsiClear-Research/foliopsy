@@ -1,8 +1,7 @@
 """Fixed range projections for measured flash windows and warning-based extensions."""
 from lean_emit import _bool, _rat, _rational
 from policy import LIMITS
-from primitives import array
-from .scopecheck import record, require
+from primitives import array, record, require
 
 
 def _flashing(plan, observed):

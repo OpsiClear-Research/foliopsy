@@ -2,9 +2,8 @@
 from collections import defaultdict
 from itertools import groupby, pairwise
 
-from formal_release import Collapse
-from primitives import exact, nonblank, number, same_state
-from .scopecheck import names, record, require
+from formal_graph import Collapse
+from primitives import exact, names, nonblank, number, record, require, same_state
 
 
 KINDS = {"collapse", "copy", "ports", "route", "move"}

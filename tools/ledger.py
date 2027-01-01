@@ -17,11 +17,10 @@ import yaml
 
 from decisions import QUESTIONS, near, scope_label
 import intent
-from primitives import UniqueLoader, load_yaml
+from primitives import UniqueLoader, digest, identity, load_yaml
 import pagecheck
 from pagecheck import HTML_LIMIT, too_large
 from rulebook import TIER_ORDER
-from verification.scopecheck import digest, identity
 
 
 EXIT = {"verified": 0, "failed": 1, "unverified": 2}

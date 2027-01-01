@@ -14,12 +14,11 @@ from lean_emit import ROOT, theorem_lines
 SOURCES = (
     "lean-toolchain", "lakefile.toml", "EpistemicKernel.lean", "Foliopsy.lean",
     "tools/primitives.py", "tools/lean_emit.py", "tools/tbox.py", "tools/catalog.py",
-    "tools/formal.py", "tools/formal_browser.py",
+    "tools/formal.py",
     "tools/formal_cases.py", "tools/formal_graph.py", "tools/formal_profile.py", "tools/formal_target.py",
     "tools/ontology.py", "tools/calculus.py",
-    "tools/layout_metrics.py", "tools/model_checks.py", "tools/verification/inventory.py",
+    "tools/model_checks.py",
     "tools/verification/traces.py", "tools/verification/trace_sets.py", "tools/verification/trace_steps.py",
-    "tools/verification/trial.py",
 )
 _CERTIFICATE = re.compile(r"example : (\S.* = .*\S) := by decide \+kernel")
 _NOT_TERM = re.compile(r"[\x00-\x1f;]|:=|--|/-|-/|\bby\b")

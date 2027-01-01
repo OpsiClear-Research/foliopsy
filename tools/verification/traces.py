@@ -1,8 +1,7 @@
 """Bind planned samples to their observations using only registered projection checks."""
 from lean_emit import example
-from primitives import nonblank
+from primitives import nonblank, require
 from . import timing
-from .scopecheck import require
 from .trace_sets import CHECKS as _SETS, KEEP_ALL, VISIBLE_ALL, help_pairs
 from .trace_steps import CHECKS as _STEPS, COUNT_BOUNDS, UNSIGNED_RANGES
 

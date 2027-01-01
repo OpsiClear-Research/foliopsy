@@ -1,6 +1,6 @@
 import unittest
 
-from measure import parse_json
+from primitives import parse_json
 from policy import LIMITS
 from verification.trace_steps import CHECKS
 from verification.traces import check

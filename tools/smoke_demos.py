@@ -10,10 +10,9 @@ from urllib.parse import quote
 from playwright.sync_api import expect, sync_playwright
 
 from policy import LIMITS, contrast
-from smoke import AUDIT, CASES, GUIDE, HOME, REPO, REVIEW, ROOT, RULES, TRIAL, site_links, switch_domain
+from smoke import AUDIT, CASES, GUIDE, HOME, REPO, ROOT, RULES, site_links, switch_domain
 
 DEMOS = (ROOT / "examples").as_uri()
-STUDIES = (TRIAL, DEMOS + '/trial-y.html', REVIEW)
 PHONE = {'width': 320, 'height': 720}
 # W3C's page with faults, and a report on it saved from the service that audits addresses.
 FAULTY = 'https://www.w3.org/WAI/demos/bad/before/home.html'
@@ -135,10 +134,10 @@ def in_repo(link):
 
 
 def public_pages():
-    """Every page of the site. Study material isn't linked from it and keeps its own look."""
+    """Every page of the site."""
     urls = [path.as_uri() for folder in ('.', 'views', 'examples') for path in sorted((ROOT / folder).glob('*.html'))]
-    assert {HOME, AUDIT, RULES, CASES, GUIDE, *STUDIES} < set(urls)
-    return [url for url in urls if url not in STUDIES] + [TRIAL + '#practice']
+    assert {HOME, AUDIT, RULES, CASES, GUIDE} < set(urls)
+    return urls
 
 
 def headers(page):
@@ -159,7 +158,7 @@ def style_sources():
     """Colours, gaps and corners have names, and every page has the right fonts and icon."""
     sheets = [ROOT / name for name in ('site.css', 'directories.css')] + sorted((ROOT / 'examples').glob('*.css'))
     texts = {path.name: path.read_text(encoding='utf-8') for path in sheets}
-    pages = [ROOT / 'examples' / f'{name}.html' for name in ('counterexample', 'ehr', 'rail', 'shop', 'studio')]
+    pages = [ROOT / 'examples' / f'{name}.html' for name in ('ehr', 'rail', 'shop', 'studio')]
     texts |= {path.name: '\n'.join(re.findall(r'<style>(.*?)</style>', path.read_text(encoding='utf-8'), re.S)) for path in pages}
     typed = []
     for name, text in texts.items():
@@ -172,16 +171,12 @@ def style_sources():
     fonts = '>\n' + (ROOT / 'fonts/roboto.js').read_text(encoding='utf-8') + '</script>'
     allowed = base64.b64encode(hashlib.sha256(fonts[1:-len('</script>')].encode()).digest()).decode()
     assert f"script-src 'self' 'sha256-{allowed}';" in (ROOT / 'audit.html').read_text(encoding='utf-8'), f'audit.html must allow sha256-{allowed}'
-    assert fonts in (ROOT / 'examples/trial-x.html').read_text(encoding='utf-8'), 'trial-x.html must have fonts/roboto.js as it is'
     for path in pages + [ROOT / name for name in ('index.html', 'audit.html', 'views/rules.html', 'views/cases.html', 'views/examples.html')]:
         text = path.read_text(encoding='utf-8')
         before, found, _ = text.partition(fonts)
         assert found and 'site.css">' in before, f'{path.name} must have fonts/roboto.js as it is, after site.css'
         icon = re.search(r'<link rel="icon" href="([^"]+)">', text)
         assert icon and (path.parent / icon[1]).is_file(), f'{path.name} must link icon.svg'
-    # Study pages don't hint at the site.
-    for name in ('trial-x', 'trial-y', 'review'):
-        assert '<link rel="icon" href="data:,">' in (ROOT / 'examples' / f'{name}.html').read_text(encoding='utf-8'), name
 
 
 def control_states(page):
@@ -283,7 +278,7 @@ def missing_files(page):
     """A file that never comes holds the page back for about a second. The page then keeps Arial, even if Roboto arrives later."""
     held = []
     for url, pattern, font in ((HOME, '**/*.woff2', 'arial'), (GUIDE + '#ehr-color-contrast', '**/*.woff2', 'arial'), (HOME, '**/*.js', 'roboto'),
-                               (DEMOS + '/ehr.html', '**/demos.js', 'roboto'), (TRIAL + '#practice', '**/demos.js', 'roboto')):
+                               (DEMOS + '/ehr.html', '**/demos.js', 'roboto')):
         fresh = page.context.browser.new_page(viewport={'width': 1366, 'height': 768})
         fresh.route(pattern, lambda route: held.append(route))
         fresh.goto(url, wait_until='commit')
@@ -1264,78 +1259,6 @@ def unfinished(page):
     expect(progress).not_to_contain_text('Complete.', use_inner_text=True)
 
 
-def mapping(page):
-    enter(page, 'a[href*="trial-x.html"]')
-    trial = TRIAL + '?from=shape-edge-direction'
-    expect(page).to_have_url(trial + '#practice')
-    expect(page).to_have_title(re.compile('Foliopsy'))
-    site_links(page, 'Cases', 'location')
-    expect(page.get_by_role('link', name='See the four faults', exact=True)).to_have_attribute(
-        'href', 'counterexample.html?from=shape-edge-direction')
-    page.keyboard.press('Tab')
-    page.keyboard.press('Enter')
-    expect(page.locator('main')).to_be_focused()
-    expect(page).to_have_url(trial + '#practice')
-    page.keyboard.press('Tab')
-    expect(page.locator('#order-tax button')).to_be_focused()
-    unfinished(page)
-    # On wide screens, the exercise heading and prompt stay top-aligned without shifting the toolbar.
-    orig_vp = page.viewport_size
-    page.set_viewport_size({'width': 1366, 'height': 768})
-    page.evaluate('() => window.scrollTo(0, 0)')
-    expect(page.locator('.exercise #practice-progress')).to_be_visible()
-    def _exercise_tops():
-        return page.evaluate("""() => {
-            const h1 = document.querySelector('.exercise h1').getBoundingClientRect();
-            const p = document.querySelector('#practice-progress').getBoundingClientRect();
-            const tb = document.querySelector('#toolbar').getBoundingClientRect();
-            return {h1: h1.top, p: p.top, tb: tb.top};
-        }""")
-    tops_start = _exercise_tops()
-    assert abs(tops_start['h1'] - tops_start['p']) <= 4, tops_start
-    page.locator('#order-total button').click()
-    page.locator('#ledger-returns button').click()
-    tops_wrong = _exercise_tops()
-    assert abs(tops_wrong['h1'] - tops_wrong['p']) <= 4, tops_wrong
-    assert abs(tops_wrong['tb'] - tops_start['tb']) <= 1, (tops_start, tops_wrong)
-    page.locator('#undo').click()
-    page.set_viewport_size(orig_vp)
-    total, sales, returns = 'Total in Orders', 'Sales / Amount in Ledger', 'Returns / Amount in Ledger'
-    original = ['ID in Orders', 'Reference in Ledger']
-    links = page.locator('#connections dd:visible')
-    inputs = page.locator('#inputs .path:visible')
-    enter(page, '#order-total button', '#ledger-returns button', '#reorder')
-    expect(links).to_have_text(original + [total, returns])
-    enter(page, '#undo')
-    unfinished(page)
-    enter(page, '#restart', '#order-total button', '#ledger-sales button', '#undo')
-    unfinished(page)
-    enter(page, '#order-total button', '#ledger-sales button', '#reorder')
-    expect(inputs).to_have_text(['Reference', 'Sales / Amount', 'Returns / Amount'])
-    expect(links).to_have_text(original + [total, sales])
-    unfinished(page)
-    enter(page, '#undo')
-    expect(links).to_have_text(original)
-    shows(page, '#practice-progress', 'Complete.', 'ID', 'Reference')
-    # A key held too long must not press Restart before anyone has read this.
-    expect(page.locator('#practice-progress')).to_be_focused()
-    page.reload()
-    shows(page, '#practice-progress', 'Complete.')
-    fits(page)
-
-    # Same-document exit with a draft must not leave hints or edits in the blind study.
-    enter(page, '#restart', '#order-tax button', '#ledger-returns button', '#reorder', '#order-total button')
-    page.goto(trial + '#practice-other')
-    expect(page).not_to_have_title(re.compile('practice|swap|Foliopsy', re.I))
-    expect(page.locator('a:visible, #reorder:visible, #practice-progress:visible, #restart:visible')).to_have_count(0)
-    expect(page.locator('#cancel')).to_be_hidden()
-    expect(inputs).to_have_text(['Reference', 'Returns / Amount', 'Sales / Amount'])
-    expect(links).to_have_text(original)
-    page.goto(trial + '#practice')
-    expect(page).to_have_title(re.compile('Foliopsy'))
-    unfinished(page)
-
-
 def follow(page, name, url, *current, within=None):
     """Use a visible link by its name, then check the page's header and its way to the repository."""
     links = (within or page).get_by_role('link', name=name, exact=True)
@@ -1551,7 +1474,6 @@ def main():
         fits(page)
         page.emulate_media(forced_colors='active')
         for anchor, demo, product in [('shop-state-duplicate-submission', 'shop', 'Online shop'),
-                                      ('shape-edge-direction', 'counterexample', 'Rail'),
                                       ('state-direct-links', 'ehr', 'Rail')]:
             page.goto(GUIDE + '#' + anchor)
             destination = f'{demo}.html?from={anchor}'
@@ -1559,8 +1481,6 @@ def main():
             expect(link).to_have_attribute('href', '../examples/' + destination)
             link.press('Enter')
             expect(page).to_have_url(f'{DEMOS}/{destination}')
-            if demo == 'counterexample':
-                mapping(page)
             back = page.get_by_role('link', name='Back to the example', exact=True)
             expect(back).to_have_attribute('href', '../views/examples.html#' + anchor)
             back.press('Enter')
@@ -1571,13 +1491,6 @@ def main():
         for source in ('https%3A%2F%2Fexample.invalid', 'state-offline%23extra', 'state-offline&from=shop-journey'):
             page.goto(DEMOS + '/rail.html?from=' + source)
             expect(page.locator('[data-return]:visible')).to_have_attribute('href', '../views/examples.html#journey')
-        # The full review sheet navigates between cases. Isolated sessions must
-        # not link to other cases, the guide, or guided practice.
-        page.goto(REVIEW)
-        expect(page.locator('a:visible:not([href^="#"])')).to_have_count(0)
-        for study in (*STUDIES[:2], *(REVIEW + '#only-' + key for key in 'abc')):
-            page.goto(study)
-            expect(page.locator('a:visible, #reorder:visible, #practice-progress:visible')).to_have_count(0)
         browser.close()
         assert not errors, errors
     dogfood_self_intents()

@@ -3,8 +3,7 @@ from itertools import pairwise
 
 from lean_emit import _rat, _rational, _term
 from policy import LIMITS
-from primitives import array, nonblank
-from .scopecheck import record, require
+from primitives import array, nonblank, record, require
 
 
 # Only fixed count limits constrain the approved interval. Prose line length
