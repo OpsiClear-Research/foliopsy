@@ -42,7 +42,7 @@ The build validates the graph and regenerates:
 
 - **HTML:** [Rules](../views/rules.html), the [example reader](../views/examples.html), [Cases](../views/cases.html), and generated pages `views/references.html`, `views/lean.html` and `views/constitution.html` (which includes the formal ontology and inference calculi).
 - **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md), the [profile report](../views/profile-report.md) and the [constitution summary](../views/constitution.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
-- **Data:** generated search index `views/rules-index.json`, ontology graph `views/ontology.json`, unified interchange IR overlay `views/ontology-ir.json`, Ontopsy IR/DSL exports `views/ontology.ontopsy.json` and `views/ontology.ontopsy`, [ON2 snapshot](../views/ontology.on2) and Audit page metadata `examples/audit-meta.js`.
+- **Data:** generated search index `views/rules-index.json`, ontology graph `views/ontology.json`, [ON2 snapshot](../views/ontology.on2) and Audit page metadata `examples/audit-meta.js`. Additional interchange formats (`ontopsy-ir`, `ontopsy-dsl`, `umlxx-overlay`, `jsonld`, `turtle`, `clif`, `dot`, `mermaid`) are emitted on demand via `foliopsy ontology --format …`.
 
 For fast validation without regenerating `views/`, run `uv run tools/build.py --check` or `uv run tools/build.py --check RULE_ID` to inspect one rule's metadata and illustrations.
 
@@ -50,7 +50,7 @@ For local drafting without Lean installed, `uv run tools/build.py` still validat
 
 ### Refresh the ON2 snapshot
 
-The [snapshot](../views/ontology.on2) is a compressed ON2 v1 (`zlib`) archive with three typed entries: `ontology` (the exact `views/ontology.ontopsy.json` bytes), `graph` (the [asserted rulebook graph](../tools/ontology_graph.py), depending on `ontology` and recording its semantic digest in `ontology_sha256`), and `completeness` (13 × 8 completeness atlas evidence, depending on `graph` and `ontology`). Dependency declarations are not proof that assertions follow from the ontology.
+The [snapshot](../views/ontology.on2) is a compressed ON2 v1 (`zlib`) archive with three typed entries: `ontology` (the canonical `ontopsy-ir/0.1` JSON bytes), `graph` (the [asserted rulebook graph](../tools/ontology_graph.py), depending on `ontology` and recording its semantic digest in `ontology_sha256`), and `completeness` (13 × 8 completeness atlas evidence, depending on `graph` and `ontology`). Dependency declarations are not proof that assertions follow from the ontology.
 
 The [ON2 lock](../graph/ontology.on2.json) pins the ontology and graph semantic digests (`semantic_sha256` and `graph_semantic_sha256`). Its `sha256` is the logical archive root, not a file hash, so switching block compression (`zlib`, `zstd`, or `raw`) preserves the exact same root. Ordinary builds use the lock without Ontopsy and verify the written archive with the built-in standalone `On2Archive.verify()`. **If any entry changes**, review the change and regenerate with a trusted `ontopsy-on2` executable:
 

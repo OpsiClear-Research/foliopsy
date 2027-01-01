@@ -124,8 +124,7 @@ Accounted for **104/104** cells (100 covered, 3 vacuous, 1 Tier 3 excluded, 25 h
 
 ## Formal ontology artifacts
 
-- [ontology.json](ontology.json) — full JSON ontology graph, mechanisms, caveats, and closure
-- [ontology.ontopsy](ontology.ontopsy) — Ontopsy DSL export
-- [ontology.ontopsy.json](ontology.ontopsy.json) — Ontopsy IR JSON export
-- [Download ontology.on2](ontology.on2) — native compressed ON2 v1 archive of the Ontopsy IR JSON, dependent rulebook graph, and 13×8 completeness evidence (not a certificate)
-- [ontology-ir.json](ontology-ir.json) — merged UML/ontology IR export
+- [Download ontology.on2](ontology.on2) — native compressed ON2 v1 archive bundling the canonical `ontopsy-ir/0.1` JSON schema, dependent rulebook graph, and 13×8 completeness evidence (not a certificate)
+- [ontology.json](ontology.json) — flat JSON ontology graph, mechanisms, caveats, and closure
+
+Export additional interchange formats (`ontopsy-ir`, `ontopsy-dsl`, `umlxx-overlay`, `jsonld`, `turtle`, `clif`, `dot`, `mermaid`) on demand with `uv run foliopsy ontology --format FORMAT`, or extract the bundled `ontology` entry with `uv run foliopsy on2 get`.

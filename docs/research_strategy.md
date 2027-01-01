@@ -65,14 +65,11 @@ Completeness and consistency are checked standalone on every build, with zero ex
 
 1. **Lean 4 kernel (`Foliopsy.lean` + `EpistemicKernel.lean`):** parameter-free structural invariants checked with only `propext`, `Classical.choice`, and `Quot.sound`.
 2. **Pure-Python completeness atlas (`tools/ontology_ir.py`):** `foliopsy ontology --completeness` audits the 13 × 8 primitive × failure-operator matrix, the 25 historical lineages, rule-to-primitive/operator/mechanism mappings, principle coverage, and prerequisite acyclicity without requiring any external engine.
-3. **Open interchange IR exports:** [tools/ontology_ir.py](../tools/ontology_ir.py) and `tools/build.py --strict` emit portable representations into `views/`:
-   - `views/ontology.json` (rulebook ontology graph),
-   - `views/ontology-ir.json` (unified overlay IR, e.g. for separately installed `umlxx`),
-   - `views/ontology.ontopsy.json` (Ontopsy IR JSON),
-   - `views/ontology.ontopsy` (Ontopsy DSL),
-   - [views/ontology.on2](../views/ontology.on2) (native compressed ON2 v1 archive: the exact Ontopsy IR JSON, the dependent `foliopsy.rulebook` graph of asserted relationships and citation records, and 13 × 8 completeness evidence; not product observations or a certificate).
+3. **Open interchange IR exports:** `tools/build.py --strict` publishes two canonical ontology artifacts into `views/`:
+   - `views/ontology.json` (flat rulebook ontology graph),
+   - [views/ontology.on2](../views/ontology.on2) (native compressed ON2 v1 archive: the canonical `ontopsy-ir/0.1` JSON schema, the dependent `foliopsy.rulebook` graph of asserted relationships and citation records, and 13 × 8 completeness evidence; not product observations or a certificate).
 
-   For ON2, [inspect, query, repack, and diff snapshots](guide.md#use-an-on2-snapshot) standalone with `foliopsy on2` or `foliopsy ontology --diff OLD.on2 --expect "$OLD_ROOT"` (which compares both the ontology IR and the rulebook graph). Use `--format dot|mermaid` for graph diagrams.
+   Emit additional interchange formats on demand via [tools/ontology_ir.py](../tools/ontology_ir.py) and `foliopsy ontology --format ontopsy-ir|ontopsy-dsl|umlxx-overlay|dot|mermaid`. For ON2, [inspect, query, repack, and diff snapshots](guide.md#use-an-on2-snapshot) standalone with `foliopsy on2` or `foliopsy ontology --diff OLD.on2 --expect "$OLD_ROOT"` (which compares both the ontology IR and the rulebook graph).
 
 ## Known Open Boundaries
 

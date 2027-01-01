@@ -1010,10 +1010,10 @@ class ExampleTests(unittest.TestCase):
         self.assertIn('Proposed correction (advisory)', cases)
         for slug, _ in views_html.PUBLIC_SITE_REPORTS:
             self.assertIn(f'href="../web-example/{slug}/report.html"', cases)
-        jump_nav = cases.split('<nav class="claims" aria-label="Cases">', 1)[1].split("</nav>", 1)[0]
+        jump_nav = cases.split('<nav class="case-tabs" aria-label="Cases">', 1)[1].split("</nav>", 1)[0]
         for domain, product in self.domains.items():
-            self.assertIn(f'<li><a href="#case-{domain}">{escape(product)}</a></li>', jump_nav)
-        self.assertIn('<li><a href="#public-reports">Public site reports</a></li>', jump_nav)
+            self.assertIn(f'<a href="#case-{domain}" aria-controls="case-{domain}">{escape(product)}</a>', jump_nav)
+        self.assertIn('<a href="#public-reports" aria-controls="public-reports">Public site reports</a>', jump_nav)
         self.assertIn('<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>', cases)
 
     def test_public_reports_keep_partial_coverage_and_do_not_infer_a_clean_preview_from_a_delta(self):

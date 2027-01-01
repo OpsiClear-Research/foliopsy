@@ -560,6 +560,11 @@ def open_cases(page):
 
 
 def open_task(page, product):
+    action = page.locator(f'main a[href^="../examples/{product}.html"]')
+    if not action.is_visible():
+        tab = page.locator(f'.case-tabs a[href="#case-{product}"]')
+        if tab.count():
+            enter(page, f'.case-tabs a[href="#case-{product}"]')
     enter(page, f'main a[href^="../examples/{product}.html"]')
     expect(page).to_have_url(re.compile('^' + re.escape(f'{DEMOS}/{product}.html') + r'(\?|$)'))
     site_links(page, 'Cases', 'location')

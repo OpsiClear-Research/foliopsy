@@ -1673,11 +1673,9 @@ def view_constitution(rules, by_rule, looks, evidence, checks, art_ref=None, com
 
     lines.extend([
         "\n## Formal ontology artifacts\n",
-        "- [ontology.json](ontology.json) — full JSON ontology graph, mechanisms, caveats, and closure",
-        "- [ontology.ontopsy](ontology.ontopsy) — Ontopsy DSL export",
-        "- [ontology.ontopsy.json](ontology.ontopsy.json) — Ontopsy IR JSON export",
-        "- [Download ontology.on2](ontology.on2) — native compressed ON2 v1 archive of the Ontopsy IR JSON, dependent rulebook graph, and 13×8 completeness evidence (not a certificate)",
-        "- [ontology-ir.json](ontology-ir.json) — merged UML/ontology IR export",
+        "- [Download ontology.on2](ontology.on2) — native compressed ON2 v1 archive bundling the canonical `ontopsy-ir/0.1` JSON schema, dependent rulebook graph, and 13×8 completeness evidence (not a certificate)",
+        "- [ontology.json](ontology.json) — flat JSON ontology graph, mechanisms, caveats, and closure",
+        "\nExport additional interchange formats (`ontopsy-ir`, `ontopsy-dsl`, `umlxx-overlay`, `jsonld`, `turtle`, `clif`, `dot`, `mermaid`) on demand with `uv run foliopsy ontology --format FORMAT`, or extract the bundled `ontology` entry with `uv run foliopsy on2 get`.",
     ])
     return "\n".join(lines) + "\n"
 
@@ -1808,7 +1806,7 @@ def main():
         import ontology_on2
         import ui_model as ui_model_mod
 
-        combined_ir, ontopsy_ir = ontology_ir.build_irs(ont_data, ui_model_mod.load_ui_ontology())
+        ontopsy_ir = ontology_ir.build_ontopsy_ir(ont_data, ui_model_mod.load_ui_ontology())
         evidence_md, unused = view_evidence(rules, evidence, checks, principles, looks)
         views.update({
             "rules.md": view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lines, looks=looks,
@@ -1818,12 +1816,10 @@ def main():
             "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
             "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks, art_ref=art_ref, completeness=comp),
             "ontology.json": json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n",
-            "ontology-ir.json": json.dumps(combined_ir, ensure_ascii=False, separators=(",", ":")) + "\n",
-            "ontology.ontopsy": ontology_ir.export_ontopsy_dsl(ontopsy_ir),
         })
         for name, content in views.items():
-            if name not in ("examples.html", "rules-index.json", "rules-search.js", "ontology.json", "ontology-ir.json",
-                            "ontology.ontopsy", "references.html", "lean.html", "constitution.html"):
+            if name not in ("examples.html", "rules-index.json", "rules-search.js", "ontology.json",
+                            "references.html", "lean.html", "constitution.html"):
                 _filled(content, name)
         _light(views["examples.html"])
         audit_meta = _audit_meta_js(ont_data, primaries)
@@ -1832,7 +1828,6 @@ def main():
         with ontology_on2.build_snapshot(
             payload, ont_data, args.ontopsy_on2, completeness=comp, compression=args.on2_compression,
         ) as archive:
-            views["ontology.ontopsy.json"] = payload
             views["ontology.on2"] = archive
             VIEWS.mkdir(exist_ok=True)
             for name, content in views.items():

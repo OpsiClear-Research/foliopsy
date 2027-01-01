@@ -565,7 +565,7 @@ Beyond static checks and manual evidence ledgers, the CLI and MCP server support
 
 Download [ontology.on2](../views/ontology.on2) or run `uv run foliopsy ontology --format on2 --output ontology.on2` (add `--compression zstd` for physical v2 Zstandard on Python 3.14+, or `--compression raw` for uncompressed v1; all codecs share the exact same logical root). The archive has three typed entries:
 
-- `ontology` preserves the exact [Ontopsy IR JSON](../views/ontology.ontopsy.json), including the final newline.
+- `ontology` stores the canonical LF-terminated `ontopsy-ir/0.1` JSON schema, including the final newline (extract it with `foliopsy on2 get` or emit it with `foliopsy ontology --format ontopsy-ir`).
 - `graph` depends on `ontology` and binds to its semantic digest. Its `graph_id` is `foliopsy.rulebook`. It contains the rulebook's assertions, not inferred closure or measured product outcomes.
 - `completeness` (`evidence`) depends on `graph` and `ontology` and stores the 13 × 8 primitive × failure-operator completeness atlas report.
 

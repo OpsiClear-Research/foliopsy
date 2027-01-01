@@ -231,6 +231,30 @@ def cases_page(page):
     expect(page.locator("details")).to_have_count(0)
     controls_fit(page, ".site-header a, main a:visible")
 
+    if page.locator('.case-tabs[role="tablist"]').count():
+        tablist = page.get_by_role("tablist", name="Cases", exact=True)
+        tabs = tablist.get_by_role("tab")
+        expect(tabs).to_have_count(5)
+        expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+        expect(tabs.nth(0)).to_have_text("Medical EHR")
+        expect(page.locator("main > section:visible")).to_have_count(1)
+        expect(page.locator("#case-ehr")).to_be_visible()
+        tabs.nth(0).focus()
+        tabs.nth(0).press("ArrowRight")
+        expect(tabs.nth(1)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#case-rail")).to_be_visible()
+        expect(page.locator("main > section:visible")).to_have_count(1)
+        tabs.nth(1).press("End")
+        expect(tabs.nth(4)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#public-reports")).to_be_visible()
+        tabs.nth(4).press("Home")
+        expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#case-ehr")).to_be_visible()
+    else:
+        nav = page.get_by_role("navigation", name="Cases", exact=True)
+        expect(nav.get_by_role("link")).to_have_count(5)
+        expect(page.locator("main > section:visible")).to_have_count(5)
+
     groups = page.locator("main > section")
     expect(groups.locator(".product")).to_have_text(
         ["Medical EHR (electronic health record)", *[*DOMAINS.values()][1:]])
@@ -1669,6 +1693,10 @@ def levels(page, orders):
     def open_case(anchor):
         page.locator(".site-header").get_by_role("link", name="Cases", exact=True).press("Enter")
         expect(page).to_have_url(CASES)
+        domain = anchor.partition("-")[0]
+        tab = page.locator(f'.case-tabs a[href="#case-{domain}"]')
+        if tab.count() and tab.get_attribute("aria-selected") != "true":
+            tab.press("Enter")
         page.locator(f'main a[href="examples.html#{anchor}"]').press("Enter")
 
     def active(domain, anchor):
@@ -2554,9 +2582,9 @@ def reference_pages(page):
         if url == CONST:
             omap = page.locator("section:has(> #o-map)")
             expect(omap.locator('a[href="ontology.json"]')).to_be_visible()
-            expect(omap.locator('a[href="ontology.ontopsy"]')).to_be_visible()
-            expect(omap.locator('a[href="ontology.ontopsy.json"]')).to_be_visible()
-            expect(omap.locator('a[href="ontology-ir.json"]')).to_be_visible()
+            expect(omap.locator('a[href="ontology.ontopsy"]')).to_have_count(0)
+            expect(omap.locator('a[href="ontology.ontopsy.json"]')).to_have_count(0)
+            expect(omap.locator('a[href="ontology-ir.json"]')).to_have_count(0)
             archive = omap.get_by_role("link", name="Download ontology.on2", exact=True)
             expect(archive).to_be_visible()
             controls_fit(page, "section:has(> #o-map) .intro-links a")

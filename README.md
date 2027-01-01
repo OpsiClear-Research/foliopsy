@@ -67,7 +67,7 @@ These commands describe the current checkout, not an older release. Start each c
 
 Keep the checkout at a reviewed revision for repeatable runs. Changing the rules expires evidence.
 
-Foliopsy runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run foliopsy ontology --format on2 --output ontology.on2` (zlib-compressed v1 by default; `--compression zstd` emits physical v2 with the same logical root). It bundles the exact [Ontopsy IR JSON](views/ontology.ontopsy.json), the asserted rulebook graph (`foliopsy.rulebook`), and 13 × 8 completeness evidence. [Inspect, verify, query, repack and diff ON2 snapshots](docs/guide.md#use-an-on2-snapshot) directly with `foliopsy on2`, `--diff OLD.on2`, or `--export-on2` on audit commands. Separate exports: [rulebook JSON](views/ontology.json), [unified overlay](views/ontology-ir.json) and [Ontopsy DSL](views/ontology.ontopsy).
+Foliopsy runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run foliopsy ontology --format on2 --output ontology.on2` (zlib-compressed v1 by default; `--compression zstd` emits physical v2 with the same logical root). It bundles the canonical `ontopsy-ir/0.1` JSON schema (`ontology`), the asserted rulebook graph (`foliopsy.rulebook`), and 13 × 8 completeness evidence. [Inspect, verify, query, repack and diff ON2 snapshots](docs/guide.md#use-an-on2-snapshot) directly with `foliopsy on2`, `--diff OLD.on2`, or `--export-on2` on audit commands. For flat JSON inspection, see [views/ontology.json](views/ontology.json); emit other interchange formats (`ontopsy-ir`, `ontopsy-dsl`, `umlxx-overlay`, `jsonld`, `turtle`, `clif`, `dot`, `mermaid`) on demand with `foliopsy ontology --format …`.
 
 ## Use the website
 

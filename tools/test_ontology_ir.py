@@ -68,14 +68,12 @@ class OntologyIRTests(unittest.TestCase):
         self.assertIn('forall r:Rule : exists m:FailureMechanism : edge("manifests_as", m, r)', logic["axioms"])
 
     def test_exported_views_match_source(self):
-        ir_path = catalog.VIEWS / "ontology.ontopsy.json"
-        dsl_path = catalog.VIEWS / "ontology.ontopsy"
+        for removed in ("ontology.ontopsy.json", "ontology.ontopsy", "ontology-ir.json"):
+            self.assertFalse((catalog.VIEWS / removed).exists(), f"views/{removed} should be removed")
         ir = ontology_ir.build_ontopsy_ir()
-        self.assertEqual(
-            ir_path.read_text(encoding="utf-8"),
-            json.dumps(ir, ensure_ascii=False, separators=(",", ":")) + "\n",
-        )
-        self.assertEqual(dsl_path.read_text(encoding="utf-8"), ontology_ir.export_ontopsy_dsl(ir))
+        with ontology_on2.On2Archive(catalog.VIEWS / "ontology.on2") as arc:
+            self.assertEqual(arc.read("ontology"), ontology_on2.encode(ir))
+        self.assertIn("concept ArtPrimitive", ontology_ir.export_ontopsy_dsl(ir))
 
     def test_on2_contains_the_published_ontology_and_its_rule_graph(self):
         archive = (catalog.VIEWS / "ontology.on2").read_bytes()
@@ -140,7 +138,7 @@ class OntologyIRTests(unittest.TestCase):
         model, empty = read_entry(model_entry, "ontology", "ontology", [], binding["semantic_sha256"])
         self.assertEqual((comp_adj, empty), (b"", b""))
         self.assertEqual(list(dict.fromkeys(order)), list(range(count)))
-        self.assertEqual(model, (catalog.VIEWS / "ontology.ontopsy.json").read_bytes())
+        self.assertEqual(model, ontology_on2.encode(ontology_ir.build_ontopsy_ir()))
         comp_doc = json.loads(comp_raw)
         self.assertTrue(comp_doc["ok"])
         self.assertEqual(comp_doc["cells_total"], 104)
@@ -221,7 +219,7 @@ class OntologyIRTests(unittest.TestCase):
 
     def test_on2_rejects_stale_native_binding(self):
         book = ontology.load_ontology()
-        payload = (catalog.VIEWS / "ontology.ontopsy.json").read_bytes()
+        payload = ontology_on2.encode(ontology_ir.build_ontopsy_ir(book))
         ir = json.loads(payload)
         ir["meta"]["version"] += "-draft"
         with self.assertRaises(ValueError):
@@ -278,7 +276,7 @@ class OntologyIRTests(unittest.TestCase):
 
     def test_on2_codecs_verify_repack_query_dataset_and_diff(self):
         book = ontology.load_ontology()
-        payload = (catalog.VIEWS / "ontology.ontopsy.json").read_bytes()
+        payload = ontology_on2.encode(ontology_ir.build_ontopsy_ir(book))
         raw_arc, raw_root = ontology_on2.snapshot(payload, book, compression="raw")
         zlib_arc, zlib_root = ontology_on2.snapshot(payload, book, compression="zlib")
         self.assertEqual(raw_root, zlib_root)
@@ -512,7 +510,7 @@ class OntologyIRTests(unittest.TestCase):
         self.assertIn(b"pipe", result.stderr)
 
     def test_on2_rejects_scoped_or_conflicting_requests(self):
-        prior = str(catalog.VIEWS / "ontology.ontopsy.json")
+        prior = str(catalog.VIEWS / "ontology.on2")
         argv = ["ontology", "--format", "on2"]
         with TemporaryDirectory() as directory, redirect_stderr(StringIO()), redirect_stdout(StringIO()) as output:
             path = Path(directory) / "forbidden.on2"
@@ -534,7 +532,10 @@ class OntologyIRTests(unittest.TestCase):
         ont_data = ontology.load_ontology()
         current_ir = ontology_ir.build_ontopsy_ir(ont_data)
 
-        same = ontology_ir.diff_ontology_ir(catalog.VIEWS / "ontology.ontopsy.json", ont_data)
+        with TemporaryDirectory() as directory:
+            prior = Path(directory) / "prior.json"
+            prior.write_bytes(ontology_on2.encode(current_ir))
+            same = ontology_ir.diff_ontology_ir(prior, ont_data)
         self.assertEqual(same["engine"], "python")
         self.assertFalse(same["has_breaking_changes"])
         self.assertEqual(same["invalidated_rule_ids"], [])
@@ -560,38 +561,41 @@ class OntologyIRTests(unittest.TestCase):
             self.assertIn("UINode", ui["text"])
 
     def test_cli_and_mcp_ontology_ir_endpoints(self):
-        for argv, check in (
-            (["ontology", "--completeness", "--json"], lambda p: p["ok"] and p["cells_total"] == 104),
-            (["ontology", "--format", "ontopsy-ir", "--json"], lambda p: p["ir"] == "ontopsy-ir/0.1"),
-            (["ontology", "--format", "ontopsy-ir"], lambda p: p["ir"] == "ontopsy-ir/0.1"),
-            (["ontology", "--format", "jsonld"], lambda p: "@graph" in p and "@context" in p),
-            (["ontology", "--format", "umlxx-overlay"], lambda p: p["schema_version"] == 1 and p["concepts"]),
-            (["ontology", "--format", "ontopsy-dsl", "--json"], lambda p: p["format"] == "ontopsy-dsl" and "concept ArtPrimitive" in p["text"]),
-            (["ontology", "--format", "dot", "--json"], lambda p: p["format"] == "dot" and "digraph Ontology" in p["text"]),
-            (["ontology", "--format", "mermaid", "--json"], lambda p: p["format"] == "mermaid" and "graph LR" in p["text"]),
-            (["ontology", "--diff", str(catalog.VIEWS / "ontology.ontopsy.json"), "--json"], lambda p: not p["has_breaking_changes"]),
-        ):
-            buf = StringIO()
-            with redirect_stdout(buf):
-                code = cli.main(argv)
-            self.assertEqual(code, 0, argv)
-            self.assertTrue(check(json.loads(buf.getvalue())), argv)
+        with TemporaryDirectory() as directory:
+            prior = Path(directory) / "prior.json"
+            prior.write_bytes(ontology_on2.encode(ontology_ir.build_ontopsy_ir()))
+            for argv, check in (
+                (["ontology", "--completeness", "--json"], lambda p: p["ok"] and p["cells_total"] == 104),
+                (["ontology", "--format", "ontopsy-ir", "--json"], lambda p: p["ir"] == "ontopsy-ir/0.1"),
+                (["ontology", "--format", "ontopsy-ir"], lambda p: p["ir"] == "ontopsy-ir/0.1"),
+                (["ontology", "--format", "jsonld"], lambda p: "@graph" in p and "@context" in p),
+                (["ontology", "--format", "umlxx-overlay"], lambda p: p["schema_version"] == 1 and p["concepts"]),
+                (["ontology", "--format", "ontopsy-dsl", "--json"], lambda p: p["format"] == "ontopsy-dsl" and "concept ArtPrimitive" in p["text"]),
+                (["ontology", "--format", "dot", "--json"], lambda p: p["format"] == "dot" and "digraph Ontology" in p["text"]),
+                (["ontology", "--format", "mermaid", "--json"], lambda p: p["format"] == "mermaid" and "graph LR" in p["text"]),
+                (["ontology", "--diff", str(prior), "--json"], lambda p: not p["has_breaking_changes"]),
+            ):
+                buf = StringIO()
+                with redirect_stdout(buf):
+                    code = cli.main(argv)
+                self.assertEqual(code, 0, argv)
+                self.assertTrue(check(json.loads(buf.getvalue())), argv)
 
-        state = mcp_server.ServerState()
-        for call_id, arguments, check in (
-            (1, {"completeness": True}, lambda p: p["ok"] and p["cells_total"] == 104),
-            (2, {"format": "ontopsy-ir"}, lambda p: p["ir"] == "ontopsy-ir/0.1"),
-            (3, {"format": "ontopsy-dsl"}, lambda p: p["format"] == "ontopsy-dsl"),
-            (4, {"format": "dot"}, lambda p: "digraph Ontology" in p["text"]),
-            (5, {"format": "mermaid"}, lambda p: "graph LR" in p["text"]),
-            (6, {"diff_path": str(catalog.VIEWS / "ontology.ontopsy.json")}, lambda p: not p["has_breaking_changes"]),
-        ):
-            resp = mcp_server.handle_request({
-                "jsonrpc": "2.0", "id": call_id, "method": "tools/call",
-                "params": {"name": "query_ontology", "arguments": arguments},
-            }, state)
-            self.assertFalse(resp["result"]["isError"], resp["result"]["content"][0]["text"])
-            self.assertTrue(check(json.loads(resp["result"]["content"][0]["text"])), arguments)
+            state = mcp_server.ServerState()
+            for call_id, arguments, check in (
+                (1, {"completeness": True}, lambda p: p["ok"] and p["cells_total"] == 104),
+                (2, {"format": "ontopsy-ir"}, lambda p: p["ir"] == "ontopsy-ir/0.1"),
+                (3, {"format": "ontopsy-dsl"}, lambda p: p["format"] == "ontopsy-dsl"),
+                (4, {"format": "dot"}, lambda p: "digraph Ontology" in p["text"]),
+                (5, {"format": "mermaid"}, lambda p: "graph LR" in p["text"]),
+                (6, {"diff_path": str(prior)}, lambda p: not p["has_breaking_changes"]),
+            ):
+                resp = mcp_server.handle_request({
+                    "jsonrpc": "2.0", "id": call_id, "method": "tools/call",
+                    "params": {"name": "query_ontology", "arguments": arguments},
+                }, state)
+                self.assertFalse(resp["result"]["isError"], resp["result"]["content"][0]["text"])
+                self.assertTrue(check(json.loads(resp["result"]["content"][0]["text"])), arguments)
 
 
 if __name__ == "__main__":

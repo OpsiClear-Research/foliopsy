@@ -576,11 +576,13 @@ def _references_page(checks, principles, evidence):
         + "".join(f'<option value="evidence-{escape(k)}">{escape(v)}</option>' for k, v in EVIDENCE_KINDS.items())
     )
     sections = []
+    nav_links = []
     total = 0
     for sec_id, label, group in _example_references(checks, principles, evidence):
         if not group:
             continue
         total += len(group)
+        nav_links.append(f'<li><a href="#{sec_id}">{escape(label)} ({len(group)})</a></li>')
         open_attr = " open" if sec_id == "ref-checks" else ""
         sections.append(
             f'<details class="disclosure const-disclosure" id="{sec_id}"{open_attr}>'
@@ -588,10 +590,14 @@ def _references_page(checks, principles, evidence):
             f'<div class="references-list">\n{chr(10).join(group)}\n</div>'
             f'</details>'
         )
+    sec_nav = (
+        f'\n<nav class="claims" aria-label="Sections"><ul>\n{chr(10).join(nav_links)}\n</ul></nav>'
+        if nav_links else ""
+    )
     content = f"""{_reference_subnav("references")}
 <header class="intro">
 <h1>References</h1>
-<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across Foliopsy rules.</p></div>
+<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across Foliopsy rules.</p>{sec_nav}</div>
 </header>
 <section class="ref-filter interactive" aria-label="Filter references">
 <div class="ref-filter-row">
@@ -645,7 +651,7 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
 <p class="ref-filter-status" id="ref-status" role="status">{len(cards)} entries</p>
 </div>
 </section>
-<details class="disclosure const-disclosure" id="lean-index-disclosure">
+<details class="disclosure const-disclosure" id="lean-index-disclosure" open>
 <summary>Theorem index ({len(cards)} theorems)</summary>
 <div class="lean-index">
 {chr(10).join(cards)}
@@ -831,6 +837,7 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
 
 <section class="const-section" aria-labelledby="c-tiers">
 <h2 id="c-tiers">Epistemic tiers</h2>
+<p class="site-note">Tier 0 and Tier 1 rules rest on formal invariants or bounded physical parameters and can prove a <code>FAIL</code>; H1–H6 heuristics prompt human <code>REVIEW</code> unless backed by an observable failure.</p>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Tier</th><th>Classification</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
 <tbody>{group_table(TIERS, s["by_tier"])}</tbody></table></div>
@@ -838,6 +845,7 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
 
 <section class="const-section" aria-labelledby="c-axioms">
 <h2 id="c-axioms">Axiom families</h2>
+<p class="site-note">Each adopted rule traces to one foundational axiom family (A1–A7), or sits in <code>none</code> as a local hygiene trigger.</p>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Family</th><th>Focus</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
 <tbody>{group_table({**AXIOMS, **({"none": "none · Ungrounded Tier 2 hygiene or local review trigger"} if s["by_axiom"].get("none") else {})}, s["by_axiom"])}</tbody></table></div>
@@ -1047,7 +1055,7 @@ def _tbox_svg(ont_data):
 </svg>
 </div>
 <div class="ont-bar interactive">
-<span id="ont-bar-text" class="ont-bar-text" role="status" aria-live="polite">Select any class box to highlight its relations and filter the tables below. Press Escape to clear.</span>
+<span id="ont-bar-text" class="ont-bar-text" role="status" aria-live="polite">Select any class box above to highlight its relations, then filter the tables below (Esc clears).</span>
 <div class="ont-bar-actions" id="ont-bar-actions" hidden>
 <button type="button" id="ont-filter-btn" class="site-action" disabled>Filter tables</button>
 <button type="button" id="ont-clear-btn" class="site-action" disabled>Clear</button>
@@ -1230,7 +1238,9 @@ def _ontology_sections(ont_data):
 <section class="const-section" aria-labelledby="o-map">
 <h2 id="o-map">Formal ontology map</h2>
 <p>Deterministic build-time view of all {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>. No external libraries or layout jitter; full text tables follow below.</p>
-<div class="intro-links"><a href="ontology.json">ontology.json</a><a href="ontology.ontopsy">ontology.ontopsy</a><a href="ontology.ontopsy.json">ontology.ontopsy.json</a><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology-ir.json">ontology-ir.json</a></div>
+<p class="site-kicker ont-exports-label">Machine-readable exports</p>
+<div class="intro-links"><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology.json">ontology.json</a></div>
+<p class="site-note ont-exports-note"><code>ontology.on2</code> bundles the Ontopsy IR schema, asserted rulebook graph, and completeness atlas. Export other formats on demand with <code>foliopsy ontology --format …</code>.</p>
 {_tbox_svg(ont_data)}
 {_prereq_cascade_svg(ont_data)}
 </section>
@@ -1248,7 +1258,7 @@ def _ontology_sections(ont_data):
 </div>
 <p class="ref-filter-status" id="ref-status" role="status">{total_entries} entries</p>
 </section>
-<details class="disclosure const-disclosure" id="o-classes">
+<details class="disclosure const-disclosure" id="o-classes" open>
 <summary>Ontology classes ({s["classes"]})</summary>
 {disjoint_note}
 <div class="const-scroll"><table class="const-table">
@@ -1394,7 +1404,7 @@ def _report_measurements(label, report):
         scope.append(f'Skipped text: {result["text_skipped"]}')
     if not result["complete"]:
         scope.append("Incomplete")
-    return f'<dd>{label}: {escape(totals)}</dd>\n<dd class="site-note">{escape(" · ".join(scope))}</dd>'
+    return f'<dd class="report-counts"><strong>{label}:</strong> {escape(totals)}</dd>\n<dd class="site-note">{escape(" · ".join(scope))}</dd>'
 
 
 def _public_site_reports_section():
@@ -1459,13 +1469,95 @@ def _public_site_reports_section():
 <p class="site-kicker">Historical snapshots · Public sites and a fictional landing page</p>
 <h2 id="title-public-reports">Public site reports</h2>
 <p class="site-lead">Foliopsy measured AI proposals and mechanical changes on isolated copies, not production sites. The main comparison has page scripts off. Each report describes the keyboard checks separately. Fewer findings don’t prove a repair.</p>
-<p>FAIL means a measured fault, REVIEW calls for judgement and UNKNOWN marks missing evidence. One finding can cover several elements. Fractions show text runs measured and controls sized out of those found, excluding skipped text.</p>
-<p>On Git, compare the same links in light and dark mode. Check the measured ratios as well as the pictures: a screenshot can’t show how an image description is read.</p>
+<p class="site-note">FAIL = measured fault · REVIEW = calls for judgement · UNKNOWN = missing evidence. Fractions show measured text runs and sized controls out of those found, excluding skipped text. On Git, compare light and dark links; check measured ratios alongside pictures.</p>
 </header>
 <ul class="report-list site-rows">
 {chr(10).join(items)}
 </ul>
 </section>"""
+
+
+_CASES_TABS_SCRIPT = """
+<script>
+{
+  const bar = document.querySelector('.case-tabs');
+  const tabs = bar ? [...bar.querySelectorAll('a[href^="#"]')] : [];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('href').slice(1))).filter(Boolean);
+  if (bar && tabs.length && tabs.length === panels.length) {
+    bar.setAttribute('role', 'tablist');
+    const byId = new Map(panels.map((panel, i) => [panel.id, { panel, tab: tabs[i] }]));
+    tabs.forEach((tab, i) => {
+      const panel = panels[i];
+      tab.id = 'tab-' + panel.id;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', panel.id);
+      panel.setAttribute('role', 'tabpanel');
+    });
+    function resolveFromHash() {
+      const raw = location.hash.slice(1);
+      if (!raw) return null;
+      let id;
+      try { id = decodeURIComponent(raw); } catch { return null; }
+      const target = document.getElementById(id);
+      const host = target?.closest('section.case');
+      return host && byId.has(host.id) ? { panel: host, target } : null;
+    }
+    function activate(id, { focusTab = false, updateHash = false, scrollTarget = null } = {}) {
+      const entry = byId.get(id) ?? byId.get(panels[0].id);
+      if (!entry) return;
+      for (const { panel, tab } of byId.values()) {
+        const active = panel === entry.panel;
+        panel.hidden = !active;
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        tab.tabIndex = active ? 0 : -1;
+      }
+      if (updateHash) {
+        const nextHash = '#' + entry.panel.id;
+        history.replaceState({ ...history.state, caseTab: entry.panel.id }, '', location.pathname + location.search + nextHash);
+      } else {
+        history.replaceState({ ...history.state, caseTab: entry.panel.id }, '');
+      }
+      if (focusTab) entry.tab.focus({ preventScroll: true });
+      if (scrollTarget && scrollTarget !== entry.panel) {
+        requestAnimationFrame(() => scrollTarget.scrollIntoView({ block: 'nearest' }));
+      }
+    }
+    const fromHash = resolveFromHash();
+    const initialId = fromHash?.panel.id
+      ?? (byId.has(history.state?.caseTab) ? history.state.caseTab : panels[0].id);
+    activate(initialId, { scrollTarget: fromHash?.target ?? null });
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        activate(panels[i].id, { focusTab: true, updateHash: true });
+      });
+    });
+    bar.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const at = tabs.indexOf(event.target);
+      if (at < 0) return;
+      let to = null;
+      if (event.key === 'ArrowRight') to = (at + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') to = (at - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') to = 0;
+      else if (event.key === 'End') to = tabs.length - 1;
+      else if (event.key === ' ') to = at;
+      if (to === null) return;
+      event.preventDefault();
+      activate(panels[to].id, { focusTab: true, updateHash: true });
+    });
+    function sync() {
+      const hit = resolveFromHash();
+      const id = hit?.panel.id
+        ?? (byId.has(history.state?.caseTab) ? history.state.caseTab : panels[0].id);
+      activate(id, { scrollTarget: hit?.target ?? null });
+    }
+    addEventListener('hashchange', sync);
+    addEventListener('popstate', sync);
+  }
+}
+</script>"""
 
 
 def _cases_directory(screens, journeys, template):
@@ -1506,19 +1598,19 @@ def _cases_directory(screens, journeys, template):
 </section>""")
     drawings = "\n".join(sections)
     public_reports = _public_site_reports_section()
-    jumps = [f'<li><a href="#case-{domain}">{escape(product)}</a></li>' for domain, product in EXAMPLE_DOMAINS.items()]
+    tabs = [f'<a href="#case-{domain}" aria-controls="case-{domain}">{escape(product)}</a>' for domain, product in EXAMPLE_DOMAINS.items()]
     if public_reports:
-        jumps.append('<li><a href="#public-reports">Public site reports</a></li>')
+        tabs.append('<a href="#public-reports" aria-controls="public-reports">Public site reports</a>')
     return _directory_page("Cases", f"""{_shared_symbols(template, drawings)}
 <header class="intro">
 <h1>Cases</h1>
-<div><p class="site-lead">Small flaws break real tasks. Follow one of four failures, then practise the recovery.</p>
-<nav class="claims" aria-label="Cases">
-<ul>
-{chr(10).join(jumps)}
-</ul></nav></div>
+<div><p class="site-lead">Small flaws break real tasks. Follow one of four failures and practise the recovery, or inspect historical public site reports.</p></div>
 </header>
+<nav class="case-tabs" aria-label="Cases">
+{chr(10).join(tabs)}
+</nav>
 {drawings}
 {public_reports}
-<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>""", styles=("site.css", "samples.css", "directories.css"))
+<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>""",
+        styles=("site.css", "samples.css", "directories.css"), extra_script=_CASES_TABS_SCRIPT)
 
