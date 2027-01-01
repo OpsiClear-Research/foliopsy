@@ -1,0 +1,11 @@
+name = "foliopsy"
+defaultTargets = ["EpistemicKernel", "Foliopsy"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "EpistemicKernel"
+
+[[lean_lib]]
+name = "Foliopsy"

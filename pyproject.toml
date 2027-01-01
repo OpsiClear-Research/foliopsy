@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "foliopsy"
+version = "0.1.0"
+description = "Verify designs and find hidden, measurable flaws in human or AI-made interfaces with formal rules. Does not choose a style."
+readme = "README.md"
+license = "AGPL-3.0-only"
+requires-python = ">=3.10"
+dependencies = ["PyYAML==6.0.5", "playwright==1.56.0"]
+
+[project.scripts]
+foliopsy = "foliopsy:main"
+
+[dependency-groups]
+dev = ["fonttools==4.61.1"]
+
+# Preserve the checkout's relative paths under a single installed package.
+[tool.setuptools]
+packages = ["foliopsy"]
+package-dir = {foliopsy = "."}
+include-package-data = false
+
+[tool.setuptools.package-data]
+foliopsy = [
+    "index.html", "audit.html", "icon.svg", "*.css", "views/*.html", "views/*.json", "views/*.js", "views/*.ontopsy", "views/*.on2",
+    "fonts/*.woff2", "fonts/*-OFL.txt",
+    "examples/*.html", "examples/*.css", "examples/*.js",
+    "web-example/*/report.html", "web-example/*/report.json",
+    "graph/*.yaml", "graph/ontology.on2.json", "profiles/default.yaml", "EpistemicKernel.lean", "Foliopsy.lean",
+    "tools/*.py", "tools/*.js", "tools/verification/*.py",
+]
+
+[tool.setuptools.exclude-package-data]
+foliopsy = [
+    "tools/test_*.py", "tools/smoke*.py", "tools/run_tests.py",
+    "tools/capture.py", "tools/release.py", "tools/review.py",
+    "tools/build.py", "tools/views_html.py",
+    "tools/generate_web_examples.py", "tools/preview_capture.py", "tools/autofix.py", "tools/reviewed_changes.py",
+    "tools/field_capture.py", "tools/field_benchmark.py",
+]

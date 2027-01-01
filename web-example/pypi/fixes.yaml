@@ -1,0 +1,29 @@
+- rule: color-contrast
+  selector: '.sponsors__sponsor[href] > .sponsors__description'
+  detail: Sponsor roles are informative text on active links, not disabled labels. Replace the translucent grey measuring 3.17:1 with a readable grey still lighter than the bold sponsor names.
+  css: |
+    .sponsors__sponsor[href] > .sponsors__description { color: #616161; }
+
+- rule: state-target-size
+  selector: '.footer__menu li > a[href]'
+  detail: Move 2 px of padding above and below each menu label into the link. Keep the footer columns, row spacing and text size instead of enlarging the whole menu.
+  css: |
+    .footer__menu li:has(> a[href]) { padding-block: 1px; }
+    .footer__menu li > a[href] {
+      display: inline-block;
+      padding-block: 2px;
+      min-height: 24px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+- rule: state-target-size
+  selector: '.footer__status > a[href], .legal-footer a[href="/sitemap/"]'
+  detail: Give the standalone status and Site map links a 24 px hit height. Keep the status dot beside its label and let the attribution and trademark links wrap with their sentences.
+  css: |
+    .footer__status > a[href], .legal-footer a[href="/sitemap/"] {
+      display: inline-block;
+      max-width: 100%;
+      line-height: max(24px, 1.4em);
+      overflow-wrap: anywhere;
+    }
