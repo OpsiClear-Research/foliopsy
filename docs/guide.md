@@ -20,13 +20,13 @@ You left a voicemail reminder for Mira Bell’s appointment on **16 June at 10:3
 1. **Read the number.** In the [home example](../index.html#sample), compare `#999999` and `#555555` on opaque white. With JavaScript, move **Darken the record number** across the minimum. `#777777` still falls short of **4.5:1** for ordinary text; `#767676` meets it. Compare before rounding. [Reproduce the check](measurements.md#inspect-one-page) and retest if the background changes.
 2. **Find the reason.** Choose [Read the contrast rule](../views/examples.html#ehr-color-contrast). Compare **Do** and **Avoid**. Under **Fix, reasons and sources**, follow **WCAG 2.2 SC 1.4.3 (AA)** in **Rule sources** for size conditions and exceptions. Use **Back** to return to the comparison.
 3. **Check the whole task.** Follow **Chart review**, not **Previous** or **Next**, which browse neighbouring examples. On the [screen with two charts](../views/examples.html#ehr-screen-economy), can you match both date of birth and medical record number (MRN) to the request? In the [journey](../views/examples.html#ehr-journey), look for what happens when they differ.
-4. **Practise the recovery.** In [Cases](../views/cases.html#ehr-journey), choose the [Medical EHR task](../examples/ehr.html). **Check chart** should stop at **3 Nov 1970 · D-2071** with nothing saved. **Choose another chart** → **Open chart D-1042**, then [check the match](../views/rules.md#rule-state-direct-links). Review the note, cancel and check again. [Save the contact note](../views/rules.md#rule-state-consequences). Expect one note on D-1042, none on D-2071 and no outgoing message. **See how the chart check prevents a mix-up** returns to the journey.
+4. **Practise the recovery.** In [Cases](../views/cases.html#ehr-journey), choose the [Medical EHR task](../examples/ehr.html). **Check chart** should stop at **3 Nov 1970 · D-2071** with nothing saved. **Choose another chart** → **Open chart D-1042**, then [check the match](../views/rules.html#rule-state-direct-links). Review the note, cancel and check again. [Save the contact note](../views/rules.html#rule-state-consequences). Expect one note on D-1042, none on D-2071 and no outgoing message. **See how the chart check prevents a mix-up** returns to the journey.
 
 The records are fictional and the note disappears on restart or reload. This is interface practice, not clinical advice, a prescribed workflow or proof of safety or compliance. For identification principles, see ONC’s [2025 SAFER Guide: Patient Identification](https://healthit.gov/resources/2025-safer-guide-patient-identification/).
 
 ### Rail: are both seats booked?
 
-Compare [Tokyo departures](../views/examples.html#color-contrast) with the chart. Why can **09:12** pass at 3.54:1? The large time needs **3:1**, but the smaller route label still needs **4.5:1**. Check the [focus outline](../views/evidence.md#evidence-wcag-1.4.11) separately.
+Compare [Tokyo departures](../views/examples.html#color-contrast) with the chart. Why can **09:12** pass at 3.54:1? The large time needs **3:1**, but the smaller route label still needs **4.5:1**. Check the [focus outline](../views/references.html#evidence-wcag-1.4.11) separately.
 
 Follow **Ticket review** to [My trips](../views/examples.html#screen-economy). Match the Tokyo → Kyoto departure on **14 May at 09:12** to Car 4, seats **8A and 8B**, not the return pair. Follow [the disconnect](../views/examples.html#journey): both seats are in the draft, but did the request leave the device? [Retry in Rail](../examples/rail.html?from=journey), reconnect, check both seats and complete the simulated payment. Do both tickets match the draft?
 
@@ -57,7 +57,7 @@ Every adopted rule has a primary example in at least one product, and most have 
 - **Compare the same topic** using the product tabs under the rule’s name. Switching tab keeps the rule and moves **Previous** and **Next** to that product. From the keyboard, move between the tabs with the arrow keys and press Enter to open one. A product with no example of the rule has no tab. Compare how names work in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
 - **Share the relevant example directly.** Send the appointments team to [the list filter](../views/examples.html#ehr-shape-icons--compact-toolbar) or the records team to [the chart comparison](../views/examples.html#ehr-screen-economy). Each product has eight screen topics and six journeys; [browse them by product](../views/cases.html).
 
-Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/principles.md) describe questions and diagnostics, not more requirements. With tab storage available, going back or reloading restores your place on the page, the open details, the filters and a matching query. The search reopens only if it was open. Searches with no matches aren't restored.
+Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/references.html#ref-principles) describe questions and diagnostics, not more requirements. With tab storage available, going back or reloading restores your place on the page, the open details, the filters and a matching query. The search reopens only if it was open. Searches with no matches aren't restored.
 
 **Try motion.** With JavaScript on, expand the [appointment summary](../views/examples.html#ehr-time-motion) with **Details** and activate it again mid-transition. Does the latest action take effect immediately? Compare focus and state with **Skip animation**. Try Space or Enter on the [ticket](../views/examples.html#time-motion), [shopping bag](../views/examples.html#shop-time-motion) and [pitch guide](../views/examples.html#studio-time-motion). Consider [purpose and frequency](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) as Emil Kowalski suggests: does the movement still help on repeated use? Reduced motion and forced colours also skip transitions. On [screens](../views/examples.html#studio-screen-restraint), **Replay cues** shows competing motion when settings allow. Direct links and stills work without JavaScript.
 
@@ -79,20 +79,20 @@ To share an address, link to `audit.html?address=https://example.com/`. That fil
 
 ### Read a rule critically
 
-Expand **Fix, reasons and sources** in an example or read the [rule book](../views/rules.md). To look up one adopted rule without describing a product, run `uv run foliopsy explain color-contrast`. Add `--json` to get the same record with its ID, level, direct sources and any linked model and theorem names. If you don't know the ID, try a word such as `contrast` for close matches or run `uv run foliopsy rules` for the full list.
+Expand **Fix, reasons and sources** in an example or read the [rule book](../views/rules.html). To look up one adopted rule without describing a product, run `uv run foliopsy explain color-contrast`. Add `--json` to get the same record with its ID, level, direct sources and any linked model and theorem names. If you don't know the ID, try a word such as `contrast` for close matches or run `uv run foliopsy rules` for the full list.
 
 | Question | How to read the answer |
 | --- | --- |
 | **Requirement** — what should hold? | `must` is required, `should` recommended within scope. Neither rates the evidence. |
 | **Rationale** — what could go wrong? | Identify the decision or failure the rule addresses. A good reason to investigate isn't a measurement. |
 | **Applicability** — when does it matter? | Check the design scope, then the rule's own conditions and exceptions. Examples use the default desktop profile, not your product settings. |
-| **Verification** — how could we tell? | Follow the [check method](../views/rules.md#check-user-test) and measurement plan. Keep units, eligible population and denominator. A plan isn't a result. |
-| **Evidence** — what supports it? | A study reports observations, a derivation follows from assumptions, a standard specifies requirements in scope and a heuristic suggests what to try. Inspect [source limits](../views/evidence.md). A source cited only by a check or [diagnostic](../views/examples.html#principle-predictability) doesn't establish the rule. |
+| **Verification** — how could we tell? | Follow the [check method](../views/references.html#check-user-test) and measurement plan. Keep units, eligible population and denominator. A plan isn't a result. |
+| **Evidence** — what supports it? | A study reports observations, a derivation follows from assumptions, a standard specifies requirements in scope and a heuristic suggests what to try. Inspect [source limits](../views/references.html). A source cited only by a check or [diagnostic](../views/examples.html#principle-predictability) doesn't establish the rule. |
 | **Remedy** — what change could we test? | Try the suggested tactic or an alternative. Recheck the original failure and nearby tasks under the same conditions. |
 
-**Local choice** marks an extension beyond the support. A **House rule** is local policy: the [sans and monospace pairing](../views/rules.md#rule-type-families) is a `should` for utility styling, not a scientific finding or external mandate. **Unverified** flags an unresolved source; absence of a flag isn't independent verification.
+**Local choice** marks an extension beyond the support. A **House rule** is local policy: the [sans and monospace pairing](../views/rules.html#rule-type-families) is a `should` for utility styling, not a scientific finding or external mandate. **Unverified** flags an unresolved source; absence of a flag isn't independent verification.
 
-For example, [Kubovy et al.](https://pubmed.ncbi.nlm.nih.gov/9520318/) studied relative distances in dot patterns. [Palmer](https://pubmed.ncbi.nlm.nih.gov/1516361/) showed how a shared region can change grouping. Neither establishes the [1.5× minimum outer gap to maximum inner padding ratio](../views/rules.md#rule-space-proximity-ratio). That's a local choice about spacing tokens. The **nearer peer share** is a separate geometric heuristic. Try the [grouping example](../views/examples.html#space-common-region), then count wrong label-to-control matches after reflow.
+For example, [Kubovy et al.](https://pubmed.ncbi.nlm.nih.gov/9520318/) studied relative distances in dot patterns. [Palmer](https://pubmed.ncbi.nlm.nih.gov/1516361/) showed how a shared region can change grouping. Neither establishes the [1.5× minimum outer gap to maximum inner padding ratio](../views/rules.html#rule-space-proximity-ratio). That's a local choice about spacing tokens. The **nearer peer share** is a separate geometric heuristic. Try the [grouping example](../views/examples.html#space-common-region), then count wrong label-to-control matches after reflow.
 
 ## Verify with evidence
 
@@ -317,7 +317,7 @@ For instance, compare `--explain space-soft-keyboard` on the form and editor. Wh
 
 ## Choose a profile
 
-Context describes the task. A profile supplies the design values and physical assumptions. When a requirement mentions “the profile”, read it as your project's own type, spacing and colour scales. The [default](../profiles/default.yaml) is a **desktop reference**, not mobile validation. Its desk has a 55 cm viewing distance and 96 CSS px per inch. If nobody knows yours, the [text size rules](../views/rules.md#rule-type-body-size) work out a desktop page at both 60 and 71 cm. Where the two disagree, or for any other device, text size stays unverified. For the dense editor it suggests 14 CSS px body text, 12 px inner padding and 24 px between groups. High density takes the lower spacing bounds; regular takes the upper. CSS px aren't native pt or dp. Check actual displays, fonts, distance and user scaling.
+Context describes the task. A profile supplies the design values and physical assumptions. When a requirement mentions “the profile”, read it as your project's own type, spacing and colour scales. The [default](../profiles/default.yaml) is a **desktop reference**, not mobile validation. Its desk has a 55 cm viewing distance and 96 CSS px per inch. If nobody knows yours, the [text size rules](../views/rules.html#rule-type-body-size) work out a desktop page at both 60 and 71 cm. Where the two disagree, or for any other device, text size stays unverified. For the dense editor it suggests 14 CSS px body text, 12 px inner padding and 24 px between groups. High density takes the lower spacing bounds; regular takes the upper. CSS px aren't native pt or dp. Check actual displays, fonts, distance and user scaling.
 
 Copy `profiles/default.yaml` to `profiles/product.yaml`, set `name: product` and replace the assumptions. Keep `depth.z_order` names back to front. Use `--profile product` with `design.py` and `measure.py`. For a [strict profile build](authoring.md#build-and-check), run `uv run tools/build.py product --strict`.
 
@@ -393,7 +393,7 @@ Declare same-layer `peers` explicitly; `group` doesn't imply them. Each peer set
 
 Use anonymous IDs and synthetic actions. `layout.action_count` counts supplied operations (zero means none checked). Read `layout.action_findings` separately from item `findings`. Both commands describe failed safeguards by ID with expected and actual behaviour, remedy and retry. Retry destructive operations only on disposable data. Capture fresh records and rerun.
 
-**Use `measure.py`** to compare [principle diagnostics](../views/principles.md), not target size. Grades describe the measure, not the screen. Each share uses its own eligible count; don't average them. Match tasks, conditions and denominators. `n/a` means insufficient observations, not zero; a dash means no standalone target.
+**Use `measure.py`** to compare [principle diagnostics](../views/references.html#ref-principles), not target size. Grades describe the measure, not the screen. Each share uses its own eligible count; don't average them. Match tasks, conditions and denominators. `n/a` means insufficient observations, not zero; a dash means no standalone target.
 
 | Grade | What counts |
 | --- | --- |
@@ -417,7 +417,7 @@ In the [pickup checkout](../views/examples.html#shop-journey), can a shopper ver
 | [Colour interaction](../views/examples.html#shop-color-palette) | Change only the surround, then only the preceding view. Separate simultaneous contrast from afterimages and the mathematical contrast threshold. |
 | [Proportion and grids](../views/examples.html#space-grid) | Compare a modular grid, content-led spacing, thirds and a golden-section split. Reject any split that crowds a translated branch name or hides the total. |
 | [Hierarchy and reading](../views/examples.html#time-first-glance) | Vary scale, weight, alignment or contrast. Record fresh viewers' first unprompted choices in each language. An F or Z gaze path isn't a required focus order. |
-| [Competing routes](../views/examples.html#ehr-state-primary-actions--competing-routes) | If more than five main choices compete on one screen, [review them](../views/rules.md#rule-state-primary-actions). [WAI’s supplemental guidance](../views/evidence.md#evidence-w3c-content-load) suggests five or fewer, not a WCAG requirement or a limit on visual elements. Flag even two routes if people can't tell what each changes. |
+| [Competing routes](../views/examples.html#ehr-state-primary-actions--competing-routes) | If more than five main choices compete on one screen, [review them](../views/rules.html#rule-state-primary-actions). [WAI’s supplemental guidance](../views/references.html#evidence-w3c-content-load) suggests five or fewer, not a WCAG requirement or a limit on visual elements. Flag even two routes if people can't tell what each changes. |
 | [Formalism](../views/examples.html#shape-single-divider) | Mask the words briefly. Trace boundaries, shapes, values and texture. Restore the words. Do the apparent groups contain the right facts? |
 | [Form and function](../views/examples.html#state-task-model) | Can shoppers choose and correct the branch, including without sight? A polished checkout that sends the order to the wrong store fails. |
 
@@ -427,9 +427,9 @@ A historical precedent suggests a test, not a formula. In [Ma Yuan's moonlit gar
 
 ### Did the service solve the problem?
 
-Start with a recent attempt, including people who gave up or chose another route. In [the dish-drying example](../views/examples.html#shop-journey-discovery), the [job](../views/evidence.md#evidence-jobs-to-be-done) is to dry dishes with no spare counter, not to buy a rack. Watch the workaround, agree on success and [test revisions with affected people](../views/evidence.md#evidence-iso-9241-210).
+Start with a recent attempt, including people who gave up or chose another route. In [the dish-drying example](../views/examples.html#shop-journey-discovery), the [job](../views/references.html#evidence-jobs-to-be-done) is to dry dishes with no spare counter, not to buy a rack. Watch the workaround, agree on success and [test revisions with affected people](../views/references.html#evidence-iso-9241-210).
 
-Use [Nielsen's heuristics](../views/evidence.md#evidence-nielsen-heuristics) to inspect checkout. Then [watch someone try it](../views/evidence.md#evidence-norman-action-cycle):
+Use [Nielsen's heuristics](../views/references.html#evidence-nielsen-heuristics) to inspect checkout. Then [watch someone try it](../views/references.html#evidence-norman-action-cycle):
 
 | Inspect | Try to disprove it |
 | --- | --- |
@@ -439,18 +439,18 @@ Use [Nielsen's heuristics](../views/evidence.md#evidence-nielsen-heuristics) to 
 | Efficiency and minimalism | Add a shortcut for regulars. Can newcomers still find the full route and notice the total? |
 | Recovery and help | If pickup becomes unavailable, can they find another branch or leave without being charged? |
 
-Follow the result beyond the screen. For a [return](../views/examples.html#shop-journey-handoff), lose the confirmation after acceptance. Find who owns the case and verify one refund, not just a scanned pass. For a [delivery pass](../views/examples.html#shop-state-consequences), cancel on 20 May; on 2 June check access ended and no renewal charge posted. For [recommendations](../views/examples.html#shop-state-permissions), withdraw consent without closing the account; verify that tracking stops and distinguish tax invoices kept on separate grounds. Compare [later recollections](../views/evidence.md#evidence-peak-end-recall) with the actual outcome.
+Follow the result beyond the screen. For a [return](../views/examples.html#shop-journey-handoff), lose the confirmation after acceptance. Find who owns the case and verify one refund, not just a scanned pass. For a [delivery pass](../views/examples.html#shop-state-consequences), cancel on 20 May; on 2 June check access ended and no renewal charge posted. For [recommendations](../views/examples.html#shop-state-permissions), withdraw consent without closing the account; verify that tracking stops and distinguish tax invoices kept on separate grounds. Compare [later recollections](../views/references.html#evidence-peak-end-recall) with the actual outcome.
 
 ## What Lean proves
 
 [Foliopsy.lean](../Foliopsy.lean) uses only the libraries that come with Lean. A theorem says what follows **if its assumptions hold**. It doesn't say a screen meets them. Universal design scope isn't an axiom.
 
-1. Find the [rule](../views/rules.md), level and measurement plan. Check its scope in [decisions](../graph/decisions.yaml). Trace the [source claim and limits](../graph/evidence.yaml), [shared limits](../tools/policy.py) and [profile inputs](../profiles/). Flagged sources don't support the rule.
-2. **Look for a specific claim, not a proof badge.** Some rules have no mathematical model. For example, [choosing a face](../views/rules.md#rule-type-face) calls for comparing readers' errors on real labels. Counting the responses correctly wouldn't tell you which face is easier to read.
+1. Find the [rule](../views/rules.html), level and measurement plan. Check its scope in [decisions](../graph/decisions.yaml). Trace the [source claim and limits](../graph/evidence.yaml), [shared limits](../tools/policy.py) and [profile inputs](../profiles/). Flagged sources don't support the rule.
+2. **Look for a specific claim, not a proof badge.** Some rules have no mathematical model. For example, [choosing a face](../views/rules.html#rule-type-face) calls for comparing readers' errors on real labels. Counting the responses correctly wouldn't tell you which face is easier to read.
 3. Follow **Model conclusion** to the principal theorem or theorems. In [strict builds](authoring.md#check-the-model-and-catalogue), **Supporting lemmas** shows which other public results each proof uses, directly or indirectly. An ordinary build links the conclusions without running Lean. Missing dependency information there doesn't mean a proof uses no other results.
 4. For [supported typed observations](measurements.md#check-typed-observations), agree on samples **before** collection. `uv run tools/formal.py PLAN.json OBSERVED.json` compares those records with the plan, not the whole rule. Measured studies of transcription or action predictions use a separate [trial protocol](measurements.md#trials).
 
-**Example: [time limits](../views/rules.md#rule-time-limits), Extend option only.** Compare `uv run foliopsy explain time-limits` with the [recorded intervals](measurements.md#fixed-limits).
+**Example: [time limits](../views/rules.html#rule-time-limits), Extend option only.** Compare `uv run foliopsy explain time-limits` with the [recorded intervals](measurements.md#fixed-limits).
 
 | What to read | What it means here |
 | --- | --- |
@@ -459,7 +459,7 @@ Follow the result beyond the screen. For a [return](../views/examples.html#shop-
 | Computed | Python checks the intervals and requires each of the first ten opportunities to succeed with at least 20 usable seconds. Ten successes at 20 seconds pass; one at 19 seconds fails even if an eleventh succeeds. Lean can check the resulting concrete case, not the Python code in general. |
 | Still to observe | Can people perceive the warning and use a simple action? Does the server actually extend the limit near the cutoff? Check advance controls and exemptions separately. |
 
-**Example: ordinary text.** The `visible-contrast` decision gives [`color-contrast`](../views/rules.md#rule-color-contrast) universal scope. [WCAG 1.4.3](https://www.w3.org/TR/WCAG22/#contrast-minimum) defines the AA minimum and exceptions; `{text_ratio}` supplies 4.5. For **each** normalised background luminance, opaque black or white meets 4.5:1. The choice can change. For **fixed** black across `[0.2, 1]`, the worst ratio is `(0.2 + 0.05) / 0.05 = 5`. Neither the interval proof nor bounds on alpha blending establish sRGB conversion, sampling or readability. Measure actual composited pairs and report the worst unrounded ratio by class and state.
+**Example: ordinary text.** The `visible-contrast` decision gives [`color-contrast`](../views/rules.html#rule-color-contrast) universal scope. [WCAG 1.4.3](https://www.w3.org/TR/WCAG22/#contrast-minimum) defines the AA minimum and exceptions; `{text_ratio}` supplies 4.5. For **each** normalised background luminance, opaque black or white meets 4.5:1. The choice can change. For **fixed** black across `[0.2, 1]`, the worst ratio is `(0.2 + 0.05) / 0.05 = 5`. Neither the interval proof nor bounds on alpha blending establish sRGB conversion, sampling or readability. Measure actual composited pairs and report the worst unrounded ratio by class and state.
 
 Other limits matter in practice:
 

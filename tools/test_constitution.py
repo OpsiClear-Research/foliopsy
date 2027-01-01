@@ -1,8 +1,7 @@
-"""Verify graph/rules.yaml is the single source of truth for tiers, axioms, and views/constitution.md."""
+"""Verify graph/rules.yaml is the single source of truth for tiers, axioms, and views/constitution.html."""
 import re
 import unittest
 
-import build
 import catalog
 from livecheck import LIVE_RULES, automation_sets
 import views_html
@@ -22,8 +21,8 @@ class ConstitutionTests(unittest.TestCase):
     def test_unified_constitution_doc_replaces_axioms_md(self):
         self.assertFalse((catalog.ROOT / "docs" / "axioms.md").exists(), "docs/axioms.md should stay deleted")
         doc = (catalog.ROOT / "docs" / "constitution.md").read_text(encoding="utf-8")
-        self.assertIn("../views/constitution.md", doc)
-        self.assertNotIn("<details>", doc, "hand-typed rule partitions belong in views/constitution.md")
+        self.assertIn("../views/constitution.html", doc)
+        self.assertNotIn("<details>", doc, "hand-typed rule partitions belong in views/constitution.html")
 
     def test_constitution_lean_theorems_exist(self):
         doc = (catalog.ROOT / "docs" / "constitution.md").read_text(encoding="utf-8")
@@ -138,31 +137,36 @@ class ConstitutionTests(unittest.TestCase):
                 self.assertEqual(proof_ceiling(self.rules[rid]), ceiling)
                 self.assertEqual(verification_calculus(self.rules[rid]), calculus)
 
-    def test_view_constitution_matches_proof_ceiling_and_livecheck_counts(self):
+    def test_constitution_stats_match_proof_ceiling_and_livecheck_counts(self):
         (_, _, _, evidence, checks, rules), _, _ = catalog._catalog("default")
         decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
         looks = load_looks(catalog.GRAPH / "looks.yaml", decisions, evidence)
         by_rule = owners(decisions)
-        md = build.view_constitution(rules, by_rule, looks, evidence, checks)
+        s = views_html._constitution_stats(rules, by_rule, looks, evidence, checks)
         live = [r for r in rules.values() if catalog.adopted(r)]
         for key in PROOF_CEILINGS:
             total = sum(1 for r in live if proof_ceiling(r) == key)
-            self.assertIn(f"| `{key}` |", md)
-            self.assertIn(f"| {total} |", md)
+            self.assertEqual(len(s["by_ceiling"][key]), total)
         live_count = len({rid for rid in LIVE_RULES if rid in by_rule})
-        self.assertIn(f"| Automated by `livecheck` | {live_count} |", md)
+        self.assertEqual(len(s["live_auto"]), live_count)
         generic_count = sum(1 for r in live if "model" in r and r["model"]["via"] in GENERIC_TRACE_VIAS)
-        self.assertIn(f"| Generic accounting wrappers | {generic_count} |", md)
+        self.assertEqual(s["generic_models"], generic_count)
         page_rules, look_rules, live_rules = automation_sets()
         page_auto = {rid for rid in page_rules if rid in by_rule}
         page_fail = len(page_auto & views_html.PAGECHECK_FAIL_RULES)
         page_review = len(page_auto - views_html.PAGECHECK_FAIL_RULES)
         ui_count = len({rid for rid in UI_MODEL_RULES if rid in by_rule})
         union_count = len((page_rules | look_rules | live_rules | UI_MODEL_RULES) & set(by_rule))
-        self.assertIn(f"| Automated by `pagecheck` (FAIL-capable) | {page_fail} |", md)
-        self.assertIn(f"| Automated by `pagecheck` (REVIEW-only) | {page_review} |", md)
-        self.assertIn(f"| Automated by `ui_model` | {ui_count} |", md)
-        self.assertIn(f"| Automated combined (unique) | {union_count} |", md)
+        self.assertEqual(len(s["page_fail"]), page_fail)
+        self.assertEqual(len(s["page_review"]), page_review)
+        self.assertEqual(len(s["ui_auto"]), ui_count)
+        self.assertEqual(len(s["combined_auto"]), union_count)
+        html = (catalog.VIEWS / "constitution.html").read_text(encoding="utf-8")
+        self.assertIn(f'<span class="const-stat-val">{union_count}</span>', html)
+        self.assertIn(f"{len(s['page_auto'])} static", html)
+        self.assertIn(f"{live_count} live", html)
+        self.assertIn(f"{ui_count} ui-model", html)
+        self.assertIn(f"<td>Generic accounting wrappers</td><td class=\"num\">{generic_count}</td>", html)
 
     def test_ui_model_rules_match_emitted_literals(self):
         src = (catalog.ROOT / "tools" / "ui_model.py").read_text(encoding="utf-8")

@@ -14,13 +14,11 @@ An interface is a closed control loop between a bounded human and a stateful mac
 - [Worked Cases](https://opsiclear-research.github.io/foliopsy/views/cases.html)
 - [Examples Guide](https://opsiclear-research.github.io/foliopsy/views/examples.html)
 - [Constitution (source)](https://github.com/OpsiClear-Research/foliopsy/blob/main/docs/constitution.md)
-- [Constitution (generated markdown)](https://github.com/OpsiClear-Research/foliopsy/blob/main/views/constitution.md)
 - [Constitution (HTML view)](https://opsiclear-research.github.io/foliopsy/views/constitution.html)
 - [Research Strategy & Art-History Atlas](https://github.com/OpsiClear-Research/foliopsy/blob/main/docs/research_strategy.md)
 - [Ontology Graph (JSON)](https://opsiclear-research.github.io/foliopsy/views/ontology.json)
 - [Native ON2 v1 archive (three entries: `ontology` IR JSON, dependent `graph`, and 13×8 `completeness` evidence)](https://opsiclear-research.github.io/foliopsy/views/ontology.on2)
 - [Verify the trusted root and inspect, query, extract, repack, or diff all three ON2 entries (`foliopsy on2` / MCP `inspect_on2`)](https://github.com/OpsiClear-Research/foliopsy/blob/main/docs/guide.md#use-an-on2-snapshot)
-- [Machine Rule Index (JSON)](https://opsiclear-research.github.io/foliopsy/views/rules-index.json)
 - [Agent Skill](https://github.com/OpsiClear-Research/foliopsy/blob/main/skills/foliopsy/SKILL.md)
 
 ## Zero-Trust Evidence Model

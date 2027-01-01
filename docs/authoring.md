@@ -23,7 +23,7 @@ Edit the source, not [generated views](../views/). The published pages also open
 | Snapshot and repair evidence | [Asserted graph](../tools/ontology_graph.py) and [ON2 codec/verifier/bundler](../tools/ontology_on2.py) for the three-entry [snapshot](#refresh-the-on2-snapshot), report bundles, and standalone v1/v2 (`zlib`/`zstd`/`raw`) inspection; [visual repair comparison](../tools/repair_visual.py) for frame sizes, hashes and changed pixel counts. |
 | Field evidence | [Capture](../tools/field_capture.py), [scoring and replay](../tools/field_benchmark.py) and [reviewed inputs and baseline](../field/). See [Check the field benchmark](#check-the-field-benchmark). |
 | Instructions for agents | [The skill](../skills/foliopsy/SKILL.md) for auditing or constraining another design, and [AGENTS.md](../AGENTS.md) for this repository. Link to rules; don't copy them. |
-| Constitution and first principles | [Constitution](constitution.md) and generated [summary](../views/constitution.md) / `views/constitution.html`: axiom families, admission gates, epistemic tiers, practical heuristics and excluded myths. |
+| Constitution and first principles | [Constitution](constitution.md) and generated [summary](../views/constitution.html): axiom families, admission gates, epistemic tiers, practical heuristics and excluded myths. |
 | Proofs and their links to observations | [Model bindings](../tools/model_checks.py), [EpistemicKernel.lean](../EpistemicKernel.lean) (reusable D–R–I epistemic laws), [Foliopsy.lean](../Foliopsy.lean), [Lake configuration](../lakefile.toml), [formal checks](../tools/formal.py) and domain checkers (`tools/formal_cases.py`, `tools/formal_graph.py`, `tools/formal_profile.py`, `tools/formal_target.py`) |
 
 ## Build and check
@@ -40,12 +40,11 @@ uv run tools/build.py --strict
 The build validates the graph and regenerates:
 
 - **HTML:** [Rules](../views/rules.html), the [example reader](../views/examples.html), [Cases](../views/cases.html), and generated pages `views/references.html`, `views/lean.html` and `views/constitution.html` (which includes the formal ontology and inference calculi).
-- **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md), the [profile report](../views/profile-report.md) and the [constitution summary](../views/constitution.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
-- **Data:** generated search index `views/rules-index.json`, ontology graph `views/ontology.json`, [ON2 snapshot](../views/ontology.on2) and Audit page metadata `examples/audit-meta.js`. The canonical `ontopsy-ir/0.1` schema is emitted on demand via `foliopsy ontology --format ontopsy-ir`.
+- **Data:** search index `views/rules-search.js`, ontology graph `views/ontology.json`, [ON2 snapshot](../views/ontology.on2) and Audit page metadata `examples/audit-meta.js`. The canonical `ontopsy-ir/0.1` schema is emitted on demand via `foliopsy ontology --format ontopsy-ir`.
 
 For fast validation without regenerating `views/`, run `uv run tools/build.py --check` or `uv run tools/build.py --check RULE_ID` to inspect one rule's metadata and illustrations.
 
-For local drafting without Lean installed, `uv run tools/build.py` still validates the graph and writes `views/`, but drops Lean proof dependency blocks. Read the [profile report](../views/profile-report.md) even on success. It explains each status.
+For local drafting without Lean installed, `uv run tools/build.py` still validates the graph and writes `views/`, but drops Lean proof dependency blocks. Read the command output even on success; it explains each status.
 
 ### Refresh the ON2 snapshot
 
@@ -289,14 +288,14 @@ Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enl
 
 | Rule | What to check |
 | --- | --- |
-| [Orientation](../views/rules.md#rule-state-orientation) | Check the tab title, current location, shared navigation order and return path after navigation and Back. Reload a direct lesson link. From a practice page launched with `?from=`, return to that lesson. |
-| [Action labels](../views/rules.md#rule-state-action-labels) | Before activation, ask fresh users what will change and on which item. Compare predictions with actual outcomes. A successful click alone doesn't test wording. |
-| [Primary actions](../views/rules.md#rule-state-primary-actions) (review) | Ask someone to [compare the same rule in Rail](guide.md#find-and-compare-examples), then browse the next example. Count competing main choices in each visible state (reader, search), not DOM nodes or all menus combined. Instead of two **Next** links, name the products in tabs under the rule’s title and reserve **Previous** and **Next** for the sequence. Keep repeats that help people reach a destination or recover. |
-| [Icon buttons](../views/rules.md#rule-shape-icons) | Compare the [compact toolbar](../views/examples.html#ehr-shape-icons--compact-toolbar) with [the input tests](guide.md#when-two-goals-compete). Check the accessible name before, during and after hover and keyboard focus. Test the actual control, not the still. |
-| [Focus order](../views/rules.md#rule-state-focus-order), [visibility](../views/rules.md#rule-state-focus-visible) and [recovery](../views/rules.md#rule-state-focus-recovery) | Move forward and back, open and dismiss the search, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
-| [Target size](../views/rules.md#rule-state-target-size) | Measure both sides of actual hit areas, including edge taps and neighbours. Apply the [input and profile floors](guide.md#can-a-compact-row-still-work), including 44 CSS px for touch and mixed input. |
-| [Responsive priority](../views/rules.md#rule-space-responsive-priority) | Interrupt the task, resize and resume. Check the primary action and necessary cues remain usable and collapsed content stays reachable. |
-| [Contrast](../views/rules.md#rule-color-contrast) | Measure actual composited pairs in each state, including focused labels and indicators. Don't round up. Check ordinary text at 4.5:1 and large text and essential non-text cues at 3:1, applying the rule's classifications. |
+| [Orientation](../views/rules.html#rule-state-orientation) | Check the tab title, current location, shared navigation order and return path after navigation and Back. Reload a direct lesson link. From a practice page launched with `?from=`, return to that lesson. |
+| [Action labels](../views/rules.html#rule-state-action-labels) | Before activation, ask fresh users what will change and on which item. Compare predictions with actual outcomes. A successful click alone doesn't test wording. |
+| [Primary actions](../views/rules.html#rule-state-primary-actions) (review) | Ask someone to [compare the same rule in Rail](guide.md#find-and-compare-examples), then browse the next example. Count competing main choices in each visible state (reader, search), not DOM nodes or all menus combined. Instead of two **Next** links, name the products in tabs under the rule’s title and reserve **Previous** and **Next** for the sequence. Keep repeats that help people reach a destination or recover. |
+| [Icon buttons](../views/rules.html#rule-shape-icons) | Compare the [compact toolbar](../views/examples.html#ehr-shape-icons--compact-toolbar) with [the input tests](guide.md#when-two-goals-compete). Check the accessible name before, during and after hover and keyboard focus. Test the actual control, not the still. |
+| [Focus order](../views/rules.html#rule-state-focus-order), [visibility](../views/rules.html#rule-state-focus-visible) and [recovery](../views/rules.html#rule-state-focus-recovery) | Move forward and back, open and dismiss the search, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
+| [Target size](../views/rules.html#rule-state-target-size) | Measure both sides of actual hit areas, including edge taps and neighbours. Apply the [input and profile floors](guide.md#can-a-compact-row-still-work), including 44 CSS px for touch and mixed input. |
+| [Responsive priority](../views/rules.html#rule-space-responsive-priority) | Interrupt the task, resize and resume. Check the primary action and necessary cues remain usable and collapsed content stays reachable. |
+| [Contrast](../views/rules.html#rule-color-contrast) | Measure actual composited pairs in each state, including focused labels and indicators. Don't round up. Check ordinary text at 4.5:1 and large text and essential non-text cues at 3:1, applying the rule's classifications. |
 
 With JavaScript off, check that direct links and stills remain readable.
 

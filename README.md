@@ -7,7 +7,7 @@ Foliopsy verifies interface designs with 248 formal rules to find measurable fla
 - **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
 - **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
 
-**[See one fault proven](https://opsiclear-research.github.io/foliopsy/)** · [Rules as text](views/rules.md) · [Sources](views/evidence.md)
+**[See one fault proven](https://opsiclear-research.github.io/foliopsy/)** · [Rules](views/rules.html) · [Sources](views/references.html)
 
 ## Run the full audit
 
@@ -109,7 +109,7 @@ This is interface practice, not clinical advice.
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
 - [AI-generated UI and anti-slop profile](docs/ai-slop.md): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés
 - [Research strategy and art-history atlas](docs/research_strategy.md): bottom-up primitive × failure-operator coverage methodology (13 × 8 matrix, 25 historical lineages) and pure-Python completeness verification
-- [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth and automation tables
+- [Live constitution summary](views/constitution.html): generated tier, axiom, proof-depth and automation tables
 - [Change Foliopsy](docs/authoring.md): sources, builds and tests
 
 ## License

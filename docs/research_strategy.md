@@ -1,6 +1,6 @@
 # Research Strategy and Completeness Proof Methodology
 
-[Home](../README.md) · [Constitution](constitution.md) · [Design guide](guide.md) · [Authoring](authoring.md) · [Live summary](../views/constitution.md)
+[Home](../README.md) · [Constitution](constitution.md) · [Design guide](guide.md) · [Authoring](authoring.md) · [Live summary](../views/constitution.html)
 
 Foliopsy cannot prove completeness by adding ad-hoc checklists. It builds and audits its rule inventory using a **four-stage, primitive-first methodology** verified by Lean 4 and pure-Python completeness checks, with open interchange IR exports consumable by separately installed external engines.
 

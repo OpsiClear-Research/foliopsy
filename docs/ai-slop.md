@@ -1,6 +1,6 @@
 # AI-Generated UI & Anti-Slop Rule Set
 
-[Home](../README.md) · [Constitution](constitution.md) · [Rules](../views/rules.md) · [Evidence](../views/evidence.md)
+[Home](../README.md) · [Constitution](constitution.md) · [Rules](../views/rules.html) · [Evidence](../views/references.html)
 
 Foliopsy separates **measurable user-harm flaws disproportionately produced by LLMs** from **aesthetic distributional convergence clichés**. Per the [Constitution](constitution.md#tier-3--excluded-biases-myths-and-hazards), Foliopsy never bans purple gradients, *Inter*, rounded cards, or sparkle icons as universal rules; those are taste convergence, not verifiable defects.
 
@@ -23,10 +23,10 @@ Add `ai-generated` to `context.features` in the [design brief](#usage--verificat
 
 ### Four new AI-slop rules
 
-- [`state-aria-reference-integrity`](../views/rules.md#rule-state-aria-reference-integrity) (`must`, `tier0`, `A2`, `auto`) — Each ID referenced by `aria-labelledby`, `aria-describedby`, `aria-errormessage`, `aria-controls`, `aria-owns`, `aria-activedescendant`, or `label[for]` must occur exactly once. Lean proves that the model accepts a unique target and rejects missing and duplicate targets (`idref_resolution_exact`, `dangling_idref_drops_target`, `duplicate_idref_drops_target`). It does not prove how a browser or screen reader handles malformed markup.
-- [`state-placeholder-content`](../views/rules.md#rule-state-placeholder-content) (`must`, `tier0-normative`, `A7`, `review`) — No unrendered template tokens (`{{...}}`), `Lorem ipsum`, `TODO:`, bracket prompts, or fabricated metrics/testimonials presented as live data. Lean proof: `placeholder_channel_collides_with_live`.
-- [`shape-false-affordance`](../views/rules.md#rule-shape-false-affordance) (`must`, `tier0`, `A2`, `visual`) — Passive eyebrow pills, category tags, decorative cards, and pulsing dots must not mimic interactive controls or live telemetry. Lean proofs: `false_affordance_misleads_decoder`, `looks_tell_role_exact`.
-- [`state-generative-consistency`](../views/rules.md#rule-state-generative-consistency) (`should`, `H6`, `A6`, `review`, `when: ai-generated`) — AI-generated or AI-updated views stay bound to declared tokens and stable component primitives with consistent navigation and labels across screens.
+- [`state-aria-reference-integrity`](../views/rules.html#rule-state-aria-reference-integrity) (`must`, `tier0`, `A2`, `auto`) — Each ID referenced by `aria-labelledby`, `aria-describedby`, `aria-errormessage`, `aria-controls`, `aria-owns`, `aria-activedescendant`, or `label[for]` must occur exactly once. Lean proves that the model accepts a unique target and rejects missing and duplicate targets (`idref_resolution_exact`, `dangling_idref_drops_target`, `duplicate_idref_drops_target`). It does not prove how a browser or screen reader handles malformed markup.
+- [`state-placeholder-content`](../views/rules.html#rule-state-placeholder-content) (`must`, `tier0-normative`, `A7`, `review`) — No unrendered template tokens (`{{...}}`), `Lorem ipsum`, `TODO:`, bracket prompts, or fabricated metrics/testimonials presented as live data. Lean proof: `placeholder_channel_collides_with_live`.
+- [`shape-false-affordance`](../views/rules.html#rule-shape-false-affordance) (`must`, `tier0`, `A2`, `visual`) — Passive eyebrow pills, category tags, decorative cards, and pulsing dots must not mimic interactive controls or live telemetry. Lean proofs: `false_affordance_misleads_decoder`, `looks_tell_role_exact`.
+- [`state-generative-consistency`](../views/rules.html#rule-state-generative-consistency) (`should`, `H6`, `A6`, `review`, `when: ai-generated`) — AI-generated or AI-updated views stay bound to declared tokens and stable component primitives with consistent navigation and labels across screens.
 
 ### Twelve existing rules already covering AI-slop failures
 

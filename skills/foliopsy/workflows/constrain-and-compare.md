@@ -5,7 +5,7 @@ Use the [current checkout](../SKILL.md#run-from-the-current-checkout) for every 
 ## Constrain a new design
 
 1. **Before** design starts, write `brief.yaml` (see template in [SKILL.md](../SKILL.md#brief)) and run `uv run foliopsy rules --for brief.yaml --level must`. Answer its open questions and rerun.
-2. Fetch relevant requirements in batch with `uv run foliopsy explain --for brief.yaml --compact`. For full details, run `uv run foliopsy explain RULE` or read `views/rules.md` in the same checkout.
+2. Fetch relevant requirements in batch with `uv run foliopsy explain --for brief.yaml --compact`. For full details, run `uv run foliopsy explain RULE` or browse `views/rules.html` in the same checkout.
 3. For each rule and example, identify the task, scope, tier, exceptions and evidence needed. Do/Avoid pairs illustrate consequences, not mandatory layouts. A `must` beats style. If one can't be met, report the constraint and ask for a design decision. A `should` can give way for a documented trade-off.
 
 ## Exhaust the design space (compare competing prototypes)

@@ -8,12 +8,11 @@ import re
 from urllib.parse import quote
 
 from catalog import ROOT, adopted
-from decisions import PRIORITIES, look_groups, look_switch, scope_label
+from decisions import PRIORITIES, look_groups, look_switch
 from livecheck import automation_sets
-from policy import render
 from rulebook import (
     AXIOMS, EVIDENCE_KINDS, GENERIC_TRACE_VIAS, INFERENCE_CALCULI, PROOF_CEILINGS,
-    TIERS, VERIFICATION_CALCULI, automated_by, proof_ceiling,
+    TIERS, VERIFICATION_CALCULI, proof_ceiling,
     verification_calculus,
 )
 from ui_model import UI_MODEL_RULES
@@ -1290,32 +1289,6 @@ def _ontology_sections(ont_data):
 <thead><tr><th>Caveat</th><th>Masked rules</th><th>Unmask action</th></tr></thead>
 <tbody>{caveat_rows}</tbody></table></div>
 </details>"""
-
-
-def _rules_index_json(rules, by_rule, primaries, automation, descriptions):
-    page_rules, look_rules, live_rules = automation
-    items = []
-    for rid in sorted(rules):
-        rule = rules[rid]
-        if adopted(rule) and rid in by_rule:
-            items.append({
-                "id": rid,
-                "status": "adopted",
-                "title": rule["title"],
-                "level": rule["level"],
-                "tier": rule.get("tier", ""),
-                "axiom": rule.get("axiom"),
-                "proof_ceiling": proof_ceiling(rule),
-                "verification_calculus": verification_calculus(rule),
-                "scope": scope_label(by_rule[rid].get("when")),
-                "check": rule["check"],
-                "automated_by": automated_by(rid, automation),
-                "requirement": render(rule["rule"]),
-                "intent_guidance": descriptions[rid]["intent_guidance"],
-                "remedy": by_rule[rid]["remedy"],
-                "anchor": f"examples.html#{primaries[rid]}",
-            })
-    return json.dumps(items, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
 def _audit_meta_js(ont_data, primaries):

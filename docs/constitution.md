@@ -1,12 +1,12 @@
 # Constitution and first principles
 
-[Home](../README.md) · [Design guide](guide.md) · [Research strategy](research_strategy.md) · [Measurements](measurements.md) · [Live summary](../views/constitution.md) · [Authoring](authoring.md)
+[Home](../README.md) · [Design guide](guide.md) · [Research strategy](research_strategy.md) · [Measurements](measurements.md) · [Live summary](../views/constitution.html) · [Authoring](authoring.md)
 
 [Architecture](#three-layer-architecture) · [Epistemic tiers](#epistemic-tiers) · [Tier 0 constitution](#tier-0--formal-constitution) · [Axiom families](#the-seven-axiom-families) · [Admission gates](#rule-admission-gates) · [Self-critique](#self-critique-biases-and-violations-rejected) · [Excluded myths](#tier-3--excluded-biases-myths-and-hazards)
 
 An interface is a closed control loop between a bounded human and a stateful machine. A design flaw exists when the interface breaks a link in that loop: the person misses a signal, misreads meaning, triggers the wrong action, misunderstands system state, or suffers avoidable harm. Everything outside those breaks is style, brand, or taste.
 
-This document is the single normative source for Foliopsy's principles, proof ceilings, epistemic tiers, axiom families, admission gates, and excluded myths. It contains no hand-typed rule lists or counts. See the generated [Constitution summary](../views/constitution.md) for the live catalogue partition, proof depth, and automation coverage.
+This document is the single normative source for Foliopsy's principles, proof ceilings, epistemic tiers, axiom families, admission gates, and excluded myths. It contains no hand-typed rule lists or counts. See the generated [Constitution summary](../views/constitution.html) for the live catalogue partition, proof depth, and automation coverage.
 
 ## Three-layer architecture
 
@@ -266,7 +266,7 @@ Run the unified engine with `foliopsy diagnose PAGE.html` (or `--diagnose` on `c
 
 ## Live classification and audit
 
-The single source of truth for every rule's classification is `tier`, `axiom`, and `status` in [rules.yaml](../graph/rules.yaml). The build generates [views/constitution.md](../views/constitution.md) with:
+The single source of truth for every rule's classification is `tier`, `axiom`, and `status` in [rules.yaml](../graph/rules.yaml). The build generates [views/constitution.html](../views/constitution.html) with:
 
 - Tier and axiom distributions and clickable rule links
 - Proof depth, scope, citation, and automation counts

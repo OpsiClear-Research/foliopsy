@@ -446,7 +446,7 @@ class ExampleTests(unittest.TestCase):
         cases, reader = pages["cases.html"], pages["examples.html"]
         self.assertEqual(set(pages), {"rules.html", "cases.html", "examples.html",
                                       "references.html", "lean.html", "constitution.html",
-                                      "rules-index.json", "rules-search.js"})
+                                      "rules-search.js"})
         # Drawings bring their shared symbols, and the gradients behind them, exactly once.
         for shared in ('<symbol id="studio-cover"', '<linearGradient id="studio-dusk"'):
             self.assertEqual(cases.count(shared), 1)
@@ -1146,7 +1146,6 @@ class LookTests(unittest.TestCase):
         looks = load_looks(catalog.GRAPH / "looks.yaml", decisions, evidence)
         pages = build.view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                        reference_profile=profile, proof_lines=proof_lines)
-        rulebook = build.view_rules(rules, elements, principles, owners(decisions), evidence, checks, proof_lines, looks=looks)
         page = pages["rules.html"]
         lessons = dict(re.findall(r'<section class="lesson" id="([^"]+)"[^>]* data-rule="([^"]+)"', pages["examples.html"]))
         # The intro offers each look once, and its link opens that look's audit without a script.
@@ -1166,13 +1165,8 @@ class LookTests(unittest.TestCase):
                 rows = re.findall(r'<li><a href="examples\.html#([^"]+)">([^<]+)</a>', audit)
                 self.assertEqual([lessons[anchor] for anchor, _ in rows], expected)
                 self.assertEqual([title for _, title in rows], [escape(rules[rid]["title"]) for rid in expected])
-                chapter = rulebook.split(f'<a {target}></a>', 1)[1].split("\n#", 1)[0]
-                self.assertEqual(re.findall(r"\]\(rules\.md#rule-([^)]+)\)", chapter), expected)
-                for rid in expected:
-                    self.assertEqual(rulebook.count(f'<a id="rule-{rid}"></a>'), 1)
                 for field in ("means", "beware"):
                     self.assertIn(escape(look[field]), audit)
-                    self.assertIn(escape(look[field], quote=False), chapter)
         # A rule without an outside source says so wherever its level is shown. A derivation is our own reasoning.
         levels = [(lessons[anchor], level) for anchor, level in re.findall(
             r'<a href="examples\.html#([^"]+)">[^<]+</a> <span class="row-meta site-note">(Re[^<]+)</span>', page)]
@@ -1350,36 +1344,29 @@ class GraphTests(unittest.TestCase):
             "intent": "Read across a row", "remedy": "Use a shared baseline."}
 
     def test_conditional_model_stays_with_its_rule_not_unmodelled_neighbours(self):
+        from rulebook import describe
+
         model = dict(via="range", claim="Offsets lie within bounds.", assumes="A | B cohorts.",
                      open="Observe <label> recognition.")
         rid = "type-flush-left"
         align = dict(self.rule, id=rid, model=model, proofs=["sample_range_exact"])
-        future = dict(id="future", rule="Align captions.", status="proposed", elements=["type"],
-                      principles=["alignment"], tag="principle", why="Equal offsets put captions on the same row.")
-        rules = {rid: align, "gap": dict(self.rule, id="gap"), "future": future}
         goal = dict(self.goal, rules=[rid, "gap"])
-        catalogue = build.view_rules(rules, self.elements, {"alignment": self.alignment},
-                                     {rid: goal, "gap": goal}, {}, self.checks, formal.theorem_lines())
-        modelled, rest = catalogue.split('id="rule-gap"')
-        neighbour, proposal = rest.split('id="rule-future"')
+        lines = formal.theorem_lines()
+        entry = describe(align, goal, {}, self.checks)
+        html = build._model_html(entry, lines, dependencies=None)
         for value in ("Model conclusion:", model["claim"], "Assumptions:", model["assumes"], "Computed by Python:",
-                      "Still to observe:", "Observe &lt;label&gt; recognition.", "Lean not checked in this build."):
-            self.assertIn(value, modelled)
-        self.assertNotIn("Supporting lemmas:", modelled)
-        self.assertNotIn("Proved in Lean", modelled)
-        location = formal.theorem_lines()["sample_range_exact"]
-        self.assertIn(f"[sample_range_exact](../Foliopsy.lean#L{location})", modelled)
-        self.assertNotIn("Foliopsy.lean", rest)
-        self.assertIn("`gap` · Line up &lt;peer&gt; labels · should", neighbour)
-        self.assertIn(self.rule["metric"], neighbour)
-        self.assertIn(self.goal["intent"], neighbour)
-        self.assertIn(self.goal["remedy"], neighbour)
-        self.assertIn("`future` · Proposed", proposal)
-        self.assertIn(future["why"], proposal)
-        self.assertNotIn(self.goal["remedy"], proposal)
-        self.assertNotIn("Universal", proposal)
+                      "Still to observe:", "Observe &lt;label&gt; recognition.", "didn’t run in this build."):
+            self.assertIn(value, html)
+        self.assertNotIn("Supporting lemmas:", html)
+        self.assertNotIn("Proved in Lean", html)
+        self.assertIn(f"Foliopsy.lean:{lines['sample_range_exact']}", html)
+        gap_entry = describe(dict(self.rule, id="gap"), goal, {}, self.checks)
+        self.assertNotIn("model", gap_entry)
+        self.assertNotIn("proofs", gap_entry)
 
-    def test_markdown_distinguishes_a_principal_theorem_from_its_use_in_another_proof(self):
+    def test_model_html_distinguishes_a_principal_theorem_from_its_use_in_another_proof(self):
+        from rulebook import describe
+
         rid = "shape-edge-direction"
         sound, reverse = "directed_route_sound", "directed_route_reversal"
         model = dict(via="graph", claim="Routes meet the endpoints and cannot be reversed.",
@@ -1387,19 +1374,17 @@ class GraphTests(unittest.TestCase):
                      open="Observe arrow direction.")
         rule = dict(self.rule, id=rid, model=model, proofs=[sound, reverse])
         lines = formal.theorem_lines()
-        catalogue = build.view_rules({rid: rule}, self.elements, {"alignment": self.alignment},
-                                     {rid: dict(self.goal, rules=[rid])}, {}, self.checks, lines,
-                                     dependencies={sound: (), reverse: (sound,)})
-        before, after = catalogue.split(f"[{reverse}](../Foliopsy.lean#L{lines[reverse]})")
-        link = f"[{sound}](../Foliopsy.lean#L{lines[sound]})"
-        self.assertIn("Proved in Lean:", before)
-        self.assertIn(link, before)
-        self.assertIn("Supporting lemmas: none in the public index.", before)
+        entry = describe(rule, dict(self.goal, rules=[rid]), {}, self.checks)
+        html = build._model_html(entry, lines, dependencies={sound: (), reverse: (sound,)})
+        before, after = html.split(f"Foliopsy.lean:{lines[reverse]}")
+        self.assertIn("Proved in Lean", before)
+        self.assertIn(f"Foliopsy.lean:{lines[sound]}", before)
+        self.assertNotIn("Supporting lemmas:", before)
         self.assertIn("Supporting lemmas:", after)
-        self.assertIn(link, after)
+        self.assertIn(sound, after)
         self.assertIn("Check &lt;turns&gt; &amp; endpoints.", before)
-        self.assertIn(model["open"], catalogue)
-        self.assertNotIn("Lean not checked", catalogue)
+        self.assertIn(model["open"], html)
+        self.assertNotIn("didn’t run in this build", html)
 
     def test_unconfirmed_goal_and_unverified_source_remain_open_in_explanation(self):
         from decisions import owners, select
@@ -1453,37 +1438,6 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(rulebook.basis(rule, pending), "Unverified")
         self.assertEqual(rulebook.basis(dict(rule, chosen=True), pending), "Local choice + Unverified")
         self.assertEqual(rulebook.basis(dict(self.rule, chosen=True), {}), "House rule")
-
-    def test_markdown_links_each_rule_and_source_once_even_when_shared_and_flagged(self):
-        source = dict(self.study, id="scan.2", verify="Which edition?")
-        evidence = {"scan": self.study, "scan.2": source}
-        rules = {"align": dict(self.rule, evidence=list(evidence), chosen=True),
-                 "next": dict(self.rule, id="next", evidence=["scan.2"], status="proposed")}
-        principles = {"alignment": self.alignment}
-        by_rule = {"align": self.goal}
-        checks = {"review": dict(self.checks["review"], evidence=["scan.2"])}
-        catalogue = build.view_rules(rules, self.elements, principles, by_rule, evidence, checks, {})
-        register, unused = build.view_evidence(rules, evidence, checks, principles)
-        self.assertEqual(unused, [])
-        for rid in rules:
-            self.assertEqual(catalogue.count(f'id="rule-{rid}"'), 1)
-            self.assertIn(f"(rules.md#rule-{rid})", register)
-        for eid in evidence:
-            self.assertEqual(register.count(f'id="evidence-{eid}"'), 1)
-            self.assertIn(f"(evidence.md#evidence-{eid})", catalogue)
-        self.assertIn("(rules.md#check-review)", register)
-        self.assertEqual(catalogue.count('id="check-review"'), 1)
-        self.assertIn("(rules.md#check-review)", catalogue)
-        self.assertIn("Check sources: [`scan.2`](evidence.md#evidence-scan.2) **verify**", catalogue)
-        self.assertEqual(catalogue.count(self.checks["review"]["definition"]), 1)
-        self.assertIn("(principles.md#principle-alignment)", catalogue)
-        self.assertIn(self.rule["metric"], catalogue)
-        profile = build.view_profile({"name": "test"}, [("REVIEW", "align", "Compare labels.")], rules, evidence, by_rule)
-        self.assertIn("(rules.md#rule-align)", profile)
-        for page in (catalogue, profile):
-            self.assertIn("Study + Local choice + Unverified", page)
-            self.assertIn("Platform: mobile", page)
-            self.assertIn("evidence.md#evidence-scan.2", page)
 
     def test_large_catalog_requires_a_measurement_plan_through_the_last_rule(self):
         rules = {rid: dict(self.rule, id=rid, title=f"Align label {rid}") for rid in map(str, range(256))}

@@ -150,7 +150,7 @@ By default the checker loads same-origin stylesheets and fonts, but no pictures 
 
 **A button's paint is UNKNOWN only if Chrome draws the button.** Once the page sets a background, a border or a corner radius, its text is measured like any other.
 
-**[Field purpose](../views/rules.md#rule-state-forms) is REVIEW only.** For each visible, editable, single-value `email`, `tel` or `password` input that passes the target hit check, `check` flags a missing, generic, invalid or implausible browser-readable `autocomplete` purpose. `webauthn` alone names no purpose. A field in a disabled `fieldset`’s first `legend` can still be enabled. The checker doesn’t examine labels or entered values for this finding. A plausible hint isn't a pass; native field paint remains independently UNKNOWN.
+**[Field purpose](../views/rules.html#rule-state-forms) is REVIEW only.** For each visible, editable, single-value `email`, `tel` or `password` input that passes the target hit check, `check` flags a missing, generic, invalid or implausible browser-readable `autocomplete` purpose. `webauthn` alone names no purpose. A field in a disabled `fieldset`’s first `legend` can still be enabled. The checker doesn’t examine labels or entered values for this finding. A plausible hint isn't a pass; native field paint remains independently UNKNOWN.
 
 Check the label and whose data it requests: `type="email"` fits both your address and an invitee’s. [WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) covers listed purposes **about the user** where the technology supports identification. For “Your email”, keeping the associated label and adding [`autocomplete="email"`](https://www.w3.org/WAI/WCAG22/Techniques/html/H98) is one option. This isn't a requirement on every field or a test of autofill or [combobox suggestions](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
@@ -251,8 +251,8 @@ Resolve missing observations and repeat the comparison before choosing a directi
 Use a running test build with scripts, real assets and disposable data. Neither `check` nor the [stable keyboard traversal](release.md#capture-a-browser-case) shows what happens between aiming and activating. Record a DevTools Performance trace with screenshots, starting before navigation.
 
 1. **Cold load.** At narrow and wide widths, [disable cache and throttle the network](https://github.com/emilkowalski/skills/blob/main/skills/fix-layout-shift/SKILL.md). Watch without input through late arrivals. Delay one resource at a time: compare fallback and final fonts, empty and loaded media slots. Trace a displaced control to what changed above or beside it. Try [reserving the image’s aspect ratio](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md#images) and repeat under identical conditions.
-2. **After settling.** Delay a validation response. At aim, log the intended control ID, its viewport rectangle and the pointer point in CSS px. Let the response arrive, then click at that point without re-aiming. Record times, the rectangle at activation, the [actual recipient and effect](../views/rules.md#rule-state-target-placement) (including misses), not just a box hit. Track [peak edge movement](../views/rules.md#rule-state-component-states) between frames and [focus or scroll changes](../views/rules.md#rule-state-no-focus-stealing) during the update.
-3. **Interrupt.** [Repeat, reverse or cancel](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md) a transition early and late. Inspect slow playback for jumps, then retry at normal speed. Deliver stale replies last. Check the [latest action](../views/rules.md#rule-time-interruption) takes effect without waiting for animation. Replay with [reduced motion](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md#prefers-reduced-motion) on and switch it on mid-transition. Compare focus, accessible state, available actions and result with the [instant update](#motion-and-reversal).
+2. **After settling.** Delay a validation response. At aim, log the intended control ID, its viewport rectangle and the pointer point in CSS px. Let the response arrive, then click at that point without re-aiming. Record times, the rectangle at activation, the [actual recipient and effect](../views/rules.html#rule-state-target-placement) (including misses), not just a box hit. Track [peak edge movement](../views/rules.html#rule-state-component-states) between frames and [focus or scroll changes](../views/rules.html#rule-state-no-focus-stealing) during the update.
+3. **Interrupt.** [Repeat, reverse or cancel](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md) a transition early and late. Inspect slow playback for jumps, then retry at normal speed. Deliver stale replies last. Check the [latest action](../views/rules.html#rule-time-interruption) takes effect without waiting for animation. Replay with [reduced motion](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md#prefers-reduced-motion) on and switch it on mid-transition. Compare focus, accessible state, available actions and result with the [instant update](#motion-and-reversal).
 
 Keep misses even when [Cumulative Layout Shift](https://web.dev/articles/cls) is zero. CLS excludes shifts within 500 ms of discrete input such as a tap or keypress, not continuous scrolling. A transform can move a target without a layout shift. A load-only lab run can miss later changes that field data covers across a visit.
 
@@ -279,7 +279,7 @@ Save this example as `toolbar.json` and run `uv run tools/design.py examples/edi
 }
 ```
 
-Read [`type-optical-centre`](../views/rules.md#rule-type-optical-centre) in `layout.metrics`. The top gap is 3 CSS px, the bottom gap 23. `offset_px = (bottom_gap_px − top_gap_px) / 2` is **+10**: positive above the centre, negative below. Change the label’s `y` to `113` and both gaps become 13.
+Read [`type-optical-centre`](../views/rules.html#rule-type-optical-centre) in `layout.metrics`. The top gap is 3 CSS px, the bottom gap 23. `offset_px = (bottom_gap_px − top_gap_px) / 2` is **+10**: positive above the centre, negative below. Change the label’s `y` to `113` and both gaps become 13.
 
 - `tolerance_px` is the larger of **1 CSS px** (a pixel of rounding allowance) and **one eighth of `text_px`** (use label height if the font size is unavailable). This local heuristic scales with the type, not empty space in a tall button. Here it is 2 CSS px, inclusive. It only prompts you to look: the rule allows the ink itself 1 CSS px, or a twentieth of its height if that is larger.
 - An offset beyond that band or a label extending past **any** edge gives `review` in `layout.findings`. Check for clipping even when the centres coincide. Touching an edge is allowed. Horizontal centring is not required.
@@ -313,7 +313,7 @@ Expect three `review` entries in `layout.findings`, with `check` set to `minimap
 - Every series is optional. All boxes share the viewport origin. `bounds` is the visible canvas and defaults to the viewport; nodes outside it are only counted in `offscreen`.
 - `initial_fit` marks the opening view of a **nonempty** graph. `blank` is true when that view is fully measured and shows no names.
 - In a node, `summary` holds an observed replacement for the name, such as a count. Record it whenever one is drawn: it keeps a node with no name out of `missing`. Set `kind` to `group` for an expanded container, which the minimap may cover. Use `"minimap": null` if it was observed hidden.
-- To check the [zoom floor](../views/rules.md#rule-type-zoom-floor), add the profile type `role` and `slot_px`, the size the renderer would use before falling back. Expect detail from the first adequate slot and a summary below it.
+- To check the [zoom floor](../views/rules.html#rule-type-zoom-floor), add the profile type `role` and `slot_px`, the size the renderer would use before falling back. Expect detail from the first adequate slot and a summary below it.
 - A shortened detail is a finding if it would have fitted or the free width is unknown. If it didn’t fit, it appears only in `missing`.
 
 `--verify` doesn’t cover these comparisons.
@@ -411,7 +411,7 @@ For `resolve`, also record the saved state when undo stops (`blocked`, unchanged
 
 ### Trials
 
-These are literal-answer measurements for [`type-glyph-distinct`](../views/rules.md#rule-type-glyph-distinct) and [`state-action-labels`](../views/rules.md#rule-state-action-labels). Use `measure.py` with layout records, not `formal.py` with a trace. Correct accounting can't establish recruitment quality or what people understood.
+These are literal-answer measurements for [`type-glyph-distinct`](../views/rules.html#rule-type-glyph-distinct) and [`state-action-labels`](../views/rules.html#rule-state-action-labels). Use `measure.py` with layout records, not `formal.py` with a trace. Correct accounting can't establish recruitment quality or what people understood.
 
 Supply `study` (protocol ID), `trial_plan` (series → list of unique trial IDs) and `trials` (series → array of rows, one per planned ID). Each row has `id`, `participant`, `expected` and `observed`. Compare strings exactly, including case and spaces. Keep misses and failures.
 
@@ -456,7 +456,7 @@ Missing or incomparable observations do not support a choice. Single timings can
 
 ### Task experience
 
-The optional `experience` record describes one goal in context ([ISO 9241-11](../views/evidence.md#evidence-iso-9241-11), [HEART](../views/evidence.md#evidence-heart-goals)). Read the summary in `measure.py` or `design.py --layout` (`layout.experience` in JSON). It is not release `proof`.
+The optional `experience` record describes one goal in context ([ISO 9241-11](../views/references.html#evidence-iso-9241-11), [HEART](../views/references.html#evidence-heart-goals)). Read the summary in `measure.py` or `design.py --layout` (`layout.experience` in JSON). It is not release `proof`.
 
 Reuse the top-level `study` ID. Define success, start and cutoff first. In `experience` supply only `goal`, `cohort`, `window` (nonblank strings), `planned` (nonempty list of unique opaque assignment IDs) and `attempts`. Preassign one opportunity per person, without names; IDs cannot verify this. Supply exactly one attempt per assigned ID, with only:
 
@@ -464,11 +464,11 @@ Reuse the top-level `study` ID. Define success, start and cutoff first. In `expe
 - `ms`: whole nonnegative milliseconds to outcome or cutoff.
 - `satisfaction`: optional local question “How satisfied were you with this attempt?”, integer 1 (very dissatisfied) to 5 (very satisfied). Use `null` for missing values, for **both** `ms` and `satisfaction` when `unobserved`.
 
-Time totals cover only timed attempts within each outcome. Read rating frequencies and answer counts against assignments in that outcome. In the synthetic messy example, 2 of 8 answered: one unaided and one assisted completion, both rated 5. No failure or abandonment supplied a rating. Track eligibility and invitations separately: missing answers cannot establish who was invited, a response rate or [nonresponse bias](../views/evidence.md#evidence-survey-nonresponse).
+Time totals cover only timed attempts within each outcome. Read rating frequencies and answer counts against assignments in that outcome. In the synthetic messy example, 2 of 8 answered: one unaided and one assisted completion, both rated 5. No failure or abandonment supplied a rating. Track eligibility and invitations separately: missing answers cannot establish who was invited, a response rate or [nonresponse bias](../views/references.html#evidence-survey-nonresponse).
 
 ## Check typed observations
 
-Use [formal.py](../tools/formal.py) to compare planned and observed records. Agree on the task, units, eligible records and expected behaviour **before** collection. Choose an adopted [rule](../views/rules.md) whose `model.via` in [rules.yaml](../graph/rules.yaml) matches a [row format](#row-formats) below. The catalogue selects the check; submit no type, theorem or verdict. Rules without a model and models for other inputs don't accept standalone traces.
+Use [formal.py](../tools/formal.py) to compare planned and observed records. Agree on the task, units, eligible records and expected behaviour **before** collection. Choose an adopted [rule](../views/rules.html) whose `model.via` in [rules.yaml](../graph/rules.yaml) matches a [row format](#row-formats) below. The catalogue selects the check; submit no type, theorem or verdict. Rules without a model and models for other inputs don't accept standalone traces.
 
 For example, track orders **tied on unchanged sort keys** across a refresh. Save the reference order as `PLAN.json`:
 
