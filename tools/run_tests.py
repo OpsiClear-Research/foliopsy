@@ -26,7 +26,6 @@ FAST_MODULES: tuple[str, ...] = (
     "test_timing",
     "test_trace_sets",
     "test_trace_steps",
-    "test_ui_adapters",
 )
 
 HELPER_MODULES: tuple[str, ...] = (

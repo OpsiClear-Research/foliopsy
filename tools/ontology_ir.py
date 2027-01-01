@@ -1,12 +1,8 @@
-"""Pure-Python ontology IR exporter, completeness verifier, diff, and graph serializer.
+"""Pure-Python ontology IR exporter, completeness verifier, and semantic diff.
 
-Exports Foliopsy's unified rulebook and Target-UI ontology to canonical
-`ontopsy-ir/0.1` JSON, `.ontopsy` DSL, DOT, and Mermaid. The art-history
-completeness atlas is audited separately; only its schema is exported.
-
-This module has zero dependency on external ontology or verification engines.
-External engines (such as Ontopsy, KernelVerify, or umlxx, installed separately)
-can consume the generated IR artifacts in `views/`.
+Exports Foliopsy's unified rulebook and Target-UI ontology directly to canonical
+`ontopsy-ir/0.1` JSON. The art-history completeness atlas is audited separately;
+only its schema is exported. Zero dependency on external ontology engines.
 """
 from __future__ import annotations
 
@@ -18,7 +14,6 @@ from typing import Any
 import catalog as catalog_mod
 import ontology as ont_mod
 import tbox as tbox_mod
-import ui_bridge
 import ui_model
 
 
@@ -34,7 +29,22 @@ _DISPOSITIONS = frozenset({
     "adopted_rule", "auditor_defense", "narrow_review", "generator_preset", "tier3_excluded_or_diagnostic",
 })
 _CELL_STATUSES = frozenset({"covered", "vacuous", "tier3_excluded"})
-_GRAPH_FORMATS = frozenset({"dot", "mermaid"})
+
+_ART_CONCEPTS = {
+    "ArtPrimitive": "Irreducible visual, acoustic, typographic, temporal or control-loop primitive (0D-4D).",
+    "FailureOperator": "Constitutional failure operator (O1-O8) crossed against art primitives.",
+    "HistoricalLineage": "Art-history, perceptual-science, standards or HCI tradition mapped to honest dispositions.",
+    "CompletenessCell": "One (ArtPrimitive, FailureOperator) cell in the completeness matrix.",
+    "Tier3Exclusion": "Aesthetic myth, style dogma or ungraded diagnostic intentionally excluded from fault rules.",
+}
+_ART_RELATIONS = {
+    "constrains_primitive": (["Rule"], ["ArtPrimitive"], "Rule constrains the referenced material primitive."),
+    "guards_operator": (["Rule"], ["FailureOperator"], "Rule guards against the referenced failure operator."),
+    "derived_from_lineage": (["Rule"], ["HistoricalLineage"], "Rule operationalizes a falsifiable kernel from this lineage."),
+    "cell_for_primitive": (["CompletenessCell"], ["ArtPrimitive"], "Completeness matrix cell indexes this primitive."),
+    "cell_for_operator": (["CompletenessCell"], ["FailureOperator"], "Completeness matrix cell indexes this operator."),
+    "cell_covered_by": (["CompletenessCell"], ["Rule"], "Realizable cell is covered by these adopted rules."),
+}
 
 
 def load_art_reference(path: Path = ART_REFERENCE_PATH) -> dict[str, Any]:
@@ -45,100 +55,61 @@ def load_art_reference(path: Path = ART_REFERENCE_PATH) -> dict[str, Any]:
     return raw
 
 
-def _dsl_str(value: str) -> str:
-    return json.dumps(str(value), ensure_ascii=False)
-
-
-def _safe_id(value: str) -> str:
-    return "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in str(value))
-
-
 def _canon_sha256(obj: Any) -> str:
     raw = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
 
-def combined_ir(ont_data: dict, ui_ontology: dict | None = None) -> dict:
-    """Overlay the Target-UI ontology on the rulebook in umlxx format."""
-    return _merge_ui(ont_mod.to_umlxx_ir(ont_data), ui_ontology)
-
-
-def _merge_ui(rulebook_ir: dict, ui_ontology: dict | None) -> dict:
-    return tbox_mod.merge_umlxx_irs(
-        rulebook_ir,
-        ui_bridge.to_umlxx_ontology_ir(ui_ontology),
-        union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
-    )
-
-
-def _ontopsy_graph(combined: dict) -> tuple[dict, dict]:
-    """Project the merged umlxx concepts and relations, including the atlas schema."""
+def _ontopsy_tbox(ont_data: dict, ui_ont: dict) -> dict[str, Any]:
+    """Build canonical Ontopsy TBox directly from rulebook and Target-UI ontologies."""
     concepts: dict[str, dict[str, Any]] = {}
-    for c in combined["concepts"]:
-        name = c["name"].strip()
-        entry: dict[str, Any] = {}
-        parents = sorted(p for p in c["parents"] if p != name)
-        if parents:
-            entry["sub"] = parents
-        if c["is_abstract"]:
-            entry["abstract"] = True
-        upper = c["upper_category"].strip()
-        if upper:
-            entry["upper"] = upper
-        desc = c["description"].strip()
-        if desc:
-            entry["doc"] = desc
-        concepts[name] = entry
-
-    art_concepts = {
-        "ArtPrimitive": "Irreducible visual, acoustic, typographic, temporal or control-loop primitive (0D-4D).",
-        "FailureOperator": "Constitutional failure operator (O1-O8) crossed against art primitives.",
-        "HistoricalLineage": "Art-history, perceptual-science, standards or HCI tradition mapped to honest dispositions.",
-        "CompletenessCell": "One (ArtPrimitive, FailureOperator) cell in the completeness matrix.",
-        "Tier3Exclusion": "Aesthetic myth, style dogma or ungraded diagnostic intentionally excluded from fault rules.",
-    }
-    for name, doc in art_concepts.items():
+    for source in (ont_data, ui_ont):
+        for cls in source["tbox"]["classes"]:
+            name = str(cls["id"]).strip()
+            entry: dict[str, Any] = {}
+            parent = str(cls.get("subClassOf") or "").strip()
+            if parent and parent != name:
+                entry["sub"] = [parent]
+            if cls.get("is_abstract"):
+                entry["abstract"] = True
+            upper = str(cls.get("role") or "").strip()
+            if upper:
+                entry["upper"] = upper
+            desc = str(cls.get("definition") or "").strip()
+            if desc:
+                entry["doc"] = desc
+            concepts.setdefault(name, entry)
+    for name, doc in _ART_CONCEPTS.items():
         concepts.setdefault(name, {"doc": doc})
 
     relations: dict[str, dict[str, Any]] = {}
-    for r in combined["relations"]:
-        kind = r["kind"].strip()
-        entry = {}
-        domains = sorted(d for d in r["domains"] if d in concepts)
-        ranges = sorted(rg for rg in r["ranges"] if rg in concepts)
-        if domains:
-            entry["from"] = domains
-        if ranges:
-            entry["to"] = ranges
-        # The merged UML flags already follow Ontopsy's bit order, not alphabetical order.
-        if r["properties"]:
-            entry["props"] = list(r["properties"])
-        if r["inverse_of"]:
-            entry["inverse"] = r["inverse_of"]
-        if r["sub_property_of"]:
-            entry["sub"] = r["sub_property_of"]
-        desc = r["description"].strip()
-        if desc:
-            entry["doc"] = desc
-        relations[kind] = entry
-
-    art_relations = {
-        "constrains_primitive": (["Rule"], ["ArtPrimitive"], "Rule constrains the referenced material primitive."),
-        "guards_operator": (["Rule"], ["FailureOperator"], "Rule guards against the referenced failure operator."),
-        "derived_from_lineage": (["Rule"], ["HistoricalLineage"], "Rule operationalizes a falsifiable kernel from this lineage."),
-        "cell_for_primitive": (["CompletenessCell"], ["ArtPrimitive"], "Completeness matrix cell indexes this primitive."),
-        "cell_for_operator": (["CompletenessCell"], ["FailureOperator"], "Completeness matrix cell indexes this operator."),
-        "cell_covered_by": (["CompletenessCell"], ["Rule"], "Realizable cell is covered by these adopted rules."),
-    }
-    for rname, (dom, rng, doc) in art_relations.items():
+    for source in (ont_data, ui_ont):
+        for rel in source["tbox"]["relations"]:
+            kind = str(rel["id"]).strip()
+            entry = {}
+            dom = str(rel.get("domain") or "").strip()
+            rng = str(rel.get("range") or "").strip()
+            if dom and dom in concepts:
+                entry["from"] = [dom]
+            if rng and rng in concepts:
+                entry["to"] = [rng]
+            props_set = set(rel.get("properties") or ())
+            ordered_props = [p for p in tbox_mod.RELATION_PROP_ORDER if p in props_set]
+            if ordered_props:
+                entry["props"] = ordered_props
+            inv = str(rel.get("inverse_of") or "").strip()
+            if inv:
+                entry["inverse"] = inv
+            sub = str(rel.get("sub_property_of") or "").strip()
+            if sub:
+                entry["sub"] = sub
+            desc = str(rel.get("definition") or "").strip()
+            if desc:
+                entry["doc"] = desc
+            relations.setdefault(kind, entry)
+    for rname, (dom, rng, doc) in _ART_RELATIONS.items():
         relations.setdefault(rname, {"from": dom, "to": rng, "doc": doc})
 
-    return concepts, relations
-
-
-def _ontopsy_tbox(combined: dict, ont_data: dict, ui_ont: dict) -> dict:
-    """Keep the source disjoint group IDs and reasons, which umlxx reduces to pairs."""
-    concepts, relations = _ontopsy_graph(combined)
     disjoint: dict[str, dict[str, Any]] = {}
     for source in (ont_data, ui_ont):
         for grp in source["tbox"].get("disjoint_groups") or ():
@@ -153,13 +124,15 @@ def _ontopsy_tbox(combined: dict, ont_data: dict, ui_ont: dict) -> dict:
                 disjoint[gid]["reason"] = str(grp["reason"])
 
     chains: dict[str, dict[str, Any]] = {}
-    for idx, ch in enumerate(combined["property_chains"], 1):
-        first = ch["first_relation"].strip()
-        second = ch["second_relation"].strip()
-        implied = ch["implied_relation"].strip()
-        if first in relations and second in relations and implied in relations:
-            cid = f"chain.{idx}.{first}_{second}"
-            chains[cid] = {"seq": [first, second], "implies": implied}
+    idx = 0
+    for source in (ont_data, ui_ont):
+        for ch in source["tbox"].get("property_chains") or ():
+            first = str(ch["first"]).strip()
+            second = str(ch["second"]).strip()
+            implied = str(ch["implies"]).strip()
+            if first in relations and second in relations and implied in relations:
+                idx += 1
+                chains[f"chain.{idx}.{first}_{second}"] = {"seq": [first, second], "implies": implied}
 
     return {
         "concepts": dict(sorted(concepts.items())),
@@ -175,13 +148,9 @@ def _ontopsy_tbox(combined: dict, ont_data: dict, ui_ont: dict) -> dict:
 
 def build_ontopsy_ir(ont_data: dict | None = None, ui_ont: dict | None = None) -> dict[str, Any]:
     """Export Foliopsy's unified ontology as canonical `ontopsy-ir/0.1` JSON dict."""
-    return build_irs(ont_data or ont_mod.load_ontology(), ui_ont or ui_model.load_ui_ontology())[1]
-
-
-def build_irs(ont_data: dict, ui_ont: dict) -> tuple[dict, dict[str, Any]]:
-    """Build the umlxx overlay and Ontopsy export from the same loaded ontologies."""
-    combined = combined_ir(ont_data, ui_ont)
-    tbox = _ontopsy_tbox(combined, ont_data, ui_ont)
+    ont_data = ont_data or ont_mod.load_ontology()
+    ui_ont = ui_ont or ui_model.load_ui_ontology()
+    tbox = _ontopsy_tbox(ont_data, ui_ont)
 
     caveats: dict[str, dict[str, Any]] = {}
     for cid, spec in sorted((ont_data.get("caveats") or {}).items()):
@@ -224,7 +193,6 @@ def build_irs(ont_data: dict, ui_ont: dict) -> tuple[dict, dict[str, Any]]:
             m_entry["remedy"] = str(m["remedy"])
         mechanisms[mid] = m_entry
 
-    # Native snapshots require set-valued arrays to round-trip in canonical order.
     tension_keys = {
         (str(t["scope"]), tuple(sorted(set(t.get("rules") or ()))), str(t.get("reason") or ""))
         for t in (ont_data.get("tensions") or ())
@@ -253,7 +221,7 @@ def build_irs(ont_data: dict, ui_ont: dict) -> tuple[dict, dict[str, Any]]:
         if norm:
             voc_map[str(vid)] = norm
 
-    return combined, {
+    return {
         "ir": ONTOPSY_IR_FORMAT,
         "meta": {
             "id": "foliopsy.unified",
@@ -285,106 +253,6 @@ def build_irs(ont_data: dict, ui_ont: dict) -> tuple[dict, dict[str, Any]]:
             "vocabularies": voc_map,
         },
     }
-
-
-def export_ontopsy_dsl(ir_doc: dict[str, Any]) -> str:
-    """Serialize an `ontopsy-ir/0.1` dict deterministically to `.ontopsy` DSL."""
-    meta = ir_doc.get("meta") or {}
-    lines = [f"ontology <{meta.get('base_iri', 'https://ontopsy.org/ontology/')}>"]
-    meta_parts = [f'{k}={_dsl_str(meta[k])}' for k in ("id", "title", "version", "license") if meta.get(k)]
-    if meta_parts:
-        lines.append("meta " + " ".join(meta_parts))
-    for pfx, iri in sorted((meta.get("prefixes") or {}).items()):
-        lines.append(f"prefix {pfx}: <{iri}>")
-
-    tbox = ir_doc.get("tbox") or {}
-    for name, c in sorted((tbox.get("concepts") or {}).items()):
-        head = ("abstract " if c.get("abstract") else "") + f"concept {name}"
-        if c.get("sub"):
-            head += " <: " + ", ".join(c["sub"])
-        if c.get("upper"):
-            head += f' upper={_dsl_str(c["upper"])}'
-        if c.get("doc"):
-            head += " " + _dsl_str(c["doc"])
-        lines.append(head)
-    for name, r in sorted((tbox.get("relations") or {}).items()):
-        dom = " | ".join(r.get("from") or ()) or "_"
-        rng = " | ".join(r.get("to") or ()) or "_"
-        line = f"relation {name} : {dom} -> {rng}"
-        if r.get("props"):
-            line += " " + ", ".join(r["props"])
-        if r.get("inverse"):
-            line += f' inverse={r["inverse"]}'
-        if r.get("sub"):
-            line += f' sub={r["sub"]}'
-        if r.get("doc"):
-            line += " " + _dsl_str(r["doc"])
-        lines.append(line)
-    for gid, d in sorted((tbox.get("disjoint") or {}).items()):
-        line = f"disjoint {gid} : " + " | ".join(d["of"])
-        if d.get("reason"):
-            line += " " + _dsl_str(d["reason"])
-        lines.append(line)
-    for cid, ch in sorted((tbox.get("chains") or {}).items()):
-        lines.append(f"chain {cid} : " + " o ".join(ch["seq"]) + " => " + ch["implies"])
-    for card in sorted((tbox.get("cardinalities") or ()), key=lambda x: (x.get("on", ""), x.get("rel", ""))):
-        mx = "*" if card.get("max") is None else str(card["max"])
-        lines.append(f'card {_dsl_str(card["on"])}.{card["rel"]} out {card.get("min", 0)}..{mx}')
-
-    align = ir_doc.get("alignments") or {}
-    for vid, entries in sorted((align.get("vocabularies") or {}).items()):
-        lines.append(f"vocab {vid} {{")
-        for item in sorted(entries, key=lambda x: x["key"]):
-            eline = f'  entry {item["key"]} {_dsl_str(item["label"])}'
-            if item.get("override_when"):
-                eline += f' override_when={_dsl_str(item["override_when"])}'
-            lines.append(eline)
-        lines.append("}")
-
-    epi = ir_doc.get("epistemic") or {}
-    for cid, cav in sorted((epi.get("caveats") or {}).items()):
-        line = f'caveat {cid} label={_dsl_str(cav["label"])}'
-        if cav.get("masks"):
-            line += f' masks={json.dumps(sorted(cav["masks"]), ensure_ascii=False)}'
-        if cav.get("doc"):
-            line += f' doc={_dsl_str(cav["doc"])}'
-        lines.append(line)
-    for rid, r in sorted((epi.get("rules") or {}).items()):
-        parts = [f'rule {rid} title={_dsl_str(r["title"])}']
-        for k in ("level", "tier"):
-            if r.get(k):
-                parts.append(f'{k}={r[k]}')
-        if r.get("axiom"):
-            parts.append(f'axiom={_dsl_str(r["axiom"])}')
-        for k in ("ceiling", "calculus"):
-            if r.get(k):
-                parts.append(f'{k}={r[k]}')
-        if r.get("requires"):
-            parts.append(f'requires={json.dumps(sorted(r["requires"]), ensure_ascii=False)}')
-        lines.append(" ".join(parts))
-    for mid, m in sorted((epi.get("mechanisms") or {}).items()):
-        parts = [f'mechanism {mid} {_dsl_str(m["name"])}']
-        for key in ("primary", "secondary", "necessary"):
-            if m.get(key):
-                parts.append(f'{key}={json.dumps(sorted(m[key]), ensure_ascii=False)}')
-        if m.get("test"):
-            parts.append(f'test={_dsl_str(m["test"])}')
-        if m.get("remedy"):
-            parts.append(f'remedy={_dsl_str(m["remedy"])}')
-        lines.append(" ".join(parts))
-    for t in sorted((epi.get("tensions") or ()), key=lambda x: x.get("scope", "")):
-        rules = " | ".join(sorted(t.get("rules") or ())) or "_"
-        line = f'tension {t["scope"]} : {rules}'
-        if t.get("reason"):
-            line += " " + _dsl_str(t["reason"])
-        lines.append(line)
-
-    logic = ir_doc.get("logic") or {}
-    for dl in sorted(logic.get("datalog") or ()):
-        lines.append(f"datalog {dl}")
-    for ax in sorted(logic.get("axioms") or ()):
-        lines.append(f"axiom {ax}")
-    return "\n".join(lines) + "\n"
 
 
 def audit_completeness(ont_data: dict | None = None, art_ref: dict | None = None) -> dict[str, Any]:
@@ -557,56 +425,3 @@ def diff_ontology_ir(
         "invalidated_rule_ids": sorted(invalidated),
         "has_breaking_changes": bool(breaking),
     }
-
-
-def export_ontology_graph(
-    fmt: str,
-    ont_data: dict[str, Any] | None = None,
-    *,
-    ui_only: bool = False,
-) -> dict[str, Any]:
-    """Export unified or Target-UI ontology TBox as Graphviz DOT or Mermaid in pure Python."""
-    fmt_norm = str(fmt or "").strip().lower()
-    if fmt_norm not in _GRAPH_FORMATS:
-        raise ValueError(f"Unsupported graph format {fmt!r}; expected one of {sorted(_GRAPH_FORMATS)}.")
-    scope = "ui" if ui_only else "unified"
-    ui_ont = ui_model.load_ui_ontology()
-    if ui_only:
-        concepts = {
-            c["id"]: {"sub": [c["subClassOf"]] if c.get("subClassOf") else []}
-            for c in ui_ont["tbox"]["classes"]
-        }
-        relations = {
-            r["id"]: {
-                "from": [r["domain"]] if r.get("domain") else [],
-                "to": [r["range"]] if r.get("range") else [],
-            }
-            for r in ui_ont["tbox"]["relations"]
-        }
-    else:
-        tbox = (ont_data or ont_mod.load_ontology())["tbox"]
-        rulebook = tbox_mod.export_umlxx_ir(tbox["classes"], tbox["relations"])
-        concepts, relations = _ontopsy_graph(_merge_ui(rulebook, ui_ont))
-
-    dot = fmt_norm == "dot"
-    lines = ["digraph Ontology {", "  rankdir=LR;"] if dot else ["graph LR"]
-
-    def edge(src: str, dst: str, label: str) -> None:
-        if dot:
-            lines.append(f'  "{src}" -> "{dst}" [label="{label}"];')
-        else:
-            lines.append(f"  {_safe_id(src)} -->|{label}| {_safe_id(dst)}")
-
-    for name, concept in sorted(concepts.items()):
-        lines.append(f'  "{name}";' if dot else f'  {_safe_id(name)}["{name}"]')
-        for parent in concept.get("sub", ()):
-            edge(name, parent, "subClassOf")
-    for rname, relation in sorted(relations.items()):
-        for dom in relation.get("from", ()):
-            for rng in relation.get("to", ()):
-                edge(dom, rng, rname)
-    if dot:
-        lines.append("}")
-    text = "\n".join(lines) + "\n"
-
-    return {"engine": "python", "format": fmt_norm, "scope": scope, "text": text}

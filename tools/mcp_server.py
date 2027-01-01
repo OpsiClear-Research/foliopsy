@@ -201,7 +201,6 @@ TOOLS: list[dict] = [
                 "validate": {"type": "boolean", "default": False},
                 "completeness": {"type": "boolean", "default": False},
                 "diff_path": {"type": "string"},
-                "umlxx_ir": {"type": "boolean", "default": False},
                 "format": {
                     "type": "string", "enum": list(cli_analysis.ONTOLOGY_FORMATS),
                     "description": "Use on2 alone (optionally with compression) for the full ontology archive as base64 with its logical SHA-256 root.",
@@ -258,8 +257,6 @@ TOOLS: list[dict] = [
                 "follow_redirects": _FOLLOW_REDIRECTS,
                 "max_pages": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
                 "allow_destructive": {"type": "boolean", "default": False, "description": "Allow destructive-looking controls during local file exploration only."},
-                "adapter": {"type": "string", "enum": ["auto", "flutter", "android-xml", "swiftui", "figma"]},
-                "xml_text": {"type": "string"},
                 "snapshot_path": {"type": "string"},
                 "snapshot": {"type": "object"},
                 "snapshots": {"type": "array", "items": {"type": "object"}, "minItems": 1},
@@ -267,10 +264,6 @@ TOOLS: list[dict] = [
                 "behavior": {"type": "object"},
                 "intents_path": {"type": "string"},
                 "intents": {"type": "object"},
-                "umlxx_path": {"type": "string"},
-                "umlxx": {"type": "object"},
-                "export_umlxx": {"type": "boolean", "default": False},
-                "link_code": {"type": "string"},
                 "diagnose": {"type": "boolean", "default": False},
             },
             "additionalProperties": False,
@@ -438,10 +431,10 @@ class ServerState(cli_analysis.Analysis):
                 if args.snapshot is not None or args.snapshot_path is not None:
                     raise ValueError("Provide only one of `snapshots`, `snapshot`, or `snapshot_path`.")
                 args.snapshot = {"snapshots": args.snapshots}
-            for key in ("snapshot", "umlxx", "behavior", "intents"):
+            for key in ("snapshot", "behavior", "intents"):
                 if getattr(args, key) is None:
                     setattr(args, key, getattr(args, key + "_path"))
-            docs = cli_analysis._ui_documents(args, args.snapshot, args.umlxx, args.xml_text)
+            docs = cli_analysis._ui_documents(args, args.snapshot)
             report, code = cli_analysis._audit_ui(args, self, *docs)
 
         elif name in ("diagnose_page", "verify_fix", "compare_variants"):

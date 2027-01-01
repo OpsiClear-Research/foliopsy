@@ -1,4 +1,4 @@
-"""Tests for the Target-UI & Journey ontology, canonical IR, 12 deductive provers, umlxx bridge, CDP extractor, CLI, and MCP."""
+"""Tests for the Target-UI & Journey ontology, canonical IR, 12 deductive provers, CDP extractor, CLI, and MCP."""
 from __future__ import annotations
 
 from contextlib import redirect_stdout
@@ -15,7 +15,6 @@ import mcp_server
 import ontology
 import pagecheck
 import test_browser
-import ui_bridge
 import ui_extract
 import ui_model
 
@@ -604,19 +603,6 @@ class BridgeAndAdversarialTests(unittest.TestCase):
             result, error = mcp_server.call_tool("audit_ui_model", args, state)
             self.assertTrue(error, result)
             self.assertIn(key, result["error"])
-
-    def test_umlxx_round_trip(self):
-        exported = ui_bridge.to_umlxx([_clean_snapshot()], _clean_behavior(), _clean_intents())
-        self.assertEqual(exported["schema_version"], "umlxx-bridge/1")
-        node_kinds = {n["kind"] for n in exported["nodes"]}
-        self.assertTrue({"Control", "State", "Outcome", "UserJourney", "JourneyStep"} <= node_kinds)
-        snaps, beh, intents = ui_bridge.from_umlxx(exported)
-        self.assertEqual(len(snaps), 1)
-        self.assertEqual(snaps[0]["provenance"], "inferred")
-        self.assertIsNotNone(beh)
-        self.assertIsNotNone(intents)
-        report = ui_model.audit_ui_model(snaps, beh, intents)
-        self.assertTrue(report["ontology_validation"]["ok"], report["ontology_validation"]["errors"])
 
     def test_require_valid_audit_preserves_validation_errors(self):
         snap = _clean_snapshot()
@@ -1232,7 +1218,7 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out.getvalue())["schema_versions"]["snapshot"], "ui-snapshot/1")
 
-        # CLI ui --from + --export-umlxx + --sarif + --diagnose
+        # CLI ui --from + --sarif + --diagnose
         with TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "bundle.json"
             bundle.write_text(json.dumps({
@@ -1240,14 +1226,12 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
                 "behavior": _clean_behavior(),
                 "intents": _clean_intents(),
             }), encoding="utf-8")
-            umlxx_out = Path(tmp) / "out-umlxx.json"
             out = StringIO()
             with redirect_stdout(out):
-                code = cli.main(["ui", "--from", str(bundle), "--export-umlxx", str(umlxx_out), "--sarif", "--diagnose"])
+                code = cli.main(["ui", "--from", str(bundle), "--sarif", "--diagnose"])
             self.assertEqual(code, 0)
             sarif = json.loads(out.getvalue())
             self.assertEqual(sarif["version"], "2.1.0")
-            self.assertTrue(umlxx_out.is_file())
 
         # MCP audit_ui_model & query_ontology(ui=True)
         state = mcp_server.ServerState()
@@ -1264,14 +1248,12 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
                 "snapshot": _clean_snapshot(),
                 "behavior": _clean_behavior(),
                 "intents": _clean_intents(),
-                "export_umlxx": True,
                 "diagnose": True,
             }},
         }, state)
         self.assertFalse(resp2["result"]["isError"])
         p2 = json.loads(resp2["result"]["content"][0]["text"])
         self.assertEqual(p2["exit_code"], 0)
-        self.assertIn("umlxx", p2)
         self.assertIn("diagnosis", p2)
 
     def test_autonomous_explore_and_unified_diagnose(self):
@@ -1594,7 +1576,7 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             ]
             self.assertTrue(any("Saved 3 items" in a["text"] for a in anns), beh["transitions"])
 
-    def test_directory_site_crawl_cross_page_navigation_and_umlxx_export(self):
+    def test_directory_site_crawl_and_cross_page_navigation(self):
         with TemporaryDirectory() as tmp:
             site = Path(tmp)
             (site / "sub").mkdir()
@@ -1615,44 +1597,18 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
   <a href="../index.html">Back home</a>
 </nav></main></body></html>""", encoding="utf-8")
 
-            umlxx_out = site / "site-umlxx.json"
             out = StringIO()
             with redirect_stdout(out):
-                code = cli.main(["ui", str(site), "--export-umlxx", str(umlxx_out), "--json"])
+                code = cli.main(["ui", str(site), "--json"])
             self.assertEqual(code, 0, out.getvalue())
             report = json.loads(out.getvalue())
             self.assertEqual(report["stats"]["snapshots"], 3)
             self.assertGreaterEqual(report["stats"]["transitions"], 3)
             self.assertTrue(report["ontology_validation"]["ok"])
-            self.assertTrue(umlxx_out.is_file())
-            bridge = json.loads(umlxx_out.read_text(encoding="utf-8"))
-            node_ids = {n["id"] for n in bridge.get("nodes") or ()}
-            for sid in ("page:index.html", "page:settings.html", "page:sub/help.html"):
-                self.assertIn(sid, node_ids)
-            edges = {(e["kind"], e["src"], e["dst"]) for e in bridge.get("edges") or ()}
-            self.assertIn(("transitionsTo", "page:index.html", "page:settings.html"), edges)
-            self.assertIn(("transitionsTo", "page:index.html", "page:sub/help.html"), edges)
-            self.assertIn(("transitionsTo", "page:sub/help.html", "page:index.html"), edges)
-            self.assertNotIn(("transitionsTo", "page:settings.html", "page:sub/help.html"), edges)
 
-    def test_accessible_canvas_mirror_and_backend_code_traceability(self):
+    def test_accessible_canvas_mirror_passes_without_unexposed_canvas(self):
         with TemporaryDirectory() as tmp:
-            repo = Path(tmp)
-            (repo / "server.py").write_text(
-                'from fastapi import FastAPI\n'
-                'app = FastAPI()\n'
-                '@app.post("/api/orders")\n'
-                'def create_order():\n'
-                '    return {}\n'
-                '@app.delete("/api/orders/{order_id}")\n'
-                'def delete_order(order_id: str):\n'
-                '    return {}\n'
-                '@app.get("/api/health")\n'
-                'def health():\n'
-                '    return {}\n',
-                encoding="utf-8",
-            )
-            page = repo / "app.html"
+            page = Path(tmp) / "app.html"
             page.write_text("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Orders</title>
 <style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}</style>
@@ -1663,42 +1619,15 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
     <canvas id="graph" width="400" height="260" aria-label="Order graph"></canvas>
     <div class="sr-only" role="treegrid" aria-label="Order graph table"></div>
   </div>
-  <form action="/api/orders" method="post">
-    <label for="item">Item</label><input id="item" name="item" type="text">
-    <button type="submit">Create order</button>
-  </form>
-  <button type="button" hx-delete="/api/orders/42">Delete order</button>
-  <form action="/api/nonexistent" method="post">
-    <button type="submit">Missing route</button>
-  </form>
 </main></body></html>""", encoding="utf-8")
 
-            umlxx_out = repo / "cross-layer.json"
             out = StringIO()
             with redirect_stdout(out):
-                code = cli.main(["ui", str(page), "--link-code", str(repo), "--export-umlxx", str(umlxx_out), "--json"])
+                code = cli.main(["ui", str(page), "--json"])
             self.assertEqual(code, 0, out.getvalue())
             rep = json.loads(out.getvalue())
             # Accessible sr-only treegrid mirror prevents unexposed-canvas FAIL.
             self.assertFalse(any(f.get("audit") == "unexposed-canvas" for f in rep["findings"]), rep["findings"])
-            ct = rep["code_traceability"]
-            self.assertEqual(ct["backend_routes_discovered"], 3)
-            matched_ids = {m["backend_id"] for m in ct["matched_links"]}
-            self.assertEqual(matched_ids, {"api:POST:/api/orders", "api:DELETE:/api/orders/*"})
-            self.assertEqual([u["ui_path"] for u in ct["unmatched_ui_targets"]], ["/api/nonexistent"])
-            self.assertEqual([d["ui_path"] for d in ct["unguarded_destructive_links"]], ["/api/orders/42"])
-            self.assertEqual([o["path"] for o in ct["orphaned_backend_routes"]], ["/api/health"])
-            audits = {f["audit"] for f in rep["findings"]}
-            self.assertIn("unmatched-backend-route", audits)
-            self.assertIn("unguarded-destructive-endpoint", audits)
-            for f in rep["findings"]:
-                if f["audit"] in ("unmatched-backend-route", "unguarded-destructive-endpoint"):
-                    self.assertEqual(f["disposition"], "unresolved")
-                    self.assertIn(f["observed"], f["disposition_reason"])
-
-            bridge = json.loads(umlxx_out.read_text(encoding="utf-8"))
-            self.assertTrue(any(e["kind"] == "callsApi" for e in bridge["edges"]))
-            self.assertTrue(any(n["kind"] == "ApiEndpoint" for n in bridge["nodes"]))
 
     def test_cross_view_nav_drift_detection_and_consistency(self):
         def _page_snap(sid, route, nav_items):

@@ -1671,7 +1671,7 @@ def view_constitution(rules, by_rule, looks, evidence, checks, art_ref=None, com
         "\n## Formal ontology artifacts\n",
         "- [Download ontology.on2](ontology.on2) — native compressed ON2 v1 archive bundling the canonical `ontopsy-ir/0.1` JSON schema, dependent rulebook graph, and 13×8 completeness evidence (not a certificate)",
         "- [ontology.json](ontology.json) — flat JSON ontology graph, mechanisms, caveats, and closure",
-        "\nExport additional interchange formats (`ontopsy-ir`, `ontopsy-dsl`, `umlxx-overlay`, `jsonld`, `turtle`, `clif`, `dot`, `mermaid`) on demand with `uv run foliopsy ontology --format FORMAT`, or extract the bundled `ontology` entry with `uv run foliopsy on2 get`.",
+        "\nExport the canonical `ontopsy-ir/0.1` JSON schema on demand with `uv run foliopsy ontology --format ontopsy-ir`, or extract the bundled `ontology` entry with `uv run foliopsy on2 get`.",
     ])
     return "\n".join(lines) + "\n"
 

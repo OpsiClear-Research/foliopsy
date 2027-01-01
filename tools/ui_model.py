@@ -1,4 +1,4 @@
-"""Framework-agnostic Target-UI & Journey ontology, IR validators, 12 deductive provers, and umlxx bridge."""
+"""Framework-agnostic Target-UI & Journey ontology, IR validators, and 12 deductive provers."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
@@ -24,7 +24,6 @@ _ALLOWED_UI_ROLES = {"root", "tree", "behavior", "journey", "bridge"}
 _SNAPSHOT_VERSION = "ui-snapshot/1"
 _BEHAVIOR_VERSION = "ui-behavior/1"
 _INTENTS_VERSION = "ui-intents/1"
-_UMLXX_VERSION = "umlxx-bridge/1"
 _NODE_KINDS = ("UISurface", "UIRegion", "UIControl", "UIContent")
 _NODE_EDGES = frozenset({"labels", "describes", "controls", "focus_next"})
 _LANDMARK_ROLES = frozenset({
@@ -188,10 +187,8 @@ def schema_contract() -> dict:
             "snapshot": _SNAPSHOT_VERSION,
             "behavior": _BEHAVIOR_VERSION,
             "intents": _INTENTS_VERSION,
-            "umlxx_bridge": _UMLXX_VERSION,
-            "umlxx_ontology_ir": "umlxx-ontology/1",
         },
-        "adapters": ["web-dom", "umlxx", "flutter", "android-xml", "swiftui", "figma"],
+        "adapters": ["web-dom"],
         "epistemic_rules": {
             "observed": "Measured from a live runtime; can emit verified FAIL witnesses.",
             "inferred": "Emitted statically or by an LLM/uncommon-framework adapter; NEVER certifies PASS (Axiom A1.1); uncorroborated flags emit REVIEW.",

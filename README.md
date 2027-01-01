@@ -55,8 +55,8 @@ These commands describe the current checkout, not an older release. Start each c
 | `compare A.html B.html` | [Compares prototypes](docs/measurements.md#compare-prototypes) under the same checks (`--for BRIEF.yaml`, `--report OUT.html`, `--json --summary`); only fully measured variants can reach the Pareto frontier |
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
 | `verify-fix PAGE --before-page OLD.html` | [Rechecks a fix](docs/measurements.md#recheck-a-fix) with matched measurements, visual comparisons and regression checks. `--before PREV.json` is diagnostic only |
-| `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, journeys, backend route links (`--link-code REPO`), or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
-| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE`, `--expect HEX`, `--format json\|jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay\|ontopsy-ir\|ontopsy-dsl\|on2\|dot\|mermaid`, `--compression zlib\|zstd\|raw`) |
+| `ui [PAGE]` | Audits UI logic trees, multi-page folders (`--max-pages N`), state transitions, and journeys (`--explore`, `--from FILE`, `--export-on2`) |
+| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--completeness`, `--diff OLD_FILE`, `--expect HEX`, `--format json\|ontopsy-ir\|on2`, `--compression zlib\|zstd\|raw`) |
 | `on2` | Standalone Ontopsy ON2 v1/v2 archive tool: `list`, `check`, `get`, `edges`, `affected`, `repack` (`zlib`/`zstd`/`raw`), and `dataset` manifest inspection |
 | `benchmark` | Runs held-out Gate #4 calibration and separate [detector regressions](docs/authoring.md#encode-recurring-audit-lessons-in-structure). Add local repros with `--corpus DIR`. Either gate can block the run |
 | `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
@@ -64,7 +64,7 @@ These commands describe the current checkout, not an older release. Start each c
 
 Keep the checkout at a reviewed revision for repeatable runs. Changing the rules expires evidence.
 
-Foliopsy runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run foliopsy ontology --format on2 --output ontology.on2` (zlib-compressed v1 by default; `--compression zstd` emits physical v2 with the same logical root). It bundles the canonical `ontopsy-ir/0.1` JSON schema (`ontology`), the asserted rulebook graph (`foliopsy.rulebook`), and 13 × 8 completeness evidence. [Inspect, verify, query, repack and diff ON2 snapshots](docs/guide.md#use-an-on2-snapshot) directly with `foliopsy on2`, `--diff OLD.on2`, or `--export-on2` on audit commands. For flat JSON inspection, see [views/ontology.json](views/ontology.json); emit other interchange formats (`ontopsy-ir`, `ontopsy-dsl`, `umlxx-overlay`, `jsonld`, `turtle`, `clif`, `dot`, `mermaid`) on demand with `foliopsy ontology --format …`.
+Foliopsy runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run foliopsy ontology --format on2 --output ontology.on2` (zlib-compressed v1 by default; `--compression zstd` emits physical v2 with the same logical root). It bundles the canonical `ontopsy-ir/0.1` JSON schema (`ontology`), the asserted rulebook graph (`foliopsy.rulebook`), and 13 × 8 completeness evidence. [Inspect, verify, query, repack and diff ON2 snapshots](docs/guide.md#use-an-on2-snapshot) directly with `foliopsy on2`, `--diff OLD.on2`, or `--export-on2` on audit commands. For flat JSON inspection, see [views/ontology.json](views/ontology.json); emit the canonical `ontopsy-ir/0.1` schema on demand with `foliopsy ontology --format ontopsy-ir`.
 
 ## Use the website
 

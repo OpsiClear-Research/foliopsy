@@ -500,9 +500,6 @@ def _diagnosis_lines(diag, *, show_measurement=True):
 
 
 def _ontology_lines(report):
-    if report.get("format") in ("turtle", "clif", "dot", "mermaid", "ontopsy-dsl") and "text" in report:
-        yield from report["text"].rstrip("\n").splitlines()
-        return
     if "has_breaking_changes" in report and "invalidated_rule_ids" in report:
         extra = ""
         if report.get("old_on2_sha256"):
@@ -636,13 +633,6 @@ def _ui_lines(report):
         yield from _finding_advice(f["expected"], f["next"], *ledger.assessment(f))
     if st.get("derived_triples"):
         yield f"Ontology closure: {st['derived_triples']} derived triple(s) from {st['asserted_triples']} asserted."
-    if ct := report.get("code_traceability"):
-        yield (
-            f"Code traceability: {len(ct['matched_links'])} matched, "
-            f"{len(ct['unmatched_ui_targets'])} unmatched, "
-            f"{len(ct['unguarded_destructive_links'])} unguarded destructive, "
-            f"{len(ct['orphaned_backend_routes'])} orphaned backend route(s)."
-        )
     if diag := report.get("diagnosis"):
         yield ""
         yield from _diagnosis_lines(diag, show_measurement=False)

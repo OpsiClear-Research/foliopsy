@@ -69,7 +69,7 @@ Completeness and consistency are checked standalone on every build, with zero ex
    - `views/ontology.json` (flat rulebook ontology graph),
    - [views/ontology.on2](../views/ontology.on2) (native compressed ON2 v1 archive: the canonical `ontopsy-ir/0.1` JSON schema, the dependent `foliopsy.rulebook` graph of asserted relationships and citation records, and 13 × 8 completeness evidence; not product observations or a certificate).
 
-   Emit additional interchange formats on demand via [tools/ontology_ir.py](../tools/ontology_ir.py) and `foliopsy ontology --format ontopsy-ir|ontopsy-dsl|umlxx-overlay|dot|mermaid`. For ON2, [inspect, query, repack, and diff snapshots](guide.md#use-an-on2-snapshot) standalone with `foliopsy on2` or `foliopsy ontology --diff OLD.on2 --expect "$OLD_ROOT"` (which compares both the ontology IR and the rulebook graph).
+   Emit the canonical `ontopsy-ir/0.1` JSON schema on demand via [tools/ontology_ir.py](../tools/ontology_ir.py) and `foliopsy ontology --format ontopsy-ir`. For ON2, [inspect, query, repack, and diff snapshots](guide.md#use-an-on2-snapshot) standalone with `foliopsy on2` or `foliopsy ontology --diff OLD.on2 --expect "$OLD_ROOT"` (which compares both the ontology IR and the rulebook graph).
 
 ## Known Open Boundaries
 

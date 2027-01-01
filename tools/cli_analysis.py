@@ -27,10 +27,7 @@ COMPARE_EXIT_HELP = (
     "Exit 1: every variant has a FAIL. Exit 2: all variants without FAILs are incomplete "
     "(UNKNOWN findings or unmeasured text or targets)."
 )
-ONTOLOGY_FORMATS = (
-    "json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif", "ontopsy-ir", "ontopsy-dsl",
-    "on2", "dot", "mermaid",
-)
+ONTOLOGY_FORMATS = ("json", "ontopsy-ir", "on2")
 
 
 def on2_conflicts(options):
@@ -124,20 +121,13 @@ def _report_ontology(args, state):
     import calculus
     import ontology
     import ontology_ir
-    import tbox
 
-    fmt = args.format or ("umlxx-ir" if args.umlxx_ir else None)
+    fmt = args.format
     if args.completeness:
         report = ontology_ir.audit_completeness(state.ontology)
         return report, (0 if report["ok"] else 1)
-    if fmt == "umlxx-overlay":
-        return ontology_ir.combined_ir(state.ontology), 0
-    if fmt in ("dot", "mermaid"):
-        return ontology_ir.export_ontology_graph(fmt, state.ontology, ui_only=args.ui), 0
-    if fmt in ("ontopsy-ir", "ontopsy-dsl", "on2"):
+    if fmt in ("ontopsy-ir", "on2"):
         ir_doc = ontology_ir.build_ontopsy_ir(state.ontology)
-        if fmt == "ontopsy-dsl":
-            return {"format": fmt, "text": ontology_ir.export_ontopsy_dsl(ir_doc)}, 0
         if fmt == "on2":
             import base64
             import ontology_on2
@@ -159,10 +149,6 @@ def _report_ontology(args, state):
         if args.check:
             errors = ui_model.validate_ui_ontology(ui_ont)
             return {"ok": not errors, "errors": errors, "stats": ui_ont["stats"], "scope": "ui"}, (1 if errors else 0)
-        if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
-            import ui_bridge
-
-            return tbox.format_ontology_ir(ui_bridge.to_umlxx_ontology_ir(ui_ont), fmt), 0
         if args.closure:
             contract = ui_model.schema_contract()
             return {
@@ -223,8 +209,6 @@ def _report_ontology(args, state):
     if args.check:
         errors = ontology.validate_ontology(ont_data)
         return {"ok": not errors, "errors": errors, "stats": ont_data["stats"]}, (1 if errors else 0)
-    if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
-        return tbox.format_ontology_ir(ontology.to_umlxx_ir(ont_data), fmt), 0
     return {
         "stats": ont_data["stats"],
         "classes": ont_data["tbox"]["classes"],
@@ -246,16 +230,8 @@ def _ui_document(source, *, xml=False):
     return ui_model.load_json_or_yaml(path)
 
 
-def _ui_source(args, snapshot, umlxx, xml_text, steps):
-    """Read a file or inline model, or extract one from a target."""
-    if xml_text is not None:
-        import ui_adapters
-
-        return [ui_adapters.adapt_ui(xml_text, adapter=args.adapter or "android-xml")], None, None
-    if umlxx is not None:
-        import ui_bridge
-
-        return ui_bridge.from_umlxx(_ui_document(umlxx))
+def _ui_source(args, snapshot, steps):
+    """Read a canonical UI snapshot/bundle/.on2 archive, or extract one from a target."""
     if snapshot is not None:
         if isinstance(snapshot, str) and snapshot.lower().endswith(".on2"):
             import ontology_on2
@@ -275,11 +251,7 @@ def _ui_source(args, snapshot, umlxx, xml_text, steps):
                 beh_doc = parse_json(arc.read("ui-behavior")) if "ui-behavior" in arc.entries else None
                 int_doc = parse_json(arc.read("ui-intents")) if "ui-intents" in arc.entries else None
                 return snaps, beh_doc, int_doc
-        doc = _ui_document(snapshot, xml=True)
-        if args.adapter or isinstance(doc, str):
-            import ui_adapters
-
-            return [ui_adapters.adapt_ui(doc, adapter=args.adapter or "auto")], None, None
+        doc = _ui_document(snapshot)
         if doc.get("schema_version") == "ui-snapshot/1":
             return [doc], None, None
         if "snapshots" in doc:
@@ -292,7 +264,7 @@ def _ui_source(args, snapshot, umlxx, xml_text, steps):
             raise ValueError("Expected a ui-snapshot/1 document or a bundle containing 'snapshots'/'snapshot'.")
         return snapshots, doc.get("behavior"), doc.get("intents")
     if not args.target:
-        raise ValueError("Provide a target, a UI snapshot or bundle, XML, an umlxx graph, or request the schema.")
+        raise ValueError("Provide a target, a UI snapshot or bundle, or request the schema.")
 
     import ui_extract
 
@@ -315,10 +287,10 @@ def _ui_source(args, snapshot, umlxx, xml_text, steps):
     return snapshots, behavior, None
 
 
-def _ui_documents(args, snapshot, umlxx, xml_text=None):
-    extract = snapshot is None and umlxx is None and xml_text is None and args.target
+def _ui_documents(args, snapshot):
+    extract = snapshot is None and args.target
     steps = load_steps(args.steps) if extract and args.steps else ()
-    snapshots, behavior, intents = _ui_source(args, snapshot, umlxx, xml_text, steps)
+    snapshots, behavior, intents = _ui_source(args, snapshot, steps)
     if args.behavior is not None:
         behavior = _ui_document(args.behavior)
     if args.intents is not None:
@@ -342,14 +314,6 @@ def _audit_ui(args, state, snapshots, behavior, intents, mode):
     if snapshots and isinstance(snapshots[0], dict) and snapshots[0].get("redirects"):
         report["redirects"] = snapshots[0]["redirects"]
     report["measurement"] = measurement.summarize(None, report)
-    if args.link_code or args.export_umlxx:
-        import ui_bridge
-
-        ui_model.require_valid_audit(report)
-        links = ui_bridge.link_ui_to_code(snapshots, behavior, args.link_code) if args.link_code else None
-        ui_bridge.attach_code_traceability(report, links)
-        if args.export_umlxx:
-            report["umlxx"] = ui_bridge.to_umlxx(snapshots, behavior, intents, code_links=links)
     if args.diagnose:
         report["diagnosis"] = run_diagnosis(
             bundle["catalog"], bundle["decisions"], bundle["looks"], report, ont_data=state.ontology,
@@ -376,7 +340,7 @@ def _report_ui(args, state):
 
         source = parse_json(source.encode("utf-8"))
         args.from_path = None  # Do not use the full inline document as a SARIF or HTML target label.
-    snapshots, behavior, intents, mode = _ui_documents(args, source, args.from_umlxx)
+    snapshots, behavior, intents, mode = _ui_documents(args, source)
     if args.dump_snapshot:
         if len(snapshots) == 1:
             payload = snapshots[0]
@@ -399,11 +363,7 @@ def _report_ui(args, state):
             bundle_extra["ui-behavior"] = behavior
         if intents is not None:
             bundle_extra["ui-intents"] = intents
-        if "umlxx" in report:
-            bundle_extra["ui-umlxx"] = report["umlxx"]
         report["_ui_bundle"] = bundle_extra
-    if args.export_umlxx:
-        _save_json(args.export_umlxx, report.pop("umlxx"))
     _, _, _, evidence, checks, rules = state.bundle["catalog"]
     decisions = state.bundle["by_rule"]
     details = report["rules"] = {}

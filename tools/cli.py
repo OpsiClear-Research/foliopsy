@@ -196,7 +196,6 @@ def _arguments(argv):
                          help="compare a prior .on2 archive or .json ontology IR snapshot for A1.3 invalidations")
     ont_cmd.add_argument("--expect", metavar="HEX",
                          help="require this logical SHA-256 when --diff reads a .on2 archive")
-    ont_cmd.add_argument("--umlxx-ir", action="store_true", help="export Unified Ontology IR (umlxx schema_version: 1)")
     ont_cmd.add_argument("--format", choices=ONTOLOGY_FORMATS,
                          help="ontology export format; on2 writes the full binary archive to redirected stdout "
                               "or returns base64 with --json")
@@ -263,17 +262,12 @@ def _arguments(argv):
     ui_cmd.add_argument("--follow-redirects", action="store_true", help=_FOLLOW_REDIRECTS_HELP)
     ui_cmd.add_argument("--max-pages", type=int, default=25, help="maximum HTML pages to crawl when TARGET is a directory (1-100)")
     ui_cmd.add_argument("--allow-destructive", action="store_true", help="allow --explore to click destructive-looking controls on sandboxed local files only")
-    ui_cmd.add_argument("--from", dest="from_path", metavar="FILE", help="ingest canonical ui-snapshot/1, bundle, .on2 evidence archive, or non-web UI tree")
-    ui_cmd.add_argument("--adapter", choices=("auto", "flutter", "android-xml", "swiftui", "figma"), default=None,
-                        help="non-web UI adapter for --from FILE")
+    ui_cmd.add_argument("--from", dest="from_path", metavar="FILE", help="ingest canonical ui-snapshot/1, bundle, or .on2 evidence archive")
     ui_cmd.add_argument("--behavior", metavar="FILE", help="optional ui-behavior/1 JSON/YAML state & transition graph")
     ui_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON user intentions & journeys")
-    ui_cmd.add_argument("--from-umlxx", metavar="FILE", help="ingest a wire-compatible interchange IR JSON graph")
     ui_cmd.add_argument("--schema", action="store_true", help="print canonical UI IR schemas and Target-UI ontology summary")
     ui_cmd.add_argument("--dump-snapshot", metavar="OUT.json", help="write extracted/loaded UISnapshot JSON")
     ui_cmd.add_argument("--dump-behavior", metavar="OUT.json", help="write extracted/loaded BehaviorGraph JSON")
-    ui_cmd.add_argument("--export-umlxx", metavar="OUT.json", help="write wire-compatible interchange IR JSON export")
-    ui_cmd.add_argument("--link-code", metavar="REPO_DIR", help="link UI forms and API actions to backend routes in REPO_DIR")
     ui_cmd.add_argument("--diagnose", action="store_true", help="attach deductive, inductive, abductive and analogical diagnosis")
     ui_cmd.add_argument("--sarif", action="store_true", help="write SARIF 2.1.0 JSON for CI code scanning")
     ui_cmd.add_argument("--report", metavar="OUT.html", help="write a self-contained annotated HTML report")
@@ -366,7 +360,7 @@ def _arguments(argv):
             ont_cmd.error("--format on2 exports the full ontology; use it alone or with --output, --compression or --json")
         if args.margin is None:
             args.margin = 0.0
-        if args.umlxx_ir or args.format in ("json", "jsonld", "umlxx-ir", "umlxx-overlay", "ontopsy-ir"):
+        if args.format in ("json", "ontopsy-ir"):
             args.json = True
     if getattr(args, "on2_compression", None) is not None and not getattr(args, "export_on2", None):
         parser.error("--on2-compression requires --export-on2")
@@ -383,15 +377,13 @@ def _arguments(argv):
             ui_cmd.error("--explore-seconds must be between 1 and 120")
         if not (1 <= args.max_pages <= 100):
             ui_cmd.error("--max-pages must be between 1 and 100")
-        if args.adapter and not args.from_path:
-            ui_cmd.error("--adapter requires --from FILE")
-        sources = sum(bool(x) for x in (args.target, args.from_path, args.from_umlxx))
+        sources = sum(bool(x) for x in (args.target, args.from_path))
         if args.schema and sources:
-            ui_cmd.error("--schema cannot be combined with a target, --from, or --from-umlxx")
+            ui_cmd.error("--schema cannot be combined with a target or --from")
         if not args.schema and sources == 0:
-            ui_cmd.error("give a TARGET, --from FILE, --from-umlxx FILE, or --schema")
+            ui_cmd.error("give a TARGET, --from FILE, or --schema")
         if not args.schema and sources > 1:
-            ui_cmd.error("choose only one of TARGET, --from, or --from-umlxx")
+            ui_cmd.error("choose only one of TARGET or --from")
         if args.follow_redirects and not args.target:
             ui_cmd.error("--follow-redirects requires a TARGET")
     if args.command == "audit":
@@ -533,7 +525,6 @@ def main(argv=None):
         target_label = (
             getattr(args, "target", None)
             or getattr(args, "from_path", None)
-            or getattr(args, "from_umlxx", None)
             or "ui-model"
         )
         if on2_out is not None:
