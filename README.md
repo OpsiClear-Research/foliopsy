@@ -107,7 +107,6 @@ This is interface practice, not clinical advice.
 
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
-- [Public site reports](web-example/README.md): isolated before/after measurements, screenshots and keyboard checks, including [what changed on Git](web-example/README.md#why-git-looks-similar)
 - [100-site field benchmark](docs/authoring.md#check-the-field-benchmark): compare paired, script-free checks on frozen inputs with blind labels for text contrast, title, language and zoom. Results are per sampled observation, not whole-site verdicts.
 - **Formal diagnosis & ontology:** run `uv run foliopsy diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `uv run foliopsy ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths

@@ -1,6 +1,6 @@
 # AI-Generated UI & Anti-Slop Rule Set
 
-[Home](../README.md) · [Constitution](constitution.md) · [Rules](../views/rules.md) · [Evidence](../views/evidence.md) · [Web examples](../web-example/README.md)
+[Home](../README.md) · [Constitution](constitution.md) · [Rules](../views/rules.md) · [Evidence](../views/evidence.md)
 
 Foliopsy separates **measurable user-harm flaws disproportionately produced by LLMs** from **aesthetic distributional convergence clichés**. Per the [Constitution](constitution.md#tier-3--excluded-biases-myths-and-hazards), Foliopsy never bans purple gradients, *Inter*, rounded cards, or sparkle icons as universal rules; those are taste convergence, not verifiable defects.
 
@@ -69,5 +69,3 @@ foliopsy check page.html --live --report report.html
 - **Multi-page UI audits** (`foliopsy ui DIR`) flag cross-view primary navigation drift (`cross-view-nav-drift` for `state-generative-consistency`).
 
 Static and live detectors **never** prove factual accuracy of business metrics, live telemetry status, or human comprehension — those remain `REVIEW` / `UNKNOWN` pending human verification.
-
-See the worked specimen in [`web-example/ai-slop-demo/`](../web-example/ai-slop-demo/report.html).

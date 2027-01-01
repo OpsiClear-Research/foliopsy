@@ -7,8 +7,6 @@ import json
 import re
 from urllib.parse import quote
 
-import measurement
-import pixelcheck
 from catalog import ROOT, adopted
 from decisions import PRIORITIES, look_groups, look_switch, scope_label
 from livecheck import automation_sets
@@ -1370,113 +1368,6 @@ def _case_band(label, key, headline, picture, summary, action):
 </div>"""
 
 
-PUBLIC_SITE_REPORTS = (
-    ("ai-slop-demo", "NovaPulse AI (specimen)"),
-    ("pypi", "PyPI"),
-    ("eff", "EFF"),
-    ("git-scm", "Git"),
-    ("sqlite", "SQLite"),
-    ("hacker-news", "Hacker News"),
-    ("gov-uk", "GOV.UK"),
-)
-
-
-def _report_measurements(label, report):
-    """Keep each side's denominators with its finding counts, even when the preview changes them."""
-    if not report:
-        return f"<dd>{label}: measurements unavailable</dd>"
-    result = report.get("measurement") or measurement.summarize(report)
-    counts = result["counts"]
-    totals = " · ".join(f"{counts[key]} {key}" for key in ("FAIL", "REVIEW", "UNKNOWN"))
-
-    def coverage(noun, measured, missing):
-        if measured is None or missing is None:
-            return f"{noun} not recorded"
-        if not measured and not missing:
-            return f"no {noun} found"
-        return f"{measured}/{measured + missing} {noun}" + (" (partial)" if missing else "")
-
-    scope = [
-        coverage("text runs", result["text_runs"], result["text_unmeasured"]),
-        coverage("controls", result["targets"], result["targets_unmeasured"]),
-    ]
-    if result["text_skipped"]:
-        scope.append(f'Skipped text: {result["text_skipped"]}')
-    if not result["complete"]:
-        scope.append("Incomplete")
-    return f'<dd class="report-counts"><strong>{label}:</strong> {escape(totals)}</dd>\n<dd class="site-note">{escape(" · ".join(scope))}</dd>'
-
-
-def _public_site_reports_section():
-    """Compare the two saved captures, not today's sites or a new diagnosis."""
-    items = []
-    for slug, site_name in PUBLIC_SITE_REPORTS:
-        json_path = ROOT / "web-example" / slug / "report.json"
-        html_path = ROOT / "web-example" / slug / "report.html"
-        if not json_path.is_file() or not html_path.is_file():
-            continue
-        data = json.loads(json_path.read_text(encoding="utf-8"))
-        preview = data.get("autofix") or {}
-        after = preview.get("after_report") or {}
-        link_text = "Compare screenshots" if preview.get("screenshots_differ") else "Open annotated report"
-
-        findings = data.get("findings") or ()
-        sample = next((row for status in ("FAIL", "REVIEW") for row in findings if row["status"] == status), None)
-        detection = ""
-        if sample:
-            name = (data.get("names") or {}).get(sample.get("where")) or sample["rule"]
-            scheme = f' ({sample["scheme"]})' if sample.get("scheme") else ""
-            detection = f'{sample["status"]} example{scheme}: {name} — {sample["observed"]}; expected {sample["expected"]}.'
-
-        reading = ""
-        if sample and sample["rule"] == "color-contrast":
-            final = next((row for row in preview.get("remeasured", ())
-                          if row["where"] == sample.get("where") and row["scheme"] == sample.get("scheme")), None)
-            if final:
-                ratio = pixelcheck.shown_ratio(final["ratio"], dict(text_ratio=final["limit"], ui_ratio=final["limit"]))
-                reading = f'Same example ({final["scheme"]}): {ratio} in the preview; minimum {final["limit"]:g}:1.'
-
-        changes = preview.get("authored_changes") or preview.get("mechanical_changes") or ()
-        proposal = next((row for row in changes if sample and row["rule"] == sample["rule"]),
-                        changes[0] if changes else None)
-        gap = next((row["observed"] for row in after.get("findings", ()) if row["status"] == "UNKNOWN"), None)
-        items.append(f"""<li>
-<div class="report-head">
-<h3>{escape(site_name)}</h3>
-<div class="report-links">
-<a href="../web-example/{escape(slug)}/report.html" aria-label="{link_text} for {escape(site_name)}">{link_text}</a>
-<a href="../web-example/{escape(slug)}/report.json" aria-label="JSON for {escape(site_name)}">JSON</a>
-</div>
-</div>
-<dl class="report-pair">
-<div><dt class="site-kicker">Detection</dt>
-{_report_measurements("Original", data)}
-{f'<dd>{escape(detection)}</dd>' if detection else ''}
-</div>
-<div><dt class="site-kicker">Proposed correction (advisory)</dt>
-{_report_measurements("Preview", after)}
-{f'<dd>{escape(reading)}</dd>' if reading else ''}
-{f'<dd>One proposal: {escape(proposal["detail"].removeprefix("LLM: "))}</dd>' if proposal else ''}
-{f'<dd class="site-note">One gap: {escape(gap)}.</dd>' if gap else ''}
-</div>
-</dl>
-</li>""")
-
-    if not items:
-        return ""
-    return f"""<section class="case public-reports" id="public-reports" tabindex="-1" aria-labelledby="title-public-reports">
-<header class="public-reports-head">
-<p class="site-kicker">Historical snapshots · Public sites and a fictional landing page</p>
-<h2 id="title-public-reports">Public site reports</h2>
-<p class="site-lead">Foliopsy measured AI proposals and mechanical changes on isolated copies, not production sites. The main comparison has page scripts off. Each report describes the keyboard checks separately. Fewer findings don’t prove a repair.</p>
-<p class="site-note">FAIL = measured fault · REVIEW = calls for judgement · UNKNOWN = missing evidence. Fractions show measured text runs and sized controls out of those found, excluding skipped text. On Git, compare light and dark links; check measured ratios alongside pictures.</p>
-</header>
-<ul class="report-list site-rows">
-{chr(10).join(items)}
-</ul>
-</section>"""
-
-
 _CASES_TABS_SCRIPT = """
 <script>
 {
@@ -1597,20 +1488,16 @@ def _cases_directory(screens, journeys, template):
 </ul>
 </section>""")
     drawings = "\n".join(sections)
-    public_reports = _public_site_reports_section()
     tabs = [f'<a href="#case-{domain}" aria-controls="case-{domain}">{escape(product)}</a>' for domain, product in EXAMPLE_DOMAINS.items()]
-    if public_reports:
-        tabs.append('<a href="#public-reports" aria-controls="public-reports">Public site reports</a>')
     return _directory_page("Cases", f"""{_shared_symbols(template, drawings)}
 <header class="intro">
 <h1>Cases</h1>
-<div><p class="site-lead">Small flaws break real tasks. Follow one of four failures and practise the recovery, or inspect historical public site reports.</p></div>
+<div><p class="site-lead">Small flaws break real tasks. Follow one of four failures and practise the recovery.</p></div>
 </header>
 <nav class="case-tabs" aria-label="Cases">
 {chr(10).join(tabs)}
 </nav>
 {drawings}
-{public_reports}
 <footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>""",
         styles=("site.css", "samples.css", "directories.css"), extra_script=_CASES_TABS_SCRIPT)
 

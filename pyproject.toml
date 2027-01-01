@@ -28,7 +28,6 @@ foliopsy = [
     "index.html", "audit.html", "icon.svg", "*.css", "views/*.html", "views/*.json", "views/*.js", "views/*.on2",
     "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
-    "web-example/*/report.html", "web-example/*/report.json",
     "graph/*.yaml", "graph/ontology.on2.json", "profiles/default.yaml", "EpistemicKernel.lean", "Foliopsy.lean",
     "tools/*.py", "tools/*.js", "tools/verification/*.py",
 ]
@@ -38,6 +37,5 @@ foliopsy = [
     "tools/test_*.py", "tools/smoke*.py", "tools/run_tests.py",
     "tools/capture.py", "tools/release.py", "tools/review.py",
     "tools/build.py", "tools/views_html.py",
-    "tools/generate_web_examples.py", "tools/preview_capture.py", "tools/autofix.py", "tools/reviewed_changes.py",
     "tools/field_capture.py", "tools/field_benchmark.py",
 ]

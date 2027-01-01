@@ -234,7 +234,7 @@ def cases_page(page):
     if page.locator('.case-tabs[role="tablist"]').count():
         tablist = page.get_by_role("tablist", name="Cases", exact=True)
         tabs = tablist.get_by_role("tab")
-        expect(tabs).to_have_count(5)
+        expect(tabs).to_have_count(4)
         expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
         expect(tabs.nth(0)).to_have_text("Medical EHR")
         expect(page.locator("main > section:visible")).to_have_count(1)
@@ -245,15 +245,15 @@ def cases_page(page):
         expect(page.locator("#case-rail")).to_be_visible()
         expect(page.locator("main > section:visible")).to_have_count(1)
         tabs.nth(1).press("End")
-        expect(tabs.nth(4)).to_have_attribute("aria-selected", "true")
-        expect(page.locator("#public-reports")).to_be_visible()
-        tabs.nth(4).press("Home")
+        expect(tabs.nth(3)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#case-studio")).to_be_visible()
+        tabs.nth(3).press("Home")
         expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
         expect(page.locator("#case-ehr")).to_be_visible()
     else:
         nav = page.get_by_role("navigation", name="Cases", exact=True)
-        expect(nav.get_by_role("link")).to_have_count(5)
-        expect(page.locator("main > section:visible")).to_have_count(5)
+        expect(nav.get_by_role("link")).to_have_count(4)
+        expect(page.locator("main > section:visible")).to_have_count(4)
 
     groups = page.locator("main > section")
     expect(groups.locator(".product")).to_have_text(
@@ -276,12 +276,6 @@ def cases_page(page):
         page.goto((ROOT / f"examples/{domain}.html").as_uri())
         task = page.get_by_role("heading", level=1).inner_text()
         assert name == f"Practise: {task}", (domain, name, task)
-
-    page.goto(CASES + "#public-reports")
-    public_section = page.locator("#public-reports")
-    expect(public_section).to_be_visible()
-    for slug, _ in views_html.PUBLIC_SITE_REPORTS:
-        expect(public_section.locator(f'a[href="../web-example/{slug}/report.html"]')).to_be_visible()
 
     for anchor in ("shop-journey", "studio-journey-handoff"):
         page.goto("about:blank")

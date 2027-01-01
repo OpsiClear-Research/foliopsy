@@ -32,7 +32,6 @@ FAST_MODULES: tuple[str, ...] = (
     "test_ontology_ir",
     "test_pixelcheck",
     "test_review",
-    "test_reviewed_changes",
     "test_scenarios",
     "test_timing",
     "test_trace_sets",
@@ -49,7 +48,6 @@ HELPER_MODULES: tuple[str, ...] = (
 BROWSER_MODULES: tuple[str, ...] = (
     "test_audit_address",
     "test_audit_page",
-    "test_autofix",
     "test_benchmark",
     "test_blueprint",
     "test_calculus",
