@@ -226,8 +226,7 @@ These ideas appear often in art and design commentary, yet fail admission gates 
 | --- | --- | --- |
 | **Auditor bias defense** | Rejecting polish-only evidence (`_polish_only`), aesthetic-usability masking, and processing-fluency shortcuts in [ledger.py](../tools/ledger.py) and [the skill](../skills/foliopsy/SKILL.md) | Protects verification integrity against visual polish bias; never grades beauty or style. |
 | **Narrow optical REVIEW** | Flagging `< 18 px` saturated red/blue text pairs (`chromostereopsis-pair`) for human visual inspection only | Never a `FAIL`, never a general chroma or `Δu'v'` ban, and spares AAA yellow/blue and large text. |
-| **Opt-in generator targets** | Optional `compose --preset` / `--scale` / `--composition` / `--harmony` choices in [presets.py](../tools/presets.py) | Applied only when a caller explicitly asks `compose` to generate a page; never audited or required on existing pages. |
-| **Ungraded diagnostics** | Descriptive layout telemetry (e.g., `horizontal_centroid_offset`, `scale_ratio_achieved`, `min_contrast_ratio`) | Reported without pass/fail thresholds or composite scores; never converts taste into a verdict. |
+| **Ungraded diagnostics** | Descriptive layout telemetry (e.g., `scale_ratio_achieved`, `min_contrast_ratio`) | Reported without pass/fail thresholds or composite scores; never converts taste into a verdict. |
 
 The following claims are excluded as adopted universal rules:
 

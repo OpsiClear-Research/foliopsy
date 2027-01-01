@@ -54,7 +54,7 @@ Twenty-five historical art, design, perception, cartography, acoustics, human-fa
 1. **`adopted_rule`** — passes all 7 Admission Gates in [constitution.md](constitution.md#rule-admission-gates) and lives in [graph/rules.yaml](../graph/rules.yaml).
 2. **`auditor_defense`** — protects human/LLM reviewers from bias (aesthetic-usability effect, processing fluency).
 3. **`narrow_review`** — narrowly scoped optical review notice (e.g., `< 18 px` saturated red/blue chromostereopsis) without a global ban.
-4. **`generator_preset`** — opt-in composition/scale/harmony target used only by `compose --preset` in [tools/presets.py](../tools/presets.py).
+4. **`generator_preset`** — historical opt-in composition/scale/harmony target category (no longer wired into the CLI).
 5. **`tier3_excluded_or_diagnostic`** — documented myth, style dogma, or ungraded descriptive telemetry (`threshold: null`).
 
 This guarantees nothing from art history is silently dropped, and no style myth is smuggled in as a universal pass/fail rule.

@@ -67,21 +67,6 @@ TOOLS: list[dict] = [
         },
     },
     {
-        "name": "brief_tokens",
-        "description": "Turn a design brief YAML (and optional layout JSON) into compact tokens, profile checks, guidance, and warnings.",
-        "inputSchema": {
-            "type": "object",
-            "required": ["brief_path"],
-            "properties": {
-                "brief_path": {"type": "string", "description": "Path to brief YAML file."},
-                "layout_path": {"type": "string", "description": "Optional layout JSON file path."},
-                "profile": {"type": "string", "default": "default"},
-                "full": {"type": "boolean", "default": False, "description": "Return full graph report instead of compact report."},
-            },
-            "additionalProperties": False,
-        },
-    },
-    {
         "name": "check_page",
         "description": "Inspect one HTML file or public HTTPS URL in Chrome. Default strips page element names (names); set include_names=true to attach where_label and next_action.",
         "inputSchema": {
@@ -500,10 +485,6 @@ class ServerState(cli_analysis.Analysis):
             if bool(args.rules) == bool(args.brief):
                 raise ValueError("Provide either `rules` (non-empty list) or `brief_path`, not both.")
             args.command = "explain"
-        elif name == "brief_tokens":
-            args.command, args.layout = "brief", args.layout_path
-            if args.profile != "default":
-                return cli_ops._report(args)
         elif name == "record_evidence":
             args.command, args.file = "evidence", args.evidence_path
         elif name == "check_page":

@@ -11,7 +11,7 @@ Interfaces made by humans or AI can look good and still hide small flaws. Foliop
 
 ## Use the visual guide
 
-Start at the [published introduction](https://opsiclear-research.github.io/foliopsy/) or open `index.html` in a local copy. From the repository root, `uv run foliopsy guide` opens that page; `--no-open` prints its file URI. Relative HTML links in this manual identify local pages; GitHub displays their source.
+Start at the [published introduction](https://opsiclear-research.github.io/foliopsy/) or open `index.html` in a local copy. Relative HTML links in this manual identify local pages; GitHub displays their source.
 
 ### Medical EHR: which chart?
 
@@ -76,8 +76,6 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`foliopsy audit`](#verify-with-evidence) either. The report stays in its tab, so that a reload doesn't cost another check. The part of the address after the `?` isn't shown with it or kept.
 
 To share an address, link to `audit.html?address=https://example.com/`. That fills in the box. Nothing is sent until someone presses the button.
-
-To make a corrected copy of a page, use [`decompose` and `compose`](measurements.md#adapt-a-reference) on your computer.
 
 ### Read a rule critically
 
@@ -250,7 +248,7 @@ uv run foliopsy rules --for brief.yaml --level must --json
 
 The list gives each active rule's ID, level, scope and title, and says whether `check` measures any of it. It then asks about every feature the brief leaves undecided. Add each yes to `features`. Record each no under `absent` in the [evidence file](#verify-with-evidence), with how you know. JSON includes each requirement and test in full, ready to give a designer or [another design skill](../skills/foliopsy/workflows/constrain-and-compare.md#constrain-a-new-design) before work starts. A `must` beats a style preference; report any conflict. Use the same brief to [compare prototypes](measurements.md#compare-prototypes).
 
-**For starting values and trade-offs**, use `uv run foliopsy brief brief.yaml` or the [brief script](../tools/design.py) with the same file. The script's `--explain` option shows whether the rule is active **for this context**. Unlike `check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
+**For starting values and trade-offs**, use the [brief script](../tools/design.py) with the same file. The script's `--explain` option shows whether the rule is active **for this context**. Unlike `check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
 
 ```sh
 uv run tools/design.py examples/editor.yaml

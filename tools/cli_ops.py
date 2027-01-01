@@ -1,5 +1,4 @@
-"""Look up the rules, audit one page or rebuild it from its design."""
-import argparse
+"""Look up the rules and audit one page."""
 from collections import Counter, defaultdict
 from difflib import get_close_matches
 from hashlib import sha256
@@ -12,7 +11,6 @@ import re
 import shlex
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
-import webbrowser
 
 import catalog as catalog_mod
 from decisions import QUESTIONS, blank_brief, context_from, implied, load_brief, look_switch, scope_label, select
@@ -21,7 +19,6 @@ import ledger
 import livecheck
 import measurement
 import pagecheck
-import presets
 from profile_checks import targets as profile_targets
 from rulebook import automated_by, describe, intent_guidance, proof_ceiling, verification_calculus
 
@@ -79,18 +76,6 @@ def explain_rule(rid, rules, decisions, evidence, checks, *, sets=None, compact=
         for key in ("evidence", "model", "proofs"):
             entry.pop(key, None)
     return entry
-
-
-def _guide(name, no_open):
-    page = catalog_mod.ROOT / f"{name or 'index'}.html"
-    if not page.is_file():
-        raise ValueError(f"missing {name or 'introduction'}: {page}")
-    uri = page.as_uri()
-    if no_open:
-        print(uri)
-    elif not webbrowser.open(uri):
-        raise ValueError(f"could not open a browser; open {uri} manually")
-    return 0
 
 
 def _check_exit(counts):
@@ -155,52 +140,8 @@ def _measure(args, target, profile, *, touch, root, looks, steps):
 
 
 def _inspect(args, profile, *, looks=()):
-    if args.command in ("check", "audit"):
-        steps = livecheck.load_steps(args.steps) if args.steps is not None else ()
-        return _measure(args, args.target, profile, touch=args.touch, root=args.root, looks=looks, steps=steps)
-
-    if args.command == "decompose":
-        output = _file(args.out, (".json",), new=True)
-        report = pagecheck.inspect_page(args.target, profile, touch=args.touch, decompose=True, root=args.root)
-        pattern = report.pop("blueprint")
-        if not pattern["content"]["items"]:
-            raise ValueError("No usable visible content in the static viewport. No blueprint written.")
-        _save(output, json.dumps(pattern, indent=2, allow_nan=False).encode("utf-8"))
-        measured = "source page"
-        scope = ("Blank blueprint written from the visible 1280 × 800 layout, not assets or behavior. "
-                 "Set content.title, content.lang and each item's text and any href before composing.")
-        adjustments = []
-    else:
-        import blueprint
-
-        output = _file(args.out, (".html", ".htm"), new=True)
-        source = _file(args.target, (".json",))
-        try:
-            pattern = blueprint.load(source)
-        except OSError:
-            raise ValueError("Could not read the local blueprint.") from None
-        html, adjustments, utility = blueprint.render_with_utility(
-            pattern, profile, touch=args.touch,
-            preset=args.preset, scale=args.scale, composition=args.composition, harmony=args.harmony,
-        )
-        data = html.encode("utf-8")
-        if len(data) > pagecheck.HTML_LIMIT:
-            raise ValueError("Generated HTML exceeds the 4 MiB inspection limit. No page written.")
-        _save(output, data)
-        try:
-            report = pagecheck.inspect_page(output, profile, touch=args.touch)
-        except ValueError as exc:
-            raise ValueError(f"HTML written but not measured. {exc}") from None
-        measured = "generated HTML"
-        scope = ("Static HTML written from an editable blueprint, not a reconstruction of behavior. "
-                 "Omissions are supplied by the blueprint; adjustments are design choices, not measurements.")
-    design_info = dict(measured=measured, scope=scope, nodes=len(pattern["nodes"]), styles=len(pattern["styles"]),
-                       omissions=pattern["omissions"], adjustments=adjustments)
-    if args.command == "compose" and utility is not None:
-        design_info["preset"] = utility["preset"]
-        design_info["utility"] = utility
-    report["design"] = design_info
-    return report
+    steps = livecheck.load_steps(args.steps) if args.steps is not None else ()
+    return _measure(args, args.target, profile, touch=args.touch, root=args.root, looks=looks, steps=steps)
 
 
 def _site(root, page):
@@ -690,28 +631,6 @@ def _audit(args, page, site, catalog, decisions, looks, *, diagnose_fn=None, inp
 
 def _report(args, *, diagnose_fn=None, bundle=None, audit_inputs=None):
     """Run a core command, optionally reusing a validated default catalogue bundle."""
-    if args.command == "compose" and args.list_presets:
-        return presets.list_presets(), 0
-    if args.command == "brief":
-        import design
-
-        brief_path = _file(args.brief, (".yaml", ".yml"))
-        layout_path = _file(args.layout, (".json",)) if args.layout else None
-        if args.json and not args.full:
-            data = design.compact_report(brief_path, layout_path=layout_path, profile_name=args.profile)
-        else:
-            ns = argparse.Namespace(
-                context=brief_path,
-                profile=args.profile,
-                layout=layout_path,
-                verify=False,
-                all=False,
-                json=args.json,
-                explain=None,
-            )
-            data = design.report(ns)
-        return data, {"guidance": 0, "blocked": 1, "unusable": 2}[data["status"]]
-
     if args.command == "evidence":
         target = _file(args.file, (".yaml", ".yml"))
         rules = (bundle["catalog"] if bundle is not None else catalog_mod.catalog("default"))[-1]

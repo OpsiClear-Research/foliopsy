@@ -171,7 +171,7 @@ In the full report, `observations` includes measurements even without a failure.
 
 `counts` summarises text runs, targets and findings by status. `text_unmeasured` counts visible text runs that were found but not measured, `text_skipped` hidden and disabled ones, and `targets_unmeasured` the controls that weren't sized. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`, and `audit` where it isn't a measurement. One that covers several elements lists them in `places`, where text has a place of its own, and `count` is the number of elements. `unless` names what is missing and could still put a fault right: `scripts`, `styles` or `shadow` (a component's hidden contents). Look up the rule ID in `rules` for sources and a remedy. `looks` lists the [looks](#read-the-looks) that the page plainly has.
 
-`check`, `decompose` and `compose` exit **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at exit zero. A written file isn’t a verdict.
+`check` exits **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at exit zero. A written file isn’t a verdict.
 
 **Regression filtering:** with `check --baseline previous.json`, `findings`, the top-level `counts` for FAIL / REVIEW / UNKNOWN and the check exit code refer to new findings only. `measurement` and `verdict` still describe the full run. Exit zero can hide old failures or gaps. Filtering an `audit` doesn't change the evidence ledger's verdict.
 
@@ -245,42 +245,6 @@ AI-slop counts against a variant only for `FAIL` or unresolved `REVIEW`. The tot
 | 2 | The only variants without `FAIL` are incomplete, or the input or run failed. |
 
 Resolve missing observations and repeat the comparison before choosing a direction. Have an independent checker [audit the finished design](guide.md#verify-with-evidence).
-
-### Adapt a reference
-
-**In the browser**, [Audit a design](guide.md#audit-a-page-in-your-browser) accepts static HTML in UTF-8, up to 4 MiB. It refuses a page with more than 20,000 elements and pieces of text. It measures a filtered preview without scripts, images, web fonts or linked stylesheets.
-
-**On the command line**, use `decompose` for a public HTTPS page or a file with [supported stylesheets](#inspect-one-page). To try it locally, return `record.html` to `#999999`. Keep the same layout, but this time help someone find a library hold:
-
-```sh
-uv run foliopsy decompose record.html --out pattern.json
-```
-
-Expect **FAIL** on the **source** (2.85:1 against 4.5:1, exit `1`). A usable template is still saved. Open `pattern.json` and fill the two blanks in `content`, leaving `lang`, the item’s `node` number and the rest of the file intact:
-
-| Field | New value |
-| --- | --- |
-| `content.title` | `Library pickup` |
-| `content.items[0].text` | `Find your hold on shelf B-17.` |
-
-```sh
-uv run foliopsy compose pattern.json --out pickup.html --json
-```
-
-`compose` adapts the layout for reflow and replaces the faint ink. Compare the reported adjustments with `observations`: Chrome measures **`pickup.html`**, not a prediction from the template. Does the new ratio reach 4.5:1? Open the page at a narrow width. Can you still find B-17? After hand edits, rerun `uv run foliopsy check pickup.html`.
-
-Both commands accept `--touch` and `--json`; the report is separate from `--out`. Use new local output names each time: existing files aren’t overwritten.
-
-`compose` also accepts optional utility presets from [presets.py](../tools/presets.py). These are **composition choices, never audit rules**, and every preset preserves AA contrast, safe dark-mode ink luminance, and zero small red/blue chromostereopsis pairs while printing ungraded descriptive telemetry (`scale_ratio_achieved`, `min_contrast_ratio`, `horizontal_centroid_offset`):
-
-- `--preset`: `editorial-golden`, `swiss-symmetric`, `high-contrast-dark`, or `balanced-complementary`
-- `--scale`: `preserve`, `minor-third`, `major-third`, `perfect-fourth`, `augmented-fourth`, or `golden`
-- `--composition`: `flow`, `thirds`, `golden`, or `symmetric`
-- `--harmony`: `preserve`, `monochrome`, `complementary`, `analogous`, `triadic`, or `dark-safe`
-
-- **Permission and privacy.** Use only pages you may inspect and adapt. `decompose` has the same [input limits](#inspect-one-page) as `check`. It saves measured boxes, style values and inferred groups, not the original text, destinations, markup or CSS. Blank content doesn’t anonymise a distinctive layout or brand. Review before sharing.
-- **Coverage.** The template samples at most 128 nodes in the 1280 × 800 viewport. Check `omissions` for fields, media, offscreen content, unsupported paint or structure and limits. With no usable content, there’s no template. Rebuild missing parts separately.
-- **Fresh content.** Use UTF-8 JSON (up to 1 MiB). Set `lang` for your text, fill the title and every `text` with plain words, and supply each `href` with a public HTTPS destination or `#block-N` for another existing node number. Captured actions become links. The standalone HTML has no scripts and can’t reproduce a purchase, save or other application behaviour.
 
 ## Test moving targets
 

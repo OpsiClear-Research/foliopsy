@@ -1,10 +1,9 @@
-"""Verify designs against formal rules: look up rules, audit a page, or rebuild it from its design."""
+"""Verify designs against formal rules: look up rules, audit pages, and run formal diagnostics."""
 import argparse
 import errno
 import json
 import os
 import sys
-import webbrowser
 
 import yaml
 
@@ -14,14 +13,13 @@ from cli_analysis import (
 )
 from cli_format import (
     _benchmark_lines, _compare_lines, _diagnosis_lines, _evidence_recorded, _explanation, _ledger, _listing,
-    _looks, _observations, _on2_lines, _ontology_lines, _presets, _self_verify_lines, _ui_lines,
+    _looks, _observations, _on2_lines, _ontology_lines, _self_verify_lines, _ui_lines,
     _verify_fix_lines,
 )
 from cli_ops import (
-    _ONLY_SECTIONS, _ROOT, WHERE, _file, _guide, _message, _pkg_version, _save,
+    _ONLY_SECTIONS, _ROOT, WHERE, _file, _message, _pkg_version, _save,
 )
-from design import printable
-import presets
+from primitives import printable
 from rulebook import AXIOMS, TIERS, VERIFICATION_CALCULI
 
 
@@ -45,9 +43,6 @@ def _arguments(argv):
     parser = _Parser(prog="foliopsy", description=__doc__, allow_abbrev=False)
     parser.add_argument("--version", action="version", version=f"foliopsy {_pkg_version()}")
     commands = parser.add_subparsers(dest="command", required=True)
-    guide = commands.add_parser("guide", allow_abbrev=False, help="open the local introduction or the audit page")
-    guide.add_argument("page", nargs="?", choices=("audit",), help="open the audit page instead of the introduction")
-    guide.add_argument("--no-open", action="store_true", help="print its file URI instead of opening a browser")
     catalogue = commands.add_parser(
         "rules", allow_abbrev=False, help="list the rules, or only those a design brief needs",
         description="List each rule's ID, level, tier, axiom, scope and title, and whether `check` measures any of it.")
@@ -108,25 +103,9 @@ def _arguments(argv):
                        help="with --for, comma-separated subset of: failed,unverified,open,outside,not_counted")
     # Without a brief it measures as `check` does.
     audit.set_defaults(touch=False)
-    decompose = commands.add_parser("decompose", allow_abbrev=False,
-                                    help="check a page and save an editable design with blank content")
-    compose = commands.add_parser("compose", allow_abbrev=False,
-                                  help="create static HTML from a filled design and check the new page")
-    for command in (check, decompose):
-        command.add_argument("target", metavar="TARGET", help="public HTTPS URL or local .html/.htm path")
-        command.add_argument("--root", metavar="DIR", help=_ROOT)
-    decompose.add_argument("--out", required=True, metavar="FILE.json", help="new local blueprint file")
-    compose.add_argument("target", nargs="?", metavar="FILE.json", help="local blueprint with title, text and destinations")
-    compose.add_argument("--out", metavar="FILE.html", help="new local .html/.htm file")
-    compose.add_argument("--list-presets", action="store_true",
-                         help="list available utility presets, scales, compositions and harmonies")
-    compose.add_argument("--preset", choices=sorted(presets.PRESETS),
-                         help="optional utility preset (composition choice, not an audit requirement)")
-    compose.add_argument("--scale", choices=list(presets.SCALES), help="optional type-scale ratio override")
-    compose.add_argument("--composition", choices=list(presets.COMPOSITIONS), help="optional responsive layout preset")
-    compose.add_argument("--harmony", choices=list(presets.HARMONIES), help="optional contrast-safe palette preset")
-    for command in (check, decompose, compose):
-        command.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
+    check.add_argument("target", metavar="TARGET", help="public HTTPS URL or local .html/.htm path")
+    check.add_argument("--root", metavar="DIR", help=_ROOT)
+    check.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
     for command in (check, audit):
         command.add_argument("--pixels", action="store_true", help="sample pixels on gradients and effects; static checks omit images by default")
         command.add_argument("--live", action="store_true", help=LIVE_HELP)
@@ -156,7 +135,7 @@ def _arguments(argv):
                        help="with --json, omit raw observations and rule metadata; keep findings usable as a baseline")
     check.add_argument("--ax", action="store_true",
                        help="inspect Chrome's full accessibility tree via CDP")
-    for command in (look, explain, check, decompose, compose):
+    for command in (look, explain, check):
         command.add_argument("--json", action="store_true", help="write JSON including full source records")
     for command in (catalogue, audit):
         command.add_argument("--json", action="store_true", help="write JSON including each requirement and test in full")
@@ -177,14 +156,6 @@ def _arguments(argv):
     record_cmd.add_argument("--made-by", dest="made_by", metavar="NAME", help="maker identity")
     record_cmd.add_argument("--checked-by", dest="checked_by", metavar="NAME", help="independent checker identity")
     record_cmd.add_argument("--json", action="store_true", help="write JSON summary")
-
-    brief_cmd = commands.add_parser("brief", allow_abbrev=False,
-                                    help="turn a design brief into tokens and guidance (compact JSON by default)")
-    brief_cmd.add_argument("brief", metavar="BRIEF.yaml", help="YAML file with a context mapping")
-    brief_cmd.add_argument("--layout", metavar="FILE.json", help="optional layout JSON to inspect")
-    brief_cmd.add_argument("--profile", default="default", help="profile name in profiles/ without .yaml")
-    brief_cmd.add_argument("--full", action="store_true", help="include the full graph in --json output")
-    brief_cmd.add_argument("--json", action="store_true", help="write JSON output")
 
     mcp_cmd = commands.add_parser("mcp", allow_abbrev=False, help="run the stdio JSON-RPC 2.0 MCP server")
     mcp_cmd.set_defaults(json=False)
@@ -498,11 +469,6 @@ def _arguments(argv):
             bench_cmd.error("--add-repro requires both --corpus DIR and --id SLUG")
         if (args.id or args.expect) and not args.add_repro:
             bench_cmd.error("--id and --expect require --add-repro PAGE.html")
-    if args.command == "compose" and not args.list_presets:
-        if not args.target:
-            compose.error("target blueprint FILE.json is required (or use --list-presets)")
-        if not args.out:
-            compose.error("--out FILE.html is required (or use --list-presets)")
     return args
 
 
@@ -538,8 +504,6 @@ def _write(data):
 def main(argv=None):
     args = _arguments(argv)
     try:
-        if args.command == "guide":
-            return _guide(args.page, args.no_open)
         if args.command == "mcp":
             import mcp_server
 
@@ -641,15 +605,8 @@ def main(argv=None):
 
                 payload = _cmp.summarize_compare(payload)
             _write(json.dumps(payload, allow_nan=False))
-        elif args.command == "compose" and args.list_presets:
-            _write("\n".join(map(printable, _presets(report))))
         elif args.command == "evidence":
             _write("\n".join(map(printable, _evidence_recorded(report))))
-        elif args.command == "brief":
-            import design
-
-            ns = argparse.Namespace(explain=None, all=False)
-            _write("\n".join(map(printable, design.render(report, ns))))
         else:
             lines = list({"explain": _explanation, "look": _looks, "rules": _listing,
                      "audit": _ledger, "diagnose": _diagnosis_lines, "ontology": _ontology_lines,
@@ -667,9 +624,9 @@ def main(argv=None):
                 )
             _write("\n".join(map(printable, lines)))
         return code
-    except (OSError, ValueError, ArithmeticError, RecursionError, yaml.YAMLError, webbrowser.Error) as exc:
+    except (OSError, ValueError, ArithmeticError, RecursionError, yaml.YAMLError) as exc:
         message = printable(_message(exc))
-        if args.command not in ("guide", "mcp") and args.json:
+        if args.command != "mcp" and args.json:
             print(json.dumps({"error": message}))
         else:
             print(f"foliopsy: {message}", file=sys.stderr)

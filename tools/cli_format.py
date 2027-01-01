@@ -375,20 +375,6 @@ def _finding_advice(expected, next_step, decision, reason):
 
 
 def _observations(report):
-    if design := report.get("design"):
-        yield f"Blueprint: {design['nodes']} nodes; {design['styles']} styles. {design['scope']}"
-        yield "Omissions: " + (", ".join(design["omissions"]) or "none listed")
-        for adjustment in design["adjustments"]:
-            yield f"Adjustment: {adjustment}"
-        if utility := design.get("utility"):
-            levels = ", ".join(utility["heading_levels"]) or "none"
-            yield (f"Utility preset '{utility['preset']}': scale ratio {utility['scale_ratio_achieved']}×, "
-                   f"min contrast {utility['min_contrast_ratio']}:1, "
-                   f"contrast floor {'met' if utility['contrast_floor_met'] else 'not met'}, "
-                   f"leaves {utility['leaf_count']}, headings [{levels}], "
-                   f"optical shimmer pairs {utility['optical_shimmer_pairs']} (descriptive)")
-        yield ""
-        yield f"Measurements: {design['measured']}"
     names = report.get("names", {})
     rules_map = report.get("rules", {})
     yield from _sample_header(report)
@@ -660,15 +646,6 @@ def _ui_lines(report):
     if diag := report.get("diagnosis"):
         yield ""
         yield from _diagnosis_lines(diag, show_measurement=False)
-
-
-def _presets(report):
-    yield "Opt-in utility presets (composition choices, not audit requirements):"
-    for name, spec in report["presets"].items():
-        yield f"  {name}: scale={spec['scale']}, composition={spec['composition']}, harmony={spec['harmony']}"
-    yield "Scales: " + ", ".join(f"{name} ({val})" if val is not None else f"{name}" for name, val in report["scales"].items())
-    yield "Compositions: " + ", ".join(report["compositions"])
-    yield "Harmonies: " + ", ".join(report["harmonies"])
 
 
 def _evidence_recorded(report):

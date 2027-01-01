@@ -1868,11 +1868,11 @@ class PageObservationTests(LocalPage):
         super().setUp()
         self.wait, self.browser = shared_chrome()
 
-    def check(self, html, *, head='<html lang="en"><title>Sample</title><meta name=viewport content="width=device-width">', touch=False, decompose=False, root=None, looks=(), pixels=False):
+    def check(self, html, *, head='<html lang="en"><title>Sample</title><meta name=viewport content="width=device-width">', touch=False, root=None, looks=(), pixels=False):
         """Do what inspect_page does, except that Chrome is already open. Without a head, check only a section of a page."""
         self.page.write_text(html if html.startswith("<!doctype") or head is None else "<!doctype html>" + head + html, encoding="utf-8")
         report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page), root),
-                                              pagecheck.limits(TARGETS, touch=touch), touch=touch, decompose=decompose,
+                                              pagecheck.limits(TARGETS, touch=touch), touch=touch,
                                               looks=looks, pixels=pixels))
         # Only the names quote the page. The command line prints them, and leaves them out of its JSON.
         self.names = report.pop("names")
@@ -2225,46 +2225,6 @@ class PageObservationTests(LocalPage):
         self.assertEqual(counts["text_runs"] + counts["targets"], 4096)
         self.assertEqual((counts["text_runs"] + counts["text_unmeasured"], counts["targets"] + counts["targets_unmeasured"]), (5050, 50))
         self.assertTrue(any("too much on one screen" in row["observed"] for row in report["findings"]))
-        self.assertNotIn("private", json.dumps(report))
-
-    def test_decompose_captures_the_wide_render_and_keeps_source_findings(self):
-        report = self.check("""
-            <style>html {background:white} p {color:#777} @media(max-width:400px) {p {display:none}}</style>
-            <p id="private">private</p>
-            """, decompose=True)
-        self.assertEqual(report["blueprint"]["viewport"], [1280, 800])
-        self.assertIn("p", [node["kind"] for node in report["blueprint"]["nodes"]])
-        self.assertEqual(report["counts"]["FAIL"], 1)
-        self.assertNotIn("private", json.dumps(report, allow_nan=False))
-
-    def test_decompose_distinguishes_grid_columns_and_keeps_enabled_fieldset_content(self):
-        report = self.check("""
-            <main style="display:grid;gap:16px">
-              <h1>Title</h1>
-              <section style="display:grid;grid-template-columns:1fr 1fr">
-                <h2 style="grid-column:1/-1">Options</h2>
-                <p>Left</p><p>Right</p>
-              </section>
-            </main>
-            <fieldset disabled>
-              <legend>Choose <a href="/private">Help</a></legend>
-              <button>Blocked</button><input value="private"><p>Explanation</p>
-            </fieldset>
-            """, decompose=True)
-        pattern = report["blueprint"]
-        nodes = pattern["nodes"]
-        slots = [nodes[item["node"]] for item in pattern["content"]["items"]]
-        self.assertEqual([slot["kind"] for slot in slots], ["h1", "h2", "p", "p", "p", "link", "p"])
-        title, heading, left, right = slots[:4]
-        wrapper = nodes[title["parent"]]
-        self.assertEqual(wrapper["layout"], "stack")
-        self.assertEqual(pattern["styles"][wrapper["style"]]["gap"], 16)
-        self.assertEqual(heading["parent"], left["parent"])
-        self.assertEqual(left["parent"], right["parent"])
-        grid = nodes[left["parent"]]
-        self.assertEqual(grid["parent"], title["parent"])
-        self.assertEqual(grid["layout"], "grid")
-        self.assertIn("fields", pattern["omissions"])
         self.assertNotIn("private", json.dumps(report))
 
     def test_default_canvas_colour_is_not_a_measured_background(self):

@@ -65,13 +65,13 @@ def shared_chrome():
     return loop.run_until_complete, _chrome
 
 
-def inspect_in_shared_chrome(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False):
+def inspect_in_shared_chrome(target, profile, *, touch=False, root=None, looks=(), pixels=False):
     """Run pagecheck._inspect inside the process-wide shared Chrome instance."""
     import pagecheck
 
     wait, browser = shared_chrome()
     source, bounds = pagecheck._source(str(target), root), pagecheck.limits(profile["targets"], touch=touch)
-    return wait(pagecheck._inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks, pixels=pixels))
+    return wait(pagecheck._inspect(browser, source, bounds, touch=touch, looks=looks, pixels=pixels))
 
 
 def one_chrome(test):

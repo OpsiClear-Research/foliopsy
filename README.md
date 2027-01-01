@@ -49,11 +49,9 @@ These commands describe the current checkout, not an older release. Start each c
 | `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to that page: failed, unverified or verified (`--start`, `--blind`, `--compact`, `--validate-evidence`) |
 | `evidence record` | Records one evidence entry cleanly into an evidence YAML file without manual editing |
 | `check PAGE` | Measures a local HTML file or public HTTPS page (`--pixels`, `--live`, `--steps`, `--ax`, `--sarif`, `--baseline`, `--report`) |
-| `brief` | Generates a compact design brief from a `brief.yaml` context for authoring or agent handoff |
 | `rules --for BRIEF.yaml` | Lists the rules [your design needs](docs/guide.md#get-a-design-brief) and asks about what the brief leaves out |
 | `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
 | `explain RULE` | Gives one rule's requirement, test, sources and remedy (batch mode supports `--for BRIEF.yaml --compact`) |
-| `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
 | `compare A.html B.html` | [Compares prototypes](docs/measurements.md#compare-prototypes) under the same checks (`--for BRIEF.yaml`, `--report OUT.html`, `--json --summary`); only fully measured variants can reach the Pareto frontier |
 | `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
 | `verify-fix PAGE --before-page OLD.html` | [Rechecks a fix](docs/measurements.md#recheck-a-fix) with matched measurements, visual comparisons and regression checks. `--before PREV.json` is diagnostic only |
@@ -63,7 +61,6 @@ These commands describe the current checkout, not an older release. Start each c
 | `benchmark` | Runs held-out Gate #4 calibration and separate [detector regressions](docs/authoring.md#encode-recurring-audit-lessons-in-structure). Add local repros with `--corpus DIR`. Either gate can block the run |
 | `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
 | `mcp` | Starts a local Model Context Protocol server exposing Foliopsy checks and lookups to agents |
-| `guide` | Opens the website locally; `guide audit` opens the audit page |
 
 Keep the checkout at a reviewed revision for repeatable runs. Changing the rules expires evidence.
 

@@ -256,8 +256,8 @@ RULE_SAMPLES = {
     "color-ordered-scale": "text_runs",
 }
 RULES = frozenset(RULE_SAMPLES)
-# Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.
-_SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js", "blueprint.js")
+# Each file only defines functions. pagecheck.js and lookcheck.js read the page; the page can't reach them.
+_SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js")
 # What a browser can ask a page for. Glass has to turn solid for either.
 _REQUESTS = (("less transparency", "prefers-reduced-transparency", "reduce"), ("more contrast", "prefers-contrast", "more"))
 _DISAGREE = ("Two calculations of this page's findings disagree, so none are reported. "
@@ -2160,7 +2160,6 @@ async def _observe(
     source,
     bounds,
     *,
-    decompose,
     looks,
     pixels=False,
     ax=False,
@@ -2404,7 +2403,6 @@ async def _observe(
     if screenshot or shots is not None:
         screenshot_b64, screenshot_size = await photograph("light")
     ax_data = await axcheck.inspect_ax_tree(send) if ax else None
-    blueprint = await evaluate("extractBlueprint(globalThis)") if decompose else None
     light, pixel_runs = await screens("light")
     dark = None
     await evaluate("scrollTo({top: 0, behavior: 'instant'})")
@@ -2519,7 +2517,7 @@ async def _observe(
         report.update(asset_counts=capture.asset_counts(), asset_digest=capture.asset_digest())
     if asset_plan is not None:
         asset_plan.update(capture.plan.result(capture.resources))
-    return report, blueprint, has, dark is not None, ax_data, screenshot_b64, screenshot_size, screenshot_mime
+    return report, has, dark is not None, ax_data, screenshot_b64, screenshot_size, screenshot_mime
 
 
 def _recheck(samples, report, bounds, *, identical_dark=None, symbol_ink=None):
@@ -2690,7 +2688,6 @@ async def _inspect(
     bounds,
     *,
     touch=False,
-    decompose=False,
     looks=(),
     pixels=False,
     ax=False,
@@ -2712,7 +2709,7 @@ async def _inspect(
                                         viewport={"width": 1280, "height": 800})
     try:
         observed = await _observe(
-            context, source, bounds, decompose=decompose, looks=looks, pixels=pixels, ax=ax, screenshot=screenshot,
+            context, source, bounds, looks=looks, pixels=pixels, ax=ax, screenshot=screenshot,
             visuals=visuals, force_dark=force_dark, full_page=full_page, max_shot_height=max_shot_height,
             shot_format=shot_format,
             inject_css=inject_css, inject_js_patch=inject_js_patch,
@@ -2720,7 +2717,7 @@ async def _inspect(
         )
     finally:
         await context.close()
-    report, blueprint, has, had_dark, ax_data, screenshot_b64, screenshot_size, screenshot_mime = observed
+    report, has, had_dark, ax_data, screenshot_b64, screenshot_size, screenshot_mime = observed
     intent.annotate(report["findings"])
     omitted = " or pictures"
     pixel_note = ""
@@ -2763,7 +2760,7 @@ async def _inspect(
              "numeric table alignment, modal overscroll containment, "
              f"faults in the markup, language, title, phone viewport, overflow and looks.{pixel_note}{ax_note}{redirect_note} "
              f"{action_note} Not compliance or release approval.")
-    out = dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
+    out = dict(scope=scope, looks=has, **report)
     if redirects:
         out["redirects"] = redirects
     if screenshot and screenshot_b64:
@@ -2773,7 +2770,7 @@ async def _inspect(
     return out
 
 
-async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax=False, screenshot=False,
+async def _visit(target, root, bounds, touch, looks, pixels=False, ax=False, screenshot=False,
                  full_page=False, max_shot_height=4800, shot_format="png", assets=(), asset_plan=None,
                  follow_redirects=False):
     from playwright.async_api import Error, async_playwright
@@ -2790,7 +2787,7 @@ async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax
             browser = await chrome.launch(playwright)
         except Error:
             raise ValueError("Google Chrome didn't start, so nothing was measured. Check that it is installed and opens.") from None
-        return await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks,
+        return await _inspect(browser, source, bounds, touch=touch, looks=looks,
                               pixels=pixels, ax=ax, screenshot=screenshot, asset_plan=asset_plan,
                               full_page=full_page, max_shot_height=max_shot_height, shot_format=shot_format)
     finally:
@@ -2851,10 +2848,10 @@ def _work():
                 cleanup.join()
 
 
-def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False, ax=False,
+def inspect_page(target, profile, *, touch=False, root=None, looks=(), pixels=False, ax=False,
                  screenshot=False, full_page=False, max_shot_height=4800, shot_format="png", assets=(), _asset_plan=None,
                  follow_redirects=False):
-    request = dict(target=os.fspath(target), root=root and os.fspath(root), touch=touch, decompose=decompose,
+    request = dict(target=os.fspath(target), root=root and os.fspath(root), touch=touch,
                    looks=list(looks), pixels=bool(pixels), ax=bool(ax), screenshot=bool(screenshot),
                    full_page=bool(full_page), max_shot_height=int(max_shot_height), shot_format=str(shot_format),
                    follow_redirects=bool(follow_redirects),
@@ -2862,7 +2859,7 @@ def inspect_page(target, profile, *, touch=False, decompose=False, root=None, lo
     if follow_redirects and assets:
         raise Refused("--asset cannot be combined with --follow-redirects; pass the final canonical HTTPS URL directly.")
     if assets or _asset_plan is not None:
-        if not pixels or decompose or root is not None or not request["target"].lower().startswith("https://"):
+        if not pixels or root is not None or not request["target"].lower().startswith("https://"):
             option = "--asset-plan" if _asset_plan is not None else "--asset"
             raise Refused(f"{option} requires a static check of a public HTTPS page with --pixels and without --root.")
         if assets:

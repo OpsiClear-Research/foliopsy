@@ -54,23 +54,6 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(errors.getvalue(), "")
         return output.getvalue()
 
-    def test_no_open_points_to_the_introduction_not_a_demo_or_reader(self):
-        intro = Path(__file__).resolve().parents[1] / "index.html"
-        self.assertEqual(self.command("guide", "--no-open").strip(), intro.as_uri())
-
-    def test_audit_guide_prints_the_bundled_page_uri(self):
-        page = Path(__file__).resolve().parents[1] / "audit.html"
-        self.assertEqual(self.command("guide", "audit", "--no-open"), page.as_uri() + "\n")
-
-    def test_guide_rejects_paths_and_extra_destinations(self):
-        for args in (("../index",), ("audit.html",), ("audit", "audit")):
-            with self.subTest(args=args):
-                output = StringIO()
-                with redirect_stdout(output), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
-                    cli.main(["guide", "--no-open", *args])
-                self.assertEqual(error.exception.code, 2)
-                self.assertEqual(output.getvalue(), "")
-
     def _brief(self, **fields):
         context = dict(platform="mobile", product="form", density="regular", input=["touch"],
                        audience="general", theme="light") | fields
@@ -319,127 +302,6 @@ class CommandTests(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         return Path(folder.name).resolve()
-
-    def test_rejects_nonlocal_or_existing_files_without_disclosing_arguments(self):
-        folder = self._folder()
-        pattern = folder / "credential-canary.json"
-        pattern.write_text("credential-canary", encoding="utf-8")
-        page = folder / "new.html"
-        private = "https://user:credential-canary@example.org/design.json"
-        for args in (("decompose", "unused.html", "--out", str(pattern)),
-                     ("decompose", "unused.html", "--out", private),
-                     ("decompose", "unused.html", "--out", str(page)),
-                     ("compose", private, "--out", str(page)),
-                     ("compose", r"\\credential-canary\share\design.json", "--out", str(page)),
-                     ("compose", str(pattern), "--out", r"\\?\C:\credential-canary.html"),
-                     ("compose", str(pattern), "--out", str(folder / "credential-canary.js"))):
-            with self.subTest(args=args):
-                error = self.command(*args, "--json", invalid=True)
-                self.assertIn("local", error)
-                self.assertNotIn("credential-canary", error)
-        self.assertEqual(pattern.read_text(encoding="utf-8"), "credential-canary")
-        self.assertFalse(page.exists())
-
-    def test_linked_input_and_output_directories_are_rejected_before_reading_or_writing(self):
-        folder = self._folder()
-        real = folder / "real"
-        real.mkdir()
-        link = linked_path(folder / "credential-canary", real)
-        (real / "design.json").write_text("credential-canary", encoding="utf-8")
-        for source, output in ((link / "design.json", folder / "page.html"),
-                               (real / "design.json", link / "page.html")):
-            with self.subTest(source=source):
-                error = self.command("compose", str(source), "--out", str(output), invalid=True)
-                self.assertIn("local", error)
-                self.assertNotIn("credential-canary", error)
-                self.assertFalse(output.exists())
-
-    def test_invalid_content_and_extra_arguments_do_not_leak_into_diagnostics(self):
-        folder = self._folder()
-        pattern = folder / "private-canary.json"
-        pattern.write_text('{"content":{"title":"private-canary"}}', encoding="utf-8")
-        output = folder / "page.html"
-        args = ("compose", str(pattern), "--out", str(output), "--json")
-        self.assertNotIn("private-canary", self.command(*args, invalid=True))
-        errors = StringIO()
-        with redirect_stderr(errors), self.assertRaises(SystemExit) as error:
-            cli.main([*args, "https://user:private-canary@example.org/"])
-        self.assertEqual(error.exception.code, 2)
-        self.assertNotIn("private-canary", errors.getvalue())
-        self.assertFalse(output.exists())
-
-    @one_chrome
-    def test_empty_static_capture_does_not_create_a_blueprint(self):
-        folder = self._folder()
-        source, pattern = folder / "source.html", folder / "pattern.json"
-        source.write_text("<!doctype html><p hidden>source-canary</p>", encoding="utf-8")
-        error = self.command("decompose", str(source), "--out", str(pattern), invalid=True)
-        self.assertIn("No usable visible content", error)
-        self.assertNotIn("source-canary", error)
-        self.assertFalse(pattern.exists())
-
-    @one_chrome
-    def test_unknown_paint_does_not_discard_usable_structure_or_look_like_success(self):
-        folder = self._folder()
-        source, pattern = folder / "source.html", folder / "pattern.json"
-        source.write_text('<!doctype html><html lang="en"><title>Page</title><p style="background:linear-gradient(red,blue)">source-canary</p>',
-                          encoding="utf-8")
-        text = self.command("decompose", str(source), "--out", str(pattern), expected=2)
-        self.assertIn("Measurements: source page", text)
-        self.assertIn("UNKNOWN at p “source-canary”", text)
-        self.assertNotIn("source-canary", pattern.read_text(encoding="utf-8"))
-        self.assertTrue(json.loads(pattern.read_text(encoding="utf-8"))["content"]["items"])
-
-    @one_chrome
-    def test_failing_page_yields_blank_slots_then_fresh_html_is_measured_after_repairs(self):
-        folder = self._folder()
-        source, pattern, output = folder / "source.html", folder / "pattern.json", folder / "fresh.html"
-        source.write_text("""<!doctype html>
-            <style>html{background:#fff;color:#111;font:16px/1.5 Arial} p{color:#eee}</style>
-            <h1 id="source-canary">source-canary title</h1><p>source-canary paragraph</p>
-            <a href="https://example.org/source-canary">source-canary link</a>
-            <input value="source-canary">""", encoding="utf-8")
-        raw = self.command("decompose", str(source), "--out", str(pattern), "--json", expected=1)
-        template = pattern.read_text(encoding="utf-8")
-        self.assertNotIn("source-canary", template + raw)
-        report, design = json.loads(raw), json.loads(template)
-        self.assertNotIn("blueprint", report)
-        self.assertIn("color-contrast", report["rules"])
-        listed = json.loads(self.command("rules", "--json"))["rules"]
-        self.assertLessEqual(report["rules"].keys(), {row["id"] for row in listed if row["check"] == "in part"})
-        self.assertEqual(report["design"]["measured"], "source page")
-        self.assertEqual(report["design"]["nodes"], len(design["nodes"]))
-        self.assertEqual(report["design"]["styles"], len(design["styles"]))
-        self.assertIn("fields", report["design"]["omissions"])
-        self.assertEqual(design["content"]["title"], "")
-        args = ("compose", str(pattern), "--out", str(output), "--json", "--touch")
-        self.command(*args, invalid=True)
-        self.assertFalse(output.exists())
-        design["content"]["title"] = "Fresh title"
-        for item in design["content"]["items"]:
-            self.assertEqual(item["text"], "")
-            item["text"] = f"Fresh-canary {item['node']}"
-            if "href" in item:
-                self.assertEqual(item["href"], "")
-                item["href"] = "https://example.org/fresh-canary"
-        pattern.write_text(json.dumps(design), encoding="utf-8")
-        raw = self.command(*args)
-        page = output.read_text(encoding="utf-8")
-        self.assertNotIn("source-canary", page + raw)
-        self.assertIn("Fresh-canary", page)
-        self.assertIn("https://example.org/fresh-canary", page)
-        self.assertNotIn("fresh-canary", raw.lower())
-        generated = json.loads(raw)
-        self.assertEqual(generated["design"]["measured"], "generated HTML")
-        self.assertTrue(generated["design"]["adjustments"])
-        self.assertEqual(generated["design"]["omissions"], design["omissions"])
-        self.assertIn("touch", generated["scope"])
-        self.assertGreaterEqual(generated["counts"]["text_runs"], 3)
-        self.assertEqual(generated["counts"]["targets"], 1)
-        self.assertEqual(generated["counts"]["FAIL"], 0)
-        self.assertTrue(generated["observations"])
-        self.assertNotIn("state-target-size", generated["rules"])
-        self.assertIn("state-focus-visible", generated["rules"])
         self.command(*args, invalid=True)
         self.assertEqual(output.read_text(encoding="utf-8"), page)
 
@@ -728,7 +590,7 @@ class FirstAuditTests(unittest.TestCase):
 
     def test_every_command_describes_root_in_the_same_words(self):
         said = set()
-        for command in "check", "audit", "decompose":
+        for command in "check", "audit":
             with redirect_stdout(StringIO()) as shown, self.assertRaises(SystemExit):
                 cli.main([command, "--help"])
             said.add(re.search(r"--root DIR +(.*?)(?= --|$)", " ".join(shown.getvalue().split()))[1])
@@ -1115,20 +977,7 @@ class AgentCliTests(unittest.TestCase):
             self.assertNotIn("model", row)
             self.assertNotIn("proofs", row)
 
-    def test_compose_list_presets_and_validation(self):
-        raw, _ = self._run("compose", "--list-presets", "--json")
-        data = json.loads(raw)
-        self.assertIn("presets", data)
-        self.assertIn("scales", data)
-        self.assertIn("compositions", data)
-        self.assertIn("harmonies", data)
-        text, _ = self._run("compose", "--list-presets")
-        self.assertIn("editorial-golden", text)
-        with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
-            cli.main(["compose"])
-        self.assertEqual(err.exception.code, 2)
-
-    def test_observations_sort_severity_and_preset_line_drops_centroid(self):
+    def test_observations_sort_severity(self):
         rules = {
             "r-review": dict(id="r-review", level="must", tier="tier0", title="R", rationale="", remedy="", evidence=[], basis="", url=""),
             "r-unknown": dict(id="r-unknown", level="must", tier="tier0", title="U", rationale="", remedy="", evidence=[], basis="", url=""),
@@ -1139,22 +988,10 @@ class AgentCliTests(unittest.TestCase):
             dict(rule="r-unknown", status="UNKNOWN", where="b", observed="unk", expected="e2", next="n2"),
             dict(rule="r-fail", status="FAIL", where="c", observed="bad", expected="e3", next="n3"),
         ]
-        design_info = dict(
-            measured="generated HTML", scope="static", nodes=3, styles=2, omissions=[], adjustments=[],
-            utility=dict(
-                preset="swiss-symmetric", scale_ratio_achieved=1.25, min_contrast_ratio=7.0,
-                contrast_floor_met=True, leaf_count=3, heading_levels=["h1", "h2"], optical_shimmer_pairs=0,
-            ),
-        )
         counts = dict(text_runs=3, targets=1, FAIL=1, UNKNOWN=1, REVIEW=1)
-        report = dict(design=design_info, scope="Pointer", counts=counts, findings=findings, rules=rules,
+        report = dict(scope="Pointer", counts=counts, findings=findings, rules=rules,
                       verdict="failed", rules_not_tested=170)
         text = "\n".join(cli._observations(report))
-        self.assertIn("contrast floor met", text)
-        self.assertIn("leaves 3", text)
-        self.assertIn("headings [h1, h2]", text)
-        self.assertIn("optical shimmer pairs 0", text)
-        self.assertNotIn("centroid", text)
         self.assertIn("Not a pass:", text)
         self.assertLess(text.index("r-fail ["), text.index("r-unknown ["))
         self.assertLess(text.index("r-unknown ["), text.index("r-review ["))
@@ -1186,16 +1023,6 @@ class AgentCliTests(unittest.TestCase):
             self.assertEqual(named_data["measurement"]["settings"], dict(live=False, pixels=True, ax=True, touch=True))
             self.assertEqual(named_data["findings"][0]["where_label"], "p#lead “Secret”")
 
-    def test_brief_subcommand_compact_by_default(self):
-        brief = self._brief()
-        compact_raw, _ = self._run("brief", str(brief), "--json")
-        compact = json.loads(compact_raw)
-        self.assertEqual(set(compact), {"status", "context", "profile", "guidance", "warnings"})
-        full_raw, _ = self._run("brief", str(brief), "--full", "--json")
-        full = json.loads(full_raw)
-        self.assertIn("rules", full)
-        self.assertLess(len(compact_raw), len(full_raw) // 10)
-
     def test_mcp_server_dispatch(self):
         import mcp_server
 
@@ -1208,7 +1035,7 @@ class AgentCliTests(unittest.TestCase):
         listed = mcp_server.handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/list"}, state)
         tool_names = {t["name"] for t in listed["result"]["tools"]}
         self.assertEqual(tool_names, {
-            "rules_for_brief", "explain_rules", "brief_tokens",
+            "rules_for_brief", "explain_rules",
             "check_page", "audit_status", "start_evidence", "record_evidence",
             "diagnose_page", "query_ontology", "inspect_on2", "audit_ui_model", "verify_fix",
             "compare_variants",
@@ -1218,7 +1045,6 @@ class AgentCliTests(unittest.TestCase):
         for call_id, name, arguments, check_key in (
             (4, "rules_for_brief", {"brief_path": str(brief), "level": "must", "tier": "tier0"}, "rules"),
             (5, "explain_rules", {"rules": ["color-contrast"], "compact": True}, "id"),
-            (6, "brief_tokens", {"brief_path": str(brief)}, "guidance"),
         ):
             with self.subTest(tool=name):
                 resp = mcp_server.handle_request({

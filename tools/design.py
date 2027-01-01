@@ -7,6 +7,7 @@ import sys
 from collections import Counter
 from itertools import chain
 from pathlib import Path
+from primitives import printable
 
 import yaml
 
@@ -441,11 +442,6 @@ def render(data, args):
     elif not explained:
         yield ("More: --all (research protocol and rules) | --explain color-contrast | --json | "
                "--layout FILE.json (layout, actions and task outcomes).")
-
-
-def printable(line):
-    """Do not let supplied goals, IDs or parser errors inject terminal controls or status lines."""
-    return line if line.isprintable() else "".join(c if c.isprintable() else ascii(c)[1:-1] for c in line)
 
 
 def main(argv=None):

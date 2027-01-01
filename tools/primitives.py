@@ -253,3 +253,8 @@ def valid_action_mode(mode):
         return True
     return (mode.keys() == _CONFIRM_MODE and mode["mode"] == "confirm"
             and all(nonblank(mode[key]) for key in _CONFIRM_DETAILS) and mode["target"] != mode["loss"])
+
+
+def printable(line):
+    """Do not let supplied goals, IDs or parser errors inject terminal controls or status lines."""
+    return line if line.isprintable() else "".join(c if c.isprintable() else ascii(c)[1:-1] for c in line)
