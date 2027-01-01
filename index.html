@@ -59,58 +59,76 @@
   </header>
   <main id="main" tabindex="-1">
     <section class="landing" aria-labelledby="wordmark">
-      <figure id="art" aria-label="Fine graphite lines fan like open folio pages through four registration points.">
+      <figure id="art" aria-label="Fine lines sweep into a check mark, all meeting at one point.">
         <div class="art-sheet">
-          <svg class="art-silk" viewBox="0 0 1440 380" height="380" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <!-- Both fans start at (0, 300). The left one faces back across the page. -->
+          <svg class="art-silk" viewBox="0 0 500 300" height="300" preserveAspectRatio="none" fill="none" stroke="url(#art-thread)" aria-hidden="true">
             <defs>
-              <linearGradient id="art-thread" gradientUnits="userSpaceOnUse" x2="1440">
-                <stop offset="0" stop-color="var(--site-muted)" stop-opacity=".02"/>
-                <stop offset=".025" stop-color="var(--site-muted)" stop-opacity=".16"/>
-                <stop offset=".07" stop-color="var(--site-press)" stop-opacity=".88"/>
-                <stop offset=".18" stop-color="var(--site-ink)"/>
-                <stop offset=".32" stop-color="var(--site-press)"/>
-                <stop offset=".44" stop-color="var(--site-ink)"/>
-                <stop offset=".58" stop-color="var(--site-press)"/>
-                <stop offset=".72" stop-color="var(--site-ink)"/>
-                <stop offset=".86" stop-color="var(--site-press)"/>
-                <stop offset=".935" stop-color="var(--site-press)" stop-opacity=".92"/>
-                <stop offset=".978" stop-color="var(--site-muted)" stop-opacity=".16"/>
-                <stop offset="1" stop-color="var(--site-muted)" stop-opacity=".01"/>
+              <linearGradient id="art-thread">
+                <stop stop-color="var(--site-press)" stop-opacity=".8"/>
+                <stop offset=".26" stop-color="var(--site-muted)"/>
+                <stop offset=".49" stop-color="var(--site-muted)" stop-opacity=".53"/>
+                <stop offset=".68" stop-color="var(--site-press)" stop-opacity=".9"/>
+                <stop offset=".86" stop-color="var(--site-muted)"/>
+                <stop offset="1" stop-color="var(--site-muted)" stop-opacity=".09"/>
               </linearGradient>
             </defs>
-            <use class="art-wake" href="#art-filaments" stroke="url(#art-thread)"/>
-            <g id="art-filaments" stroke="url(#art-thread)">
-              <path d="M10 182C140 80 205.1 122.1 288 178C412.4 261.9 529 451.3 636 266C757 56.4 911.6 -19.8 1032 114C1108.3 198.7 1160.8 302 1268 212C1338.5 152.9 1334 284 1430 206"/>
-              <path d="M10 183.3C138.7 89.8 200.4 126.7 288 178C419.5 254.9 517.5 441.8 636 266C770 67.3 902.2 -13.6 1032 114C1114.4 195 1157.5 295.8 1268 212C1340.6 156.9 1334.8 276.2 1430 204.7"/>
-              <path d="M10 184.7C137.3 99.7 196 131.8 288 178C426.2 247.4 506.7 431.5 636 266C782.1 79 893.1 -6.7 1032 114C1120.3 190.8 1154.6 289.5 1268 212C1342.6 161.1 1335.7 268.3 1430 203.3"/>
-              <path d="M10 186C136 109.5 191.8 137.2 288 178C432.5 239.3 496.8 420.6 636 266C793.2 91.4 884.4 0.8 1032 114C1126 186.1 1152 283.1 1268 212C1344.3 165.2 1336.5 260.5 1430 202"/>
-              <path d="M10 187.3C134.7 119.3 188 142.9 288 178C438.3 230.7 487.8 409.1 636 266C803.4 104.4 876.1 8.9 1032 114C1131.5 181.1 1149.8 276.6 1268 212C1345.8 169.5 1337.3 252.7 1430 200.7"/>
-              <path d="M10 188.7C133.3 129.2 184.5 149 288 178C443.7 221.7 479.7 397.1 636 266C812.4 117.9 868.3 17.6 1032 114C1136.7 175.7 1148 270.1 1268 212C1347.1 173.7 1338.2 244.8 1430 199.3"/>
-              <path d="M10 190C132 139 181.4 155.3 288 178C448.4 212.1 472.6 384.7 636 266C820.5 132 860.9 26.8 1032 114C1141.6 169.8 1146.5 263.6 1268 212C1348.1 178 1339 237 1430 198"/>
-              <path d="M10 191.3C130.7 148.8 178.7 162 288 178C452.6 202.1 466.4 372 636 266C827.4 146.4 854.1 36.6 1032 114C1146.2 163.6 1145.3 257 1268 212C1348.9 182.3 1339.8 229.2 1430 196.7"/>
-              <path d="M10 192.7C129.3 158.7 176.4 168.9 288 178C456.1 191.7 461.2 359 636 266C833.2 161.2 847.8 47 1032 114C1150.4 157.1 1144.5 250.5 1268 212C1349.5 186.6 1340.7 221.3 1430 195.3"/>
-              <path d="M10 194C128 168.5 174.5 176 288 178C459 181 456.9 345.7 636 266C837.9 176.1 842.2 57.8 1032 114C1154.2 150.2 1144.1 244 1268 212C1349.8 190.8 1341.5 213.5 1430 194"/>
-              <path d="M10 195.3C126.7 178.3 173.1 183.4 288 178C461.1 169.9 453.7 332.4 636 266C841.5 191.2 837.1 69 1032 114C1157.7 143 1144 237.6 1268 212C1349.9 195.1 1342.3 205.7 1430 192.7"/>
-              <path d="M10 196.7C125.3 188.2 172.2 190.9 288 178C462.6 158.6 451.4 318.9 636 266C844 206.4 832.8 80.7 1032 114C1160.7 135.5 1144.2 231.2 1268 212C1349.9 199.3 1343.2 197.8 1430 191.3"/>
-              <path d="M10 198C124 198 171.8 198.5 288 178C463.3 147.1 450.2 305.5 636 266C845.3 221.5 829.1 92.7 1032 114C1163.3 127.8 1144.7 225 1268 212C1349.6 203.4 1344 190 1430 190"/>
-              <path d="M10 199.3C122.7 207.8 171.9 206.2 288 178C463.2 135.4 449.8 292.2 636 266C845.6 236.5 826.2 105 1032 114C1165.4 119.8 1145.5 218.8 1268 212C1349 207.5 1344.8 182.2 1430 188.7"/>
-              <path d="M10 200.7C121.3 217.7 172.5 214 288 178C462.4 123.6 450.5 279 636 266C844.8 251.4 824 117.6 1032 114C1167 111.6 1146.7 212.7 1268 212C1348.3 211.5 1345.7 174.3 1430 187.3"/>
-              <path d="M10 202C120 227.5 173.6 221.9 288 178C460.7 111.7 452 266 636 266C843 266 822.6 130.5 1032 114C1168.1 103.3 1148.1 206.8 1268 212C1347.4 215.5 1346.5 166.5 1430 186"/>
-              <path d="M10 203.3C118.7 237.3 175.3 229.7 288 178C458.2 99.8 454.4 253.3 636 266C840.2 280.3 822.1 143.5 1032 114C1168.7 94.8 1149.8 201 1268 212C1346.3 219.3 1347.3 158.7 1430 184.7"/>
-              <path d="M10 204.7C117.3 247.2 177.5 237.6 288 178C454.9 88 457.8 240.9 636 266C836.4 294.2 822.3 156.7 1032 114C1168.7 86.2 1151.9 195.3 1268 212C1345 223.1 1348.2 150.8 1430 183.3"/>
-              <path d="M10 206C116 257 180.3 245.3 288 178C450.8 76.3 461.9 229 636 266C831.6 307.6 823.4 169.9 1032 114C1168.2 77.5 1154.1 189.9 1268 212C1343.6 226.7 1349 143 1430 182"/>
-              <path d="M10 207.3C114.7 266.8 183.6 252.9 288 178C445.9 64.7 466.8 217.5 636 266C826 320.5 825.3 183.2 1032 114C1167.1 68.8 1156.7 184.6 1268 212C1342 230.2 1349.8 135.2 1430 180.7"/>
-              <path d="M10 208.7C113.3 276.7 187.4 260.4 288 178C440.1 53.3 472.5 206.5 636 266C819.6 332.8 828 196.4 1032 114C1165.5 60.1 1159.4 179.5 1268 212C1340.2 233.6 1350.7 127.3 1430 179.3"/>
-              <path d="M10 210C112 286.5 191.8 267.7 288 178C433.5 42.3 478.9 196 636 266C812.3 344.5 831.6 209.6 1032 114C1163.3 51.4 1162.4 174.6 1268 212C1338.2 236.9 1351.5 119.5 1430 178"/>
-              <path d="M10 211.3C110.7 296.3 196.7 274.7 288 178C426.2 31.6 485.9 186.2 636 266C804.3 355.5 836.1 222.6 1032 114C1160.6 42.7 1165.6 169.9 1268 212C1336.1 240 1352.3 111.7 1430 176.7"/>
-              <path d="M10 212.7C109.3 306.2 202.1 281.5 288 178C418 21.2 493.5 177 636 266C795.7 365.8 841.4 235.4 1032 114C1157.2 34.2 1169 165.5 1268 212C1333.9 243 1353.2 103.8 1430 175.3"/>
-              <path d="M10 214C108 316 208.1 288 288 178C409.1 11.3 501.7 168.4 636 266C786.5 375.3 847.5 248 1032 114C1153.4 25.8 1172.6 161.3 1268 212C1331.6 245.8 1354 96 1430 174"/>
+            <g id="art-down">
+              <path d="M0 300C105 119 190 100 297 130S456 158 500 122"/>
+              <path d="M0 300C102 124 187 104 296 128S457 156 499 121"/>
+              <path d="M0 300C99 130 184 109 295 126S458 154 498 120"/>
+              <path d="M0 300C96 137 181 115 294 124S459 151 497 119"/>
+              <path d="M0 300C93 145 179 122 293 122S459 148 496 118"/>
+              <path d="M0 300C90 154 177 130 292 121S459 145 495 117"/>
+              <path d="M0 300C87 164 175 138 291 120S458 141 494 116"/>
+              <path d="M0 300C84 174 173 147 290 120S457 137 493 115"/>
+              <path d="M0 300C81 185 172 156 289 120S456 133 492 114"/>
+              <path d="M0 300C78 196 171 165 288 121S455 129 491 114"/>
+              <path d="M0 300C76 207 170 174 287 123S453 125 490 114"/>
+              <path d="M0 300C74 218 170 183 286 125S451 121 489 114"/>
+              <path d="M0 300C72 229 170 192 286 128S449 117 489 114"/>
+              <path d="M0 300C71 239 171 201 286 131S447 113 490 114"/>
+              <path d="M0 300C70 249 172 210 286 135S445 109 491 114"/>
+              <path d="M0 300C70 258 173 219 287 139S443 105 492 114"/>
+              <path d="M0 300C70 267 175 227 288 143S441 101 493 115"/>
+              <path d="M0 300C71 275 177 235 289 147S439 97 494 116"/>
+              <path d="M0 300C72 282 179 242 290 151S437 94 495 117"/>
+              <path d="M0 300C74 288 181 248 291 155S435 91 496 118"/>
+              <path d="M0 300C76 293 184 254 292 159S433 88 497 119"/>
+              <path d="M0 300C79 297 187 259 294 162S431 86 498 120"/>
+              <path d="M0 300C82 300 190 263 295 164S429 84 499 121"/>
+              <path d="M0 300C86 301 193 266 297 166S427 83 500 122"/>
             </g>
-            <g id="art-knots" stroke="var(--site-ink)" stroke-linecap="round">
-              <path class="art-pin" d="M288 178h0M1032 114h0"/>
-              <path class="art-hub" d="M636 266h0"/>
-              <path class="art-tip" d="M1268 212h0"/>
+            <use class="art-wake" href="#art-down"/>
+          </svg>
+          <svg class="art-silk" viewBox="0 0 700 300" height="300" preserveAspectRatio="none" fill="none" stroke="url(#art-thread)" aria-hidden="true">
+            <g id="art-up">
+              <path d="M0 300C62 97 200 47 350 82S580 157 700 30"/>
+              <path d="M0 300C64 103 199 50 351 79S582 153 699 31"/>
+              <path d="M0 300C66 110 198 54 352 76S584 148 698 32"/>
+              <path d="M0 300C69 118 197 59 353 73S586 142 697 33"/>
+              <path d="M0 300C72 127 197 65 354 70S587 135 696 34"/>
+              <path d="M0 300C76 137 197 72 355 68S588 127 695 35"/>
+              <path d="M0 300C80 148 197 80 356 66S588 119 694 36"/>
+              <path d="M0 300C85 160 198 88 357 65S588 110 693 37"/>
+              <path d="M0 300C90 173 199 97 358 64S587 101 692 38"/>
+              <path d="M0 300C96 186 200 106 359 64S586 92 691 39"/>
+              <path d="M0 300C102 199 202 115 360 65S584 83 690 39"/>
+              <path d="M0 300C108 212 204 124 361 67S582 74 689 39"/>
+              <path d="M0 300C115 225 207 133 361 70S580 65 689 39"/>
+              <path d="M0 300C122 238 210 142 361 73S577 57 690 39"/>
+              <path d="M0 300C129 251 213 151 361 77S574 49 691 39"/>
+              <path d="M0 300C136 263 216 159 360 81S571 41 692 38"/>
+              <path d="M0 300C143 275 219 167 359 86S568 34 693 37"/>
+              <path d="M0 300C150 286 223 175 358 91S565 27 694 36"/>
+              <path d="M0 300C157 296 227 182 357 96S562 21 695 35"/>
+              <path d="M0 300C163 305 231 188 356 101S559 16 696 34"/>
+              <path d="M0 300C169 313 235 194 355 106S556 12 697 33"/>
+              <path d="M0 300C174 320 239 199 354 110S553 9 698 32"/>
+              <path d="M0 300C178 325 243 203 352 114S551 7 699 31"/>
+              <path d="M0 300C182 328 246 205 350 117S549 5 700 30"/>
             </g>
+            <use class="art-wake" href="#art-up"/>
           </svg>
           <button id="art-toggle" type="button" hidden></button>
         </div>
@@ -122,7 +140,7 @@
           <h1 id="wordmark">Foliopsy</h1>
         </div>
         <div>
-          <p class="site-lead">Formal rules backed by research verify interfaces by flagging measurable faults, not style.</p>
+          <p class="site-lead">Research-backed rules verify interfaces by flagging measurable faults, not style.</p>
           <div class="landing-links">
             <a class="site-action" href="audit.html">Audit a design</a>
             <a href="views/rules.html">Find a rule
@@ -141,7 +159,7 @@
     <section class="intro" id="chart-check" aria-labelledby="title" tabindex="-1">
       <div>
         <h2 id="title">Can you read the number that tells them apart?</h2>
-        <p class="site-lead">You left a voicemail reminder for Mira Bell. Two fictional patients share that name. Compare the date of birth and medical record number (MRN) with the appointment request.</p>
+        <p class="site-lead">Two fictional patients are named Mira Bell. Match the date of birth and medical record number (MRN) to the appointment request.</p>
         <p id="task" class="interactive" hidden>Move the slider right to darken <span class="record">D-1042</span> until it reaches 4.5:1.</p>
         <div class="landing-cue">
           <a class="site-label" href="#verification">How it is checked
@@ -230,14 +248,22 @@
         </div>
         <div>
           <h2>Use it on your design</h2>
-          <p><strong>Audit an existing page.</strong> Run a quick check on a web address or a page here, or <a href="audit.html#full-audit">run the full audit</a> on your computer.</p>
-          <a class="site-action" href="audit.html">Audit a design</a>
-          <p><strong>Set rules to verify a new design.</strong> Foliopsy does not make a design look good. A designer or coding agent sets the style. The rules find measurable faults.</p>
-          <a href="https://github.com/OpsiClear-Research/foliopsy/blob/main/skills/foliopsy/SKILL.md">Read the agent skill</a>
-          <div class="source">
-            <a class="site-action quiet" href="https://github.com/OpsiClear-Research/foliopsy">View on GitHub</a>
-            <span class="site-note">Free and open source, AGPL-3.0</span>
-          </div>
+          <ol class="workflow-steps">
+            <li>
+              <span class="site-label step-num">Step 1 · Quick check</span>
+              <p>Check a web address or pasted HTML in your browser, or <a href="audit.html#full-audit">run the full audit</a> on your computer.</p>
+              <a class="site-action" href="audit.html">Audit a design</a>
+            </li>
+            <li>
+              <span class="site-label step-num">Step 2 · Full project audit</span>
+              <p>Give the rules to your designer or coding agent to flag measurable faults without changing your style.</p>
+              <div class="source">
+                <a class="site-action quiet" href="https://github.com/OpsiClear-Research/foliopsy">View on GitHub</a>
+                <a href="https://github.com/OpsiClear-Research/foliopsy/blob/main/skills/foliopsy/SKILL.md">Read the agent skill</a>
+                <span class="site-note">Free and open source, AGPL-3.0</span>
+              </div>
+            </li>
+          </ol>
         </div>
       </section>
 

@@ -309,13 +309,13 @@
 .site-brand::after {
   content: "";
   position: absolute;
-  top: 50%;
-  left: 0;
-  width: 1.4em;
-  height: 1.4em;
-  transform: translateY(-50%);
-  background: var(--site-paper);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-linejoin='round'%3E%3Cpath d='M7.5 5H18.5L24.5 11V27H7.5Z' stroke-width='2.2'/%3E%3Cpath d='M18.5 5.5V11H24' stroke-width='1.9'/%3E%3Cpath d='M11.6 18.8 14.9 22 20.8 15.2' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  top: calc(50% - .52em);
+  left: .51em;
+  width: .28em;
+  height: .65em;
+  border: solid var(--site-paper);
+  border-width: 0 .15em .15em 0;
+  transform: rotate(43deg);
 }
 .site-links {
   display: flex;
@@ -361,7 +361,7 @@
   .site-panel { outline: var(--site-line) solid CanvasText; }
   .site-brand::before, .site-brand::after, .site-source::after { forced-color-adjust: none; }
   .site-brand::before, .site-source::after { background: LinkText; }
-  .site-brand::after { background: Canvas; }
+  .site-brand::after { border-color: Canvas; }
 }
 @media print {
   .site-skip, .site-header, .site-crumb { display: none; }

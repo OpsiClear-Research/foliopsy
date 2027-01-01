@@ -215,14 +215,14 @@ It looks sparse, but three needs are missing and the photo is spare. Add the fac
 
 ### Run it in CI
 
-Pin the Foliopsy checkout used for the audit, for example as a Git submodule at `tools/Foliopsy` in your project. Then use that same revision in CI:
+Pin the Foliopsy checkout used for the audit, for example as a Git submodule at `tools/foliopsy` in your project. Then use that same revision in CI:
 
 ```yaml
 - uses: actions/checkout@v4
   with:
     submodules: true
 - uses: astral-sh/setup-uv@v6
-- run: uv run --project tools/Foliopsy foliopsy audit page.html --for brief.yaml --evidence evidence.yaml
+- run: uv run --project tools/foliopsy foliopsy audit page.html --for brief.yaml --evidence evidence.yaml
 ```
 
 The runner needs Google Chrome. The version covers exact bytes, so check out the same line endings that you audited.

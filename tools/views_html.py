@@ -409,9 +409,12 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
 </ul></div>"""
 
     return _directory_page("Rules", f"""<header class="intro">
+<div class="intro-head">
 <h1>What’s going wrong?</h1>
-<div><p class="site-lead">Open a symptom and select a rule. The intent check shows what to test before changing the design.</p>
-<div class="intro-links"><button type="button" class="site-action quiet interactive" id="open-index" aria-haspopup="dialog" aria-controls="rule-index" disabled>Search all rules</button></div>{topic_jumps}{claims}</div>
+<p class="site-lead">Open a symptom and select a rule. The intent check shows what to test before changing the design.</p>
+<div class="intro-links"><button type="button" class="site-action quiet interactive" id="open-index" aria-haspopup="dialog" aria-controls="rule-index" disabled>Search all rules</button></div>
+</div>
+<div class="site-panel intro-jumps">{topic_jumps}{claims}</div>
 </header>
 {chr(10).join(sections)}
 <p class="site-note rules-glossary">{RULE_LABELS}</p>

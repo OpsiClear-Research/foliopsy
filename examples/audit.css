@@ -10,12 +10,15 @@ html { scroll-padding-block: var(--site-space-2); }
   gap: var(--site-space-16);
 }
 .split > * { min-width: 0; }
-.start { padding-block: var(--site-space-8) var(--site-space-20); }
+.start { padding-block: var(--site-space-6) var(--site-space-12); }
 /* Level with the choice beside it, and still there when that panel changes height. */
 .start > div { padding-block-start: clamp(var(--site-space-3), 2.5vw, var(--site-space-7)); }
 .start > div > * + * { margin-top: var(--site-space-5); }
+.audit-steps { display: grid; margin: var(--site-space-6) 0 0; padding: 0; list-style: none; border-bottom: var(--site-line) solid var(--site-hairline); }
+.audit-steps li { display: grid; gap: var(--site-space-1); padding-block: var(--site-space-3); border-top: var(--site-line) solid var(--site-hairline); }
+.step-tag { color: var(--site-muted); }
 main > section:not(.start) { border-top: var(--site-line) solid var(--site-hairline); padding-block: var(--site-space-12) var(--site-space-14); }
-#full-audit { padding-top: var(--site-space-20); }
+#full-audit { padding-top: var(--site-space-12); }
 
 /* A note stands in for the form until the last script has run. It is as tall, so nothing moves when they change places. */
 .tool { display: grid; }
@@ -224,7 +227,7 @@ main p > a {
   padding: var(--site-space-3) var(--site-space-4);
   margin: calc(-1 * var(--site-space-3)) calc(-1 * var(--site-space-4));
 }
-.command { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-3); margin-bottom: var(--site-space-10); }
+.command { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-3); margin-bottom: var(--site-space-6); }
 /* A script adds the button. Keep its place until then. */
 .command .site-action[hidden] { display: inline-flex !important; visibility: hidden; }
 .command h3 { order: -2; display: flex; align-items: center; min-height: var(--site-target); margin-inline-end: auto; }
