@@ -2064,15 +2064,8 @@ def _save_anchors(report, state, sites, findings):
         sample["target_sites"] = sorted(controls)
 
 
-# Only installed in the isolated world of a script-free preview. A guarded
-# edit needs its final paint before comparing protected controls, not just
-# before the screenshot. Leave keyframe animations and authored CSS alone.
-_PREVIEW_TRANSITIONS = """const finishPreviewTransitions = () => {
-    void document.documentElement.offsetWidth;
-    for (const animation of Document.prototype.getAnimations.call(document)) {
-        if (animation instanceof CSSTransition) animation.finish();
-    }
-};"""
+# Only used by _observe / _inspect for private capture metadata (anchors, unnamed, targets,
+# mutable, symbol_ink, identical_dark, overlap_pairs, sampled_text).
 
 
 async def _screenshot(send, evaluate, shots, scheme, *, full_page=False, max_shot_height=4800, shot_format="png"):
@@ -2169,16 +2162,12 @@ async def _observe(
     full_page=False,
     max_shot_height=4800,
     shot_format="png",
-    inject_css=None,
-    inject_js_patch=None,
-    inject_steps=None,
     keyboard=False,
     inject_result=None,
     asset_plan=None,
 ):
     """Observe and judge a static page, including any looks the design claims."""
     url, body, _ = source
-    steps = tuple(inject_steps) if inject_steps else ((inject_js_patch, inject_css),)
     world = None
     capture = _StaticCapture(source, plan=asset_plan is not None)
     await context.route("**/*", capture.serve)
@@ -2293,42 +2282,6 @@ async def _observe(
         options = json.dumps(options | dict(limits=policy.LIMITS))
         return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
-    # The paths refer to the DOM immediately before the last reviewed step.
-    # Keep the nodes in the isolated world; return only verified paths.
-    pictures = inject_result.get("review_pictures") if inject_result is not None else None
-
-    async def apply_patches():
-        if not (inject_steps or inject_js_patch or inject_css):
-            return
-        await evaluate(_PREVIEW_TRANSITIONS)
-        for index, (js_step, css_step) in enumerate(steps):
-            if js_step:
-                if pictures and index == len(steps) - 1:
-                    await evaluate(f"const reviewedPictures = {json.dumps(pictures)}.map(p => document.querySelector(p))")
-                result = await evaluate(js_step)
-                if inject_result is not None:
-                    # Every visit must replay every accepted step successfully.
-                    for flag in ("protected", "stale", "lost", "collision"):
-                        if result.get(flag):
-                            inject_result[flag] = True
-                    # Compare only the last step with its immediately preceding DOM.
-                    if index == len(steps) - 1:
-                        for key in ("moved", "matched", "unchanged"):
-                            if key in result and inject_result.setdefault(key, result[key]) != result[key]:
-                                # No single mapping can identify this edit across visits.
-                                inject_result["lost"] = True
-            if css_step:
-                css_literal = json.dumps(css_step)
-                await evaluate(
-                    "(() => { const s = document.createElement('style');"
-                    " s.setAttribute('data-fp-autofix', '1');"
-                    f" s.textContent = {css_literal};"
-                    " (document.head || document.documentElement).appendChild(s); })()"
-                )
-            # Guarded steps settle inside the guard; direct patches have no guard.
-            if css_step or not inject_steps:
-                await evaluate("finishPreviewTransitions()")
-
     async def visit():
         nonlocal world
         capture.begin_visit()
@@ -2337,33 +2290,7 @@ async def _observe(
         world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
         await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in _SCRIPTS) +
                        f"\nsamplePage.ligatures = {{min:{ICON_TOKEN_LENGTH.start}, max:{ICON_TOKEN_LENGTH.stop - 1}, probes:new Map()}};")
-        await apply_patches()
         await settle(opening=True)
-        if pictures:
-            moved = inject_result.get("moved", {})
-            paths = [moved.get(p, p) for p in pictures] if moved else pictures
-            # An empty alt marks decoration but cannot name a link. A hidden
-            # image or an overridden name isn't evidence of a child alternative.
-            observed = await evaluate(r"""(paths => {
-                const shown = el => el.checkVisibility({checkVisibilityCSS:true, checkOpacity:true}) &&
-                    !el.closest('[aria-hidden=true i],[inert],noscript');
-                return paths.filter((path, i) => {
-                    const el = reviewedPictures[i];
-                    if (!el || el !== document.querySelector(path) || !shown(el)) return false;
-                    if (el.matches('img')) return el.hasAttribute('alt');
-                    if (!el.matches('a[href]:not([aria-labelledby],[aria-labeledby])')) return false;
-                    for (const img of el.querySelectorAll('img[alt]')) {
-                        if (img.getAttribute('alt').trim() && shown(img) &&
-                            img.closest('a[href],button,[aria-labelledby],[aria-labeledby],[aria-label],[role]') === el)
-                            return true;
-                    }
-                    return false;
-                });
-            })(""" + json.dumps(paths) + ")")
-            if "alternatives" in inject_result:
-                inject_result["alternatives"].intersection_update(observed)
-            else:
-                inject_result["alternatives"] = set(observed)
 
     async def screens(scheme="light", **options):
         found, late, pixel_runs = [], ["document", "fonts"], []
@@ -2430,17 +2357,7 @@ async def _observe(
             solid = await look()
             await send("Emulation.setEmulatedMedia", dict(features=[]))
         asked[name] = dict(layers=solid["layers"])
-    # A proposal can introduce dark CSS. Compare it with a measured dark baseline.
     has_dark = force_dark or any(_DARK.search(text) for text in capture.sources)
-    if not has_dark and (inject_steps or inject_js_patch or inject_css):
-        # Guarded proposals install CSS inside a script. Check the parsed styles,
-        # not the script's other data, on both the first attempt and replay.
-        has_dark = await evaluate(f"""(() => {{
-            for (const style of document.querySelectorAll('style[data-fp-autofix]'))
-                for (const rule of style.sheet?.cssRules || [])
-                    if (/{_DARK.pattern}/i.test(rule.cssText)) return true;
-            return false;
-        }})()""")
     if has_dark:
         await page.emulate_media(color_scheme="dark")
         await visit()
@@ -2697,9 +2614,6 @@ async def _inspect(
     full_page=False,
     max_shot_height=4800,
     shot_format="png",
-    inject_css=None,
-    inject_js_patch=None,
-    inject_steps=None,
     keyboard=False,
     inject_result=None,
     asset_plan=None,
@@ -2712,8 +2626,7 @@ async def _inspect(
             context, source, bounds, looks=looks, pixels=pixels, ax=ax, screenshot=screenshot,
             visuals=visuals, force_dark=force_dark, full_page=full_page, max_shot_height=max_shot_height,
             shot_format=shot_format,
-            inject_css=inject_css, inject_js_patch=inject_js_patch,
-            inject_steps=inject_steps, keyboard=keyboard, inject_result=inject_result, asset_plan=asset_plan,
+            keyboard=keyboard, inject_result=inject_result, asset_plan=asset_plan,
         )
     finally:
         await context.close()

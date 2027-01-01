@@ -2789,19 +2789,6 @@ class PageObservationTests(LocalPage):
         self.assertNotEqual(before, observe(split))
         self.assertNotEqual(before, observe(body.replace("private=1", "private=2")))
 
-    def test_later_visits_cannot_clear_an_injection_failure_or_replace_the_movement_map(self):
-        self.page.write_text(page("html {color-scheme:light dark}", "<p>Details</p>"), encoding="utf-8")
-        dark = "matchMedia('(prefers-color-scheme: dark)').matches"
-        steps = [(f"{dark} ? ({{{flag}:true}}) : ({{}})", None) for flag in ("protected", "collision", "lost")]
-        steps.append((f"{dark} ? ({{stale:true}}) : ({{matched:['one'], moved:{{one:'two'}}}})", None))
-        evidence = {}
-        self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page)),
-                                     pagecheck.limits(TARGETS), inject_steps=steps, inject_result=evidence))
-        self.assertEqual(evidence["matched"], ["one"])
-        self.assertEqual(evidence["moved"], {"one": "two"})
-        for flag in ("protected", "collision", "lost", "stale"):
-            self.assertTrue(evidence[flag])
-
     def test_later_themes_reuse_the_sheet_and_font_after_the_reader_expires(self):
         home, granted = "https://page.invalid/", "https://cdn.invalid/theme"
         html = page("", "<p>Text</p>", '<title>Example</title><link rel="stylesheet" href="site.css">'
