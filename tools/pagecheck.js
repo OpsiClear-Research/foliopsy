@@ -2961,11 +2961,15 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             fWt = Number(ph.fontWeight) || weight;
             if (!(fPx > 0) || !(fWt >= 1 && fWt <= 1000)) return null;
         }
+        const rounded_box = radii && radii.some(([rx, ry]) => rx > 0 && ry > 0)
+            ? {x: r.x, y: r.y, w: r.width, h: r.height, radii, borders: [bT, bR, bB, bL]}
+            : null;
         return {
             foreground: fg, text_px: fPx, weight: fWt, inner, probes,
             field: hasValue ? 'value' : hasPlaceholder ? 'placeholder' : 'empty',
             needs_fg_diff: hasPlaceholder,
             bg_only, phRawColor, phOpacity,
+            ...rounded_box && {rounded_box},
         };
     }
     // If it isn't certain where ::before or ::after of an element lies, nothing in the element is.
@@ -3291,7 +3295,9 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 ? Math.hypot(Math.max(0, Math.abs(acx - bsx) - bSquare / 2), Math.max(0, Math.abs(acy - bsy) - bSquare / 2))
                 : Infinity;
             const bUndersized = Math.min(b.target.w, b.target.h) < 24 && !b.target.sentence && !bSquare;
-            if (distToRect < 11.5 || distToSquare < 11.5 || (bUndersized && distCenters < 23.5)) {
+            // Leave a 1 CSS px margin (two boxes × ±0.5 px layout rounding at dpr=1) so
+            // subpixel snapping across devicePixelRatio values cannot flip FAIL vs REVIEW.
+            if (distToRect < 11 || distToSquare < 11 || (bUndersized && distCenters < 23)) {
                 a.target.crowded = true;
                 a.target.crowded_by = b.target.where;
                 break;
@@ -3633,6 +3639,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             review: spec.field === 'placeholder' ? 'placeholder' : null,
             needs_fg_diff: spec.needs_fg_diff, field: spec.field,
             ...spec.bg_only && {bg_only: true},
+            ...spec.rounded_box && {rounded_box: spec.rounded_box},
         });
         ink.push({
             node, el: node, rect: r, field: spec.field,
@@ -3647,9 +3654,15 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const x = Math.floor(interest.left), y = Math.floor(interest.top);
             clip = {x: scrollX + x, y: scrollY + y, width: Math.ceil(interest.right) - x,
                     height: Math.ceil(interest.bottom) - y, scale: 1};
-            for (const candidate of pixelCandidates) for (const rect of candidate.fragments) {
-                rect.x -= x;
-                rect.y -= y;
+            for (const candidate of pixelCandidates) {
+                for (const rect of candidate.fragments) {
+                    rect.x -= x;
+                    rect.y -= y;
+                }
+                if (candidate.rounded_box) {
+                    candidate.rounded_box.x -= x;
+                    candidate.rounded_box.y -= y;
+                }
             }
         }
         // Retain node identity only in the isolated world, until the screenshots.

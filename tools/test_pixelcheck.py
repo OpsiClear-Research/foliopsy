@@ -363,6 +363,68 @@ class PixelCheckTests(unittest.TestCase):
         self.assertEqual(m_strong["contrast_3_px"], 32)
         self.assertGreater(m_strong["max_ratio"], 7.0)
 
+    def test_sample_box_contrast_fg_diff_filters_antialiased_fringe_ramps(self):
+        def render(core_rgb, fringe_outer, fringe_inner):
+            w, h = 20, 12
+            bg = [(255, 255, 255)] * (w * h)
+            fg = list(bg)
+            for y in range(2, 10):
+                fg[y * w + 7] = fringe_outer
+                fg[y * w + 8] = fringe_inner
+                fg[y * w + 9] = core_rgb
+                fg[y * w + 10] = core_rgb
+                fg[y * w + 11] = fringe_inner
+                fg[y * w + 12] = fringe_outer
+            return (
+                pixelcheck.decode_png(make_png(w, h, bg)),
+                pixelcheck.decode_png(make_png(w, h, fg)),
+            )
+
+        rect = {"x": 0, "y": 0, "w": 20, "h": 12}
+        bg_ok, fg_ok = render((122, 122, 122), (215, 215, 215), (180, 180, 180))
+        res_ok = pixelcheck.sample_box_contrast(bg_ok, "#7a7a7a", rect, fg_img=fg_ok)
+        self.assertIsNotNone(res_ok)
+        self.assertEqual(res_ok["mode"], "fg_diff")
+        self.assertGreater(res_ok["min_ratio"], 3.5)
+
+        bg_bad, fg_bad = render((187, 187, 187), (230, 230, 230), (210, 210, 210))
+        res_bad = pixelcheck.sample_box_contrast(bg_bad, "#bbbbbb", rect, fg_img=fg_bad)
+        self.assertIsNotNone(res_bad)
+        self.assertEqual(res_bad["mode"], "fg_diff")
+        self.assertLess(res_bad["min_ratio"], 2.2)
+
+    def test_sample_box_contrast_rounded_box_excludes_outer_corners_only(self):
+        w, h = 40, 24
+        bg = [(255, 255, 255)] * (w * h)
+        dark = list(bg)
+        light = list(bg)
+        # Put a real ink pixel strictly inside the rounded field center.
+        dark[12 * w + 20] = (0, 0, 0)
+        light[12 * w + 20] = (255, 255, 255)
+        # Shift an outer corner pixel outside the r=12 curve between bg and masks.
+        bg[0 * w + 0] = (200, 200, 200)
+        dark[0 * w + 0] = (220, 220, 220)
+        light[0 * w + 0] = (220, 220, 220)
+
+        rect = {"x": 0, "y": 0, "w": w, "h": h}
+        rbox = {"x": 0, "y": 0, "w": w, "h": h, "radii": [[12, 12], [12, 12], [12, 12], [12, 12]], "borders": [1, 1, 1, 1]}
+        masks = (
+            pixelcheck.decode_png(make_png(w, h, dark)),
+            pixelcheck.decode_png(make_png(w, h, light)),
+        )
+        # Without rounded_box, the outer corner repaint drift returns None.
+        self.assertIsNone(pixelcheck.sample_box_contrast(make_png(w, h, bg), "#111111", rect, ink_imgs=masks))
+        # With rounded_box, the outer corner is excluded and the interior ink pixel is measured.
+        res = pixelcheck.sample_box_contrast(make_png(w, h, bg), "#111111", rect, ink_imgs=masks, rounded_box=rbox)
+        self.assertIsNotNone(res)
+        self.assertEqual(res["samples_n"], 1)
+        self.assertEqual(res["worst_bg"], "#ffffff")
+
+        # Drifting a pixel strictly INSIDE the rounded padding curve must still return None.
+        bg_inner = list(bg)
+        bg_inner[12 * w + 19] = (250, 250, 250)
+        self.assertIsNone(pixelcheck.sample_box_contrast(make_png(w, h, bg_inner), "#111111", rect, ink_imgs=masks, rounded_box=rbox))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1425,6 +1425,7 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
                     bg_img, cand["foreground"], rect, dpr=1 if partial else dpr,
                     fg_img=fg_img if cand["needs_fg_diff"] else None,
                     ink_imgs=None if (cand["needs_fg_diff"] or bg_only) else ink_imgs,
+                    rounded_box=cand.get("rounded_box"),
                 )
                 if res is None:
                     worst = None

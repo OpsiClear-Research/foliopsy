@@ -227,6 +227,43 @@ def _sample_points(x0: int, y0: int, x1: int, y1: int, max_samples: int = 400) -
     return [(x, y) for y in ys for x in xs]
 
 
+def _rounded_row_span(y: int, x0: int, x1: int, dpr: float, rounded_box: dict) -> tuple[int, int]:
+    """Return the pixel [rx0, rx1) strictly inside a field's inset rounded padding curve."""
+    margin = 2.0
+    cy = (y + 0.5) / dpr
+    bx, by, bw, bh = rounded_box["x"], rounded_box["y"], rounded_box["w"], rounded_box["h"]
+    (tlx, tly), (trx, try_), (blx, bly), (brx, bry) = rounded_box["radii"]
+    bT, bR, bB, bL = rounded_box["borders"]
+    rx0, rx1 = x0, x1
+    for rx, ry, active, dy, b_edge in (
+        (tlx, tly, tlx > 0 and tly > 0 and cy < by + tly, (by + tly) - cy, bT),
+        (blx, bly, blx > 0 and bly > 0 and cy > by + bh - bly, cy - (by + bh - bly), bB),
+    ):
+        if not active:
+            continue
+        rx_in = rx - bL - margin
+        ry_in = ry - b_edge - margin
+        if rx_in <= 0 or ry_in <= 0 or dy >= ry_in:
+            bound = bx + rx
+        else:
+            bound = (bx + rx) - rx_in * math.sqrt(max(0.0, 1.0 - (dy / ry_in) ** 2))
+        rx0 = max(rx0, math.ceil(bound * dpr - 0.5))
+    for rx, ry, active, dy, b_edge in (
+        (trx, try_, trx > 0 and try_ > 0 and cy < by + try_, (by + try_) - cy, bT),
+        (brx, bry, brx > 0 and bry > 0 and cy > by + bh - bry, cy - (by + bh - bry), bB),
+    ):
+        if not active:
+            continue
+        rx_in = rx - bR - margin
+        ry_in = ry - b_edge - margin
+        if rx_in <= 0 or ry_in <= 0 or dy >= ry_in:
+            bound = bx + bw - rx
+        else:
+            bound = (bx + bw - rx) + rx_in * math.sqrt(max(0.0, 1.0 - (dy / ry_in) ** 2))
+        rx1 = min(rx1, math.floor(bound * dpr - 0.5) + 1)
+    return rx0, rx1
+
+
 def sample_box_contrast(
     bg_img: tuple[int, int, bytes] | bytes,
     fg_hex: str,
@@ -235,6 +272,7 @@ def sample_box_contrast(
     dpr: float = 1.0,
     fg_img: tuple[int, int, bytes] | bytes | None = None,
     ink_imgs: tuple[tuple[int, int, bytes], tuple[int, int, bytes]] | None = None,
+    rounded_box: dict | None = None,
 ) -> dict | None:
     """Read hidden-ink backgrounds or estimate contrast from the original stroke pixels."""
     width, height, bg_rgb = decode_png(bg_img) if isinstance(bg_img, (bytes, bytearray)) else bg_img
@@ -258,38 +296,33 @@ def sample_box_contrast(
         if fw != width or fh != height:
             return None
         stroke_samples = []
-        lums = []
         lum_cache: dict[tuple[int, int, int], float] = {}
-        if ink_imgs is not None:
-            bg_mv = memoryview(bg_rgb)
-            fg_mv = memoryview(fg_bytes)
-            stride = width * 3
-            x0b, x1b = x0 * 3, x1 * 3
-            for y in range(y0, y1):
-                row_off = y * stride
-                r0, r1 = row_off + x0b, row_off + x1b
-                if bg_mv[r0:r1] == fg_mv[r0:r1]:
+        bw, bh = x1 - x0, y1 - y0
+        deltas = bytearray(bw * bh)
+        bg_mv = memoryview(bg_rgb)
+        fg_mv = memoryview(fg_bytes)
+        stride = width * 3
+        x0b, x1b = x0 * 3, x1 * 3
+        for yy in range(bh):
+            y = y0 + yy
+            if rounded_box is not None:
+                rx0, rx1 = _rounded_row_span(y, x0, x1, dpr, rounded_box)
+                if rx1 <= rx0:
                     continue
-                for idx in range(r0, r1, 3):
-                    br, bg, bb = bg_rgb[idx], bg_rgb[idx + 1], bg_rgb[idx + 2]
-                    fr, fg, fb = fg_bytes[idx], fg_bytes[idx + 1], fg_bytes[idx + 2]
-                    if max(abs(fr - br), abs(fg - bg), abs(fb - bb)) >= 12:
-                        bkey = (br, bg, bb)
-                        bl = lum_cache.get(bkey)
-                        if bl is None:
-                            bl = lum_cache[bkey] = policy.luminance(bkey)
-                        fkey = (fr, fg, fb)
-                        fl = lum_cache.get(fkey)
-                        if fl is None:
-                            fl = lum_cache[fkey] = policy.luminance(fkey)
-                        lums.append(bl)
-                        stroke_samples.append((policy.luminance_ratio(fl, bl), bkey))
-        else:
-            for x, y in pts:
-                idx = (y * width + x) * 3
+            else:
+                rx0, rx1 = x0, x1
+            row_off = y * stride
+            r0, r1 = row_off + rx0 * 3, row_off + rx1 * 3
+            if bg_mv[r0:r1] == fg_mv[r0:r1]:
+                continue
+            d_row = yy * bw
+            for xx in range(rx0 - x0, rx1 - x0):
+                idx = row_off + (x0 + xx) * 3
                 br, bg, bb = bg_rgb[idx], bg_rgb[idx + 1], bg_rgb[idx + 2]
                 fr, fg, fb = fg_bytes[idx], fg_bytes[idx + 1], fg_bytes[idx + 2]
-                if max(abs(fr - br), abs(fg - bg), abs(fb - bb)) >= 12:
+                d = max(abs(fr - br), abs(fg - bg), abs(fb - bb))
+                deltas[d_row + xx] = d
+                if d >= 12:
                     bkey = (br, bg, bb)
                     bl = lum_cache.get(bkey)
                     if bl is None:
@@ -298,16 +331,34 @@ def sample_box_contrast(
                     fl = lum_cache.get(fkey)
                     if fl is None:
                         fl = lum_cache[fkey] = policy.luminance(fkey)
-                    lums.append(bl)
-                    stroke_samples.append((policy.luminance_ratio(fl, bl), bkey))
+                    stroke_samples.append((xx, yy, policy.luminance_ratio(fl, bl), bkey, bl))
         if stroke_samples:
+            # Drop interior 1-pixel anti-aliased ramp fringes along the 4 pixel axes
+            # so grayscale AA halos do not dominate narrow glyph strokes.
+            non_ramp = []
+            for xx, yy, ratio, bkey, bl in stroke_samples:
+                d = deltas[yy * bw + xx]
+                ramp = False
+                for dx, dy in ((1, 0), (0, 1), (1, 1), (1, -1)):
+                    px, py = xx - dx, yy - dy
+                    nx, ny = xx + dx, yy + dy
+                    if 0 <= px < bw and 0 <= py < bh and 0 <= nx < bw and 0 <= ny < bh:
+                        dp = deltas[py * bw + px]
+                        dn = deltas[ny * bw + nx]
+                        if (dp < d - 4 and d + 4 < dn) or (dn < d - 4 and d + 4 < dp):
+                            ramp = True
+                            break
+                if not ramp:
+                    non_ramp.append((ratio, bkey, bl))
+            pool = non_ramp or [(ratio, bkey, bl) for _, _, ratio, bkey, bl in stroke_samples]
             # The upper half estimates core glyph ink rather than anti-aliased fringes.
-            stroke_samples.sort(key=lambda item: item[0])
-            core = stroke_samples[len(stroke_samples) // 2:]
-            min_core, worst_core_bg = core[0]
+            pool.sort(key=lambda item: item[0])
+            core = pool[len(pool) // 2:]
+            min_core, worst_core_bg, _ = core[0]
+            lums = [bl for _, _, bl in pool]
             return {
                 "min_ratio": min_core,
-                "median_ratio": median(cr for cr, _ in core),
+                "median_ratio": median(cr for cr, _, _ in core),
                 "worst_bg": f"#{worst_core_bg[0]:02x}{worst_core_bg[1]:02x}{worst_core_bg[2]:02x}",
                 "bg_spread": round(max(lums) - min(lums), 4),
                 "samples_n": len(core),
@@ -329,8 +380,14 @@ def sample_box_contrast(
         stride = width * 3
         x0b, x1b = x0 * 3, x1 * 3
         for y in range(y0, y1):
+            if rounded_box is not None:
+                rx0, rx1 = _rounded_row_span(y, x0, x1, dpr, rounded_box)
+                if rx1 <= rx0:
+                    continue
+            else:
+                rx0, rx1 = x0, x1
             row_off = y * stride
-            r0, r1 = row_off + x0b, row_off + x1b
+            r0, r1 = row_off + rx0 * 3, row_off + rx1 * 3
             # Only skip when every channel matches across black, white, and bg;
             # a row where black == white != bg by >1 must still fail with None.
             if bk_mv[r0:r1] == wh_mv[r0:r1] == bg_mv[r0:r1]:
