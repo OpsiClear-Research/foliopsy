@@ -736,6 +736,14 @@
     followed = null;
   }
 
+  function focusTarget(target) {
+    if (!lastKeyNav) {
+      target.classList.add('opened');
+      target.addEventListener('blur', () => target.classList.remove('opened'), { once: true });
+    }
+    target.focus({ preventScroll: true });
+  }
+
   let current;
   function showPosition(position, focusHeading = false, place = undefined) {
     opener = null;
@@ -777,14 +785,14 @@
       section.querySelectorAll('details').forEach((details, n) => { details.open = place.open[n]; });
       const savedTarget = focusTargets(section)[place.focus];
       const usable = savedTarget && !savedTarget.disabled && !savedTarget.hidden && !savedTarget.closest('[hidden]');
-      const target = usable ? savedTarget : (focusHeading ? landing(position, lastTopic) : null);
-      target?.focus({ preventScroll: true });
+      if (usable) savedTarget.focus({ preventScroll: true });
+      else if (focusHeading) focusTarget(landing(position, lastTopic));
       window.scrollTo(0, place.y);
       return;
     }
     if (!focusHeading) return;
     const target = landing(position, lastTopic);
-    target.focus({ preventScroll: true });
+    focusTarget(target);
     window.scrollTo(0, Math.min(window.scrollY, siteHeader.offsetHeight));
     target.scrollIntoView({ block: 'nearest' });
   }
@@ -1096,11 +1104,7 @@
       if (reading) keepPlace();
       else if (location.hash && !index.open && nobody(document.activeElement)) {
         const start = opening(current);
-        if (!lastKeyNav) {
-          start.classList.add('opened');
-          start.addEventListener('blur', () => start.classList.remove('opened'), { once: true });
-        }
-        start.focus({ preventScroll: true });
+        focusTarget(start);
       }
       if (resumed && !reading) window.scrollTo(0, resumed.y);
     }

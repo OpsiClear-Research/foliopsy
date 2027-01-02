@@ -432,7 +432,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
 </div>
 </header>
 {chr(10).join(sections)}
-<p class="site-note rules-glossary">{RULE_LABELS}</p>
+<div class="rules-glossary"><p class="site-note">{RULE_LABELS}</p></div>
 <footer><a href="../audit.html">Audit a design</a><a href="cases.html">Explore cases</a></footer>""",
         styles=("site.css", "directories.css", "search.css"),
         extra_script='\n<script defer src="../tools/search-core.js"></script>\n<script defer src="rules-search.js"></script>\n<script defer src="../tools/rules-search-ui.js"></script>',
@@ -619,8 +619,8 @@ def _references_page(checks, principles, evidence):
 <div class="ref-filter-row">
 <label>Search title, claim, citation or ID<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. WCAG, luminance, Fitts"></label>
 <label>Kind<select id="ref-kind" autocomplete="off">{kind_opts}</select></label>
-</div>
 <p class="ref-filter-status" id="ref-status" role="status">{total} entries</p>
+</div>
 </section>
 {chr(10).join(sections)}
 <footer><a href="constitution.html">Constitution &amp; ontology</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>"""
@@ -1254,7 +1254,6 @@ def _ontology_sections(ont_data):
 <section class="const-section" aria-labelledby="o-map">
 <h2 id="o-map">Formal ontology map</h2>
 <p>All {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>.</p>
-<p class="site-kicker ont-exports-label">Machine-readable exports</p>
 <div class="intro-links"><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology.json">ontology.json</a></div>
 <p class="site-note ont-exports-note"><code>ontology.on2</code> bundles the Ontopsy IR schema, asserted rulebook graph, and completeness atlas. Emit raw schema JSON with <code>foliopsy ontology --format ontopsy-ir</code>.</p>
 {_tbox_svg(ont_data)}
@@ -1271,8 +1270,8 @@ def _ontology_sections(ont_data):
 <option value="mechanism">Failure mechanisms</option>
 <option value="caveat">Caveats</option>
 </select></label>
-</div>
 <p class="ref-filter-status" id="ref-status" role="status">{total_entries} entries</p>
+</div>
 </section>
 <details class="disclosure const-disclosure" id="o-classes" open>
 <summary>Ontology classes ({s["classes"]})</summary>
