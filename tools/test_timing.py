@@ -1,6 +1,6 @@
 import unittest
 
-from verification import traces
+import traces
 
 
 def _check(rule, plan, observed, certificates=None):

@@ -1,8 +1,7 @@
 """Bind rule IDs to the principal conclusions of their models, not to supporting lemmas."""
 from primitives import nonblank
 from policy import render
-from verification import timing
-from verification.traces import THEOREMS
+from traces import THEOREMS, TIMING_CHECKS
 
 
 # (input route, additional conclusions...). Typed observations already name
@@ -305,7 +304,7 @@ def _conclusions(rid, rule, *, raw=False):
     if via == "model":
         if "computed" in model:
             raise ValueError(f"{rid}: an abstract model cannot have a computed check")
-    elif "computed" not in model and (via not in _COMPUTATIONS or rid in timing.CHECKS or rid == "state-consistent-help"):
+    elif "computed" not in model and (via not in _COMPUTATIONS or rid in TIMING_CHECKS or rid == "state-consistent-help"):
         raise ValueError(f"{rid}: model needs its own computed comparison")
     for field, text in model.items():
         if "{" in text or "}" in text:

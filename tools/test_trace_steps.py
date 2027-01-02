@@ -2,8 +2,7 @@ import unittest
 
 from primitives import parse_json
 from policy import LIMITS
-from verification.trace_steps import CHECKS
-from verification.traces import check
+from traces import STEP_CHECKS as CHECKS, check
 
 
 def _passes(kind, plan, **observed):

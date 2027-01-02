@@ -1,19 +1,18 @@
 """Finite Python/Lean agreement checks, not proofs of Python, perception or submitted evidence."""
 from fractions import Fraction
-from itertools import chain, combinations, product
+from itertools import chain, combinations, pairwise, product
 from math import comb, nextafter
 
-from primitives import _MISSING, nonblank as text
+from primitives import _MISSING, nonblank as text, px_deg
 import profile_checks
 import calculus
 import formal_graph
-import formal_profile
-import formal_target
+import graphcheck
 import measure
 import policy
+import traces
 from decisions import _CONTEXT, _STYLES, context_from, look_of, select
-from lean_emit import _bool, _examples, _rational, _term, example
-from verification import graphcheck, traces
+from lean_emit import _bool, _examples, _rat, _rational, _term, example
 
 
 # Bind the model to adopted rules, not to an arbitrary catalog of the same size.
@@ -343,9 +342,111 @@ def _calculi():
     yield "pairOrderPreserved 2 1", "false"
 
 
+def _ids(values, ids):
+    return [ids.setdefault(value, len(ids)) for value in values]
+
+
+def _weights(face, requested):
+    def keys(field):
+        table = face.get(field)
+        return [(type(w), w) for w in table] if isinstance(table, dict) else []
+
+    used = [(type(w), w) for w in requested]
+    assets, stems = keys("assets"), keys("stem")
+    available = set(assets)
+    ok = bool(available) and available == set(stems) and available.issuperset(used)
+    ids = {}
+    return f"weightDomain {_ids(used, ids)} {_ids(assets, ids)} {_ids(stems, ids)}", _bool(ok)
+
+
+def _profile_cases(profile):
+    def numbers(values):
+        return "[" + ", ".join(map(_rat, values)) + "]"
+
+    limits = policy.LIMITS
+    roles = profile_checks.need(profile, "type_roles", profile_checks.mapping)
+    sans = profile_checks.need(profile, "fonts.sans", profile_checks.mapping)
+    mono = profile_checks.need(profile, "fonts.mono", profile_checks.mapping)
+    deg = px_deg(profile)
+    for caps, metric in ((False, "x_height"), (True, "cap_height")):
+        status, _ = profile_checks.size_floor(profile, caps)
+        sizes = (r["size"] for name, r in roles.items() if (r.get("case") == "upper" if caps else name == "body"))
+        floor = _term("angularFloor", limits["angle_deg"], Fraction(deg), sans[metric])
+        yield f"{floor} {numbers(sizes)}", _bool(status == "PASS")
+
+    lo, hi = limits["roles_min"], limits["roles_max"]
+    status, _ = profile_checks.role_count(profile)
+    yield f"{_term('roleCountOK', lo, hi)} {_ids(roles, {})}", _bool(status == "PASS")
+
+    status, _ = profile_checks.stem_floor(profile)
+    stems = ", ".join(f"({_rat(r['size'])}, {_rat(sans['stem'][r['weight']])})" for r in roles.values())
+    stem = _term("stemFloor", limits["stem_px"], profile["display"]["dpr_min"])
+    yield f"{stem} [{stems}]", _bool(status == "PASS")
+    yield _weights(sans, (r["weight"] for r in roles.values()))
+    yield _weights(mono, ())
+
+    x, m = _rational(sans["x_height"]), _rational(profile_checks.need(mono, "x_height"))
+    cap, ascent, descent = (_rational(profile_checks.need(sans, key)) for key in ("cap_height", "ascent", "descent"))
+    factor = x / m
+    offset = (cap - ascent + descent) / 2
+    floors = profile_checks.zoom_floors(profile)
+    slots = numbers(profile["zoom"]["slots"])
+    for name, role in roles.items():
+        size = _rational(role["size"])
+        yield _term("inlineMono", size, x, m), _rat(size * factor)
+        yield _term("capOffset", size, cap, ascent, descent), _rat(size * offset)
+        slot = floors[name]
+        yield f"firstAdequate {_rat(size)} {slots}", "none" if slot is None else f"some {_rat(slot)}"
+
+    status, _ = profile_checks.polarity(profile)
+    ink = Fraction(policy.luminance(profile["color"]["dark"]["ink"]))
+    band = _rat(limits["ink_min"]), _rat(limits["ink_max"])
+    yield f"withinBounds ({band[0]}, {band[1]}) {_rat(ink)}", _bool(status == "PASS")
+    for theme in ("dark", "light"):
+        surfaces = profile_checks.palette(profile, theme)["surfaces"]
+        levels = (Fraction(policy.luminance(surfaces[key])) for key in profile_checks.SURFACE_LEVELS)
+        for a, b in pairwise(levels):
+            yield _term("axisGap", a, b), _rat(abs(a - b))
+
+    status, _ = profile_checks.card_height(profile)
+    cards = ", ".join(map(numbers, profile["card"]["anatomy"].values()))
+    yield f"cardGrid {_rat(profile['grid']['unit'])} [{cards}]", _bool(status == "PASS")
+
+    status, _ = profile_checks.z_order(profile)
+    ids = {}
+    required = _ids(profile_checks.Z_ORDER, ids)
+    yield f"layerOrderOK {required} {_ids(profile['depth']['z_order'], ids)}", _bool(status == "PASS")
+
+    status, _ = profile_checks.shortcuts(profile)
+    keys = map(profile_checks.shortcut_key, profile["shortcuts"].values())
+    yield f"distinctKeys {_ids(keys, {})}", _bool(status == "REVIEW")
+
+
+def _floors(targets):
+    pointer, touch = policy.LIMITS["pointer_px"], policy.LIMITS["touch_px"]
+    pol = f"({_rat(pointer)}, {_rat(touch)})"
+    local = pol if targets is None else (
+        f"({_rat(targets.get('pointer_min', pointer))}, {_rat(targets.get('touch_min', touch))})")
+    return f"{pol} {local}"
+
+
+def _option(value):
+    return "none" if value is None else f"(some {_rat(value)})"
+
+
+def _target_cases(profile):
+    targets = profile.get("targets")
+    for touch in (False, True):
+        minimum = policy.target_minimum(targets, touch=touch)
+        yield f"targetMinimum {_floors(targets)} {_bool(touch)}", _rat(minimum)
+        term = f"targetRow {_floors(targets)} {_bool(touch)}"
+        for cap in (minimum, nextafter(minimum, 0)):
+            yield f"{term} {_rat(cap)}", _option(minimum if minimum <= cap else None)
+
+
 def cases(rules, decisions, profile):
     yield from _examples(chain(_partition(rules, decisions), _selection(rules, decisions),
-                               _brief_policy(rules), _profile(profile), formal_target.cases(profile),
-                               formal_profile.cases(profile), _quantities(), _undo(), _calculi()))
+                               _brief_policy(rules), _profile(profile), _target_cases(profile),
+                               _profile_cases(profile), _quantities(), _undo(), _calculi()))
     yield from _move_examples()
     yield from _time_limits(rules)

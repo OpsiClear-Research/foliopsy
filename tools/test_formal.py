@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import formal
-from verification import traces
+import traces
 
 
 def diagnostic(data, severity="information"):

@@ -1,10 +1,10 @@
-"""Concrete editor traces verified directly through verification.graphcheck."""
+"""Concrete editor traces verified directly through graphcheck."""
 import unittest
 from copy import deepcopy
 from fractions import Fraction
 
 from formal_graph import crossing_measure, crossing_pairs, turns
-from verification import graphcheck
+import graphcheck
 
 
 def port(pid, side="out", data="number"):

@@ -18,6 +18,7 @@ from graphlib import TopologicalSorter
 from hashlib import sha256
 import importlib
 import json
+from operator import itemgetter
 import os
 from pathlib import Path
 import re
@@ -28,10 +29,11 @@ import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from types import MappingProxyType
 from typing import Any, BinaryIO
+from urllib.parse import quote
 import zlib
 
 import catalog
-import ontology_graph
+from ontology import _class_members
 import ontology_ir
 from primitives import parse_json
 
@@ -427,8 +429,96 @@ def _adjacency(edges: list[dict]) -> bytearray:
     return data
 
 
+def _graph_nodes(ont_data: dict) -> tuple[dict, list]:
+    entities = ont_data["entities"]
+    fields = {
+        "Caveat": (ont_data["caveats"], ("description", "unmask_action")),
+        "CheckMethod": (entities["checks"], ("definition", "name")),
+        "Decision": (entities["decisions"], ("intent", "priority", "remedy", "symptom")),
+        "Element": (entities["elements"], ("definition", "name")),
+        "EpistemicTier": (ont_data["raw_vocabularies"]["tiers"], ("label", "override_when")),
+        "EvidenceSource": (entities["evidence_sources"], ("cite", "claim", "kind", "scope", "verify")),
+        "FailureMechanism": (ont_data["mechanisms"], ("discriminating_test", "name", "remedy", "summary")),
+        "Look": (entities["looks"], ("beware", "means", "name")),
+        "Principle": (entities["principles"], ("definition", "name")),
+        "Rule": (entities["rules"], ("level", "title")),
+    }
+    labels = {
+        "AxiomFamily": entities["axioms"],
+        "EvidenceKind": entities["evidence_kinds"],
+        "ProofCeiling": entities["proof_ceilings"],
+        "VerificationCalculus": entities["verification_calculi"],
+    }
+    nodes = {}
+    evidences = []
+    for kind, keys in _class_members(ont_data, ont_data["tbox_engine"]).items():
+        for key in keys:
+            node = {}
+            if kind in fields:
+                records, names = fields[kind]
+                record = records[key.removeprefix("caveat:") if kind == "Caveat" else key]
+                node["attrs"] = {name: record[name] for name in names if name in record}
+            elif kind in labels:
+                node["attrs"] = {"label": labels[kind][key]}
+            if kind == "EvidenceSource":
+                eid = f"evidence:{key}"
+                evidences.append({
+                    "authority": "hypothesis",
+                    "id": eid,
+                    "locator": {"file": "graph/evidence.yaml", "kind": "span"},
+                    "origin": "declared",
+                    "record_id": key,
+                    "revision": "original",
+                    "status": "observed",
+                })
+                node["evidence_ids"] = [eid]
+            node["id"] = key if kind == "Rule" else f"{kind}:{key}"
+            node["kind"] = kind
+            nodes[kind, key] = node
+    return nodes, evidences
+
+
+def build_graph(ont_data: dict, ontology_sha256: str) -> dict:
+    """Bind the loaded rulebook facts to the native ontology's semantic digest."""
+    nodes, evidences = _graph_nodes(ont_data)
+    relations = ont_data["tbox_engine"].relations
+    roles = {
+        (mid, rid): role
+        for mid, mechanism in ont_data["mechanisms"].items()
+        for role in ("primary", "secondary", "necessary")
+        for rid in mechanism[role]
+    }
+    edges = []
+    for src, kind, dst in set(ont_data["triples"]):
+        relation = relations[kind]
+        target = nodes[relation["range"], dst]
+        edge = {}
+        if kind == "manifests_as":
+            edge["attrs"] = {"role": roles[src, dst]}
+        elif kind == "entails_prerequisite":
+            edge["attrs"] = {"reason": ont_data["prerequisites"]["reasons"][src, dst]}
+        edge["dst"] = target["id"]
+        if kind == "cited_by":
+            edge["evidence_ids"] = target["evidence_ids"]
+        edge["id"] = f"{kind}/{quote(src, safe=':')}/{quote(dst, safe=':')}"
+        edge["kind"] = kind
+        edge["src"] = nodes[relation["domain"], src]["id"]
+        edges.append(edge)
+
+    by_id = itemgetter("id")
+    edges.sort(key=by_id)
+    evidences.sort(key=by_id)
+    return {
+        "edges": edges,
+        "evidences": evidences,
+        "graph_id": "foliopsy.rulebook",
+        "nodes": sorted(nodes.values(), key=by_id),
+        "ontology_sha256": ontology_sha256,
+    }
+
+
 def _graph_streams(ont_data: dict, semantic: str) -> tuple[bytes, bytearray]:
-    graph = ontology_graph.build_graph(ont_data, semantic)
+    graph = build_graph(ont_data, semantic)
     if graph.get("ontology_sha256") != semantic:
         raise ValueError("Graph does not reference the ontology's semantic digest")
     raw = encode(graph)
@@ -1316,7 +1406,7 @@ def diff_on2(
         if "graph" in arc.entries and arc.entries["graph"].kind == "graph":
             old_graph = parse_json(arc.read("graph"))
             new_sem = binding["semantic_sha256"] if binding else old_graph.get("ontology_sha256", "")
-            new_graph = ontology_graph.build_graph(new_ont_data, new_sem)
+            new_graph = build_graph(new_ont_data, new_sem)
             old_nodes = {n["id"]: n for n in old_graph.get("nodes") or ()}
             new_nodes = {n["id"]: n for n in new_graph["nodes"]}
             old_edges = {e["id"]: e for e in old_graph.get("edges") or ()}

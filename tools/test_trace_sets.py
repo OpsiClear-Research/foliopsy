@@ -1,8 +1,7 @@
 import unittest
 
 import formal
-from verification.trace_sets import CHECKS
-from verification.traces import check
+from traces import SET_CHECKS as CHECKS, check
 
 
 def passes(kind, plan, observed):

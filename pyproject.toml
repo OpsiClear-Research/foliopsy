@@ -29,7 +29,7 @@ foliopsy = [
     "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
     "graph/*.yaml", "graph/ontology.on2.json", "profiles/default.yaml", "EpistemicKernel.lean", "Foliopsy.lean",
-    "tools/*.py", "tools/*.js", "tools/verification/*.py",
+    "tools/*.py", "tools/*.js",
 ]
 
 [tool.setuptools.exclude-package-data]

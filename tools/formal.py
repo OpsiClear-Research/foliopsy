@@ -15,10 +15,10 @@ SOURCES = (
     "lean-toolchain", "lakefile.toml", "EpistemicKernel.lean", "Foliopsy.lean",
     "tools/primitives.py", "tools/lean_emit.py", "tools/tbox.py", "tools/catalog.py",
     "tools/formal.py",
-    "tools/formal_cases.py", "tools/formal_graph.py", "tools/formal_profile.py", "tools/formal_target.py",
+    "tools/formal_cases.py", "tools/formal_graph.py",
     "tools/ontology.py", "tools/calculus.py",
     "tools/model_checks.py",
-    "tools/verification/traces.py", "tools/verification/trace_sets.py", "tools/verification/trace_steps.py",
+    "tools/traces.py",
 )
 _CERTIFICATE = re.compile(r"example : (\S.* = .*\S) := by decide \+kernel")
 _NOT_TERM = re.compile(r"[\x00-\x1f;]|:=|--|/-|-/|\bby\b")
@@ -185,14 +185,12 @@ def verify(rules, decisions, profile, *, certificates=(), dependencies=None) -> 
 
 def _trace_schema(rid, rule):
     from policy import LIMITS
-    from verification import timing, traces
-    from verification.trace_sets import KEEP_ALL, VISIBLE_ALL
-    from verification.trace_steps import COUNT_BOUNDS, UNSIGNED_RANGES
+    import traces
 
     via = rule["model"]["via"]
     constraints = []
     details = {}
-    if rid in timing.CHECKS:
+    if rid in traces.TIMING_CHECKS:
         constraints.append("timing")
         if rid == "time-flashing":
             plan_keys = ["start_s"]
@@ -210,7 +208,7 @@ def _trace_schema(rid, rule):
     elif via == "projection":
         plan_keys = ["source", "hidden"]
         observed_keys = ["visible"]
-        if rid in VISIBLE_ALL:
+        if rid in traces.VISIBLE_ALL:
             constraints.append("VISIBLE_ALL")
             details["hidden_must_be_empty"] = True
     elif via == "order":
@@ -222,7 +220,7 @@ def _trace_schema(rid, rule):
     elif via == "preserve":
         plan_keys = ["before", "keep", "omit"]
         observed_keys = ["after"]
-        if rid in KEEP_ALL:
+        if rid in traces.KEEP_ALL:
             constraints.append("KEEP_ALL")
             details["omit_must_be_empty"] = True
     elif via == "transition":
@@ -234,11 +232,11 @@ def _trace_schema(rid, rule):
     elif via == "range":
         plan_keys = ["min", "max"]
         observed_keys = ["values"]
-        if rid in COUNT_BOUNDS:
+        if rid in traces.COUNT_BOUNDS:
             constraints.append("COUNT_BOUNDS")
-            lo, hi = COUNT_BOUNDS[rid]
+            lo, hi = traces.COUNT_BOUNDS[rid]
             details["bounds"] = [lo, hi]
-        elif rid in UNSIGNED_RANGES:
+        elif rid in traces.UNSIGNED_RANGES:
             constraints.append("UNSIGNED_RANGES")
             details["nonnegative"] = True
     elif via == "scale":
@@ -260,7 +258,7 @@ def _trace_schema(rid, rule):
 
 def _trace_catalog(rules):
     from catalog import adopted
-    from verification import traces
+    import traces
 
     catalog = {}
     for rid in sorted(rules):
@@ -284,7 +282,7 @@ def _trace_catalog(rules):
 def _trace_results(rules, plan, observed, certificates):
     from catalog import adopted
     from model_checks import computation
-    from verification import traces
+    import traces
 
     if not isinstance(plan, dict) or not plan or not isinstance(observed, dict) or plan.keys() != observed.keys():
         raise ValueError("plan and observations must name exactly the same nonempty set of rule IDs")
