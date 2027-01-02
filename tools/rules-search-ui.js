@@ -6,7 +6,7 @@
   if (!core || !data || !openButton) return;
 
   const { indexed, includesAll, ruleFields, caseEntry, searchDialog } = core;
-  const domains = data.domains.map(([, name]) => ({ name }));
+  const domains = data.domains.map(([key, name]) => ({ key, name }));
 
   // Build <dialog id="rule-index"> outside <main> so no-JS directory checks remain clean.
   const dialog = document.createElement('dialog');
@@ -125,14 +125,14 @@
   }
 
   function pointTo({ link }, [product, anchor, title]) {
-    link.href = `examples.html#${anchor}`;
+    link.href = `examples-${domains[product].key}.html#${anchor}`;
     link.firstChild.data = `View ${domains[product].name} example`;
     link.lastElementChild.textContent = title;
   }
 
   function casesFor() {
     return data.cases.map(([anchor, product, kicker, topic, title, lead, text]) =>
-      caseEntry(domains[product], anchor, kicker, topic, title, lead, text, `examples.html#${anchor}`));
+      caseEntry(domains[product], anchor, kicker, topic, title, lead, text, `examples-${domains[product].key}.html#${anchor}`));
   }
 
   const storageKey = `foliopsy:rules-search:v1:${location.pathname}`;
@@ -162,7 +162,7 @@
   openButton.addEventListener('click', () => openIndex(openButton));
 
   dialog.addEventListener('click', event => {
-    if (event.target.closest('a[href^="examples.html#"]')) {
+    if (event.target.closest('a[href^="examples-"]')) {
       rememberScroll();
       navigating = true;
       history.replaceState({ ...history.state, searchOpen: true }, '');

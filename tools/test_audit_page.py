@@ -837,7 +837,7 @@ class WebKitTests(Page):
 
     def test_going_back_in_the_reader_returns_to_the_link_that_was_pressed(self):
         # In a new page each time, because the reader ignores a second press on a link within half a second.
-        self.open(self.browser, url=(ROOT / "views/examples.html").as_uri() + "#ehr-color-contrast")
+        self.open(self.browser, url=(ROOT / "views/examples-ehr.html").as_uri() + "#ehr-color-contrast")
         lesson = self.page.locator("#ehr-color-contrast")
         lesson.get_by_text("Fix, reasons and sources", exact=True).click()
         source = lesson.get_by_role("link", name="WCAG 2.2 SC 1.4.3 (AA)", exact=True)

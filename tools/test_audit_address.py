@@ -718,7 +718,7 @@ class PageTests(Page):
         # Only our own markup: links to rules, and pictures in the preview.
         self.assertEqual(self.page.locator("#findings :is(img, script, iframe), #measured *:not(strong)").count(), 0)
         for link in self.page.locator("#findings a").all():
-            self.assertRegex(link.get_attribute("href"), r"^views/examples\.html#ehr-[a-z-]+$")
+            self.assertRegex(link.get_attribute("href"), r"^views/examples-(?:ehr|rail|shop|studio)\.html#[a-z0-9-]+$")
         named = self.page.locator("#findings li", has_text="can’t say what it’s for").locator("bdi")
         shown = named.all_inner_texts()
         self.assertIn("“evil words”", shown)
@@ -735,7 +735,7 @@ class PageTests(Page):
         self.page.locator('#results a[href="#full-audit"]').press("Enter")
         self.page.wait_for_url("**/audit.html#full-audit")
         self.page.locator("#findings a").first.press("Enter")
-        self.page.wait_for_url("**/views/examples.html*")
+        self.page.wait_for_url("**/views/examples-*.html*")
         self.page.go_back()
         self.expect("#findings").to_contain_text("No text alternative")
         self.assertEqual(self.page.locator("#findings").inner_text(), found)

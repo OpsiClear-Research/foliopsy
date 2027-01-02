@@ -188,10 +188,10 @@ In `check --json`, each entry in `findings` keeps its measured `status`. Read `d
 
 For **every rule and example**, use `uv run foliopsy explain RULE_ID` to check when it applies, its [tier](constitution.md#epistemic-tiers), level, exceptions and test. Read Do/Avoid pairs, variants, screens and journeys for the task and consequence, not as templates. A local `should` may yield to a documented trade-off. Intent alone never overrides an applicable `must`.
 
-- **Grey button:** [inactive controls](../views/examples.html#shop-state-disabled-reason) are excepted from [text](https://www.w3.org/TR/WCAG22/#contrast-minimum) and [non-text](https://www.w3.org/TR/WCAG22/#non-text-contrast) contrast minima only while inactive. Check native state and actual keyboard and pointer behaviour. Grey paint or `aria-disabled="true"` alone proves nothing. Check the enabled button and the explanation of what unlocks it separately.
+- **Grey button:** [inactive controls](../views/examples-shop.html#shop-state-disabled-reason) are excepted from [text](https://www.w3.org/TR/WCAG22/#contrast-minimum) and [non-text](https://www.w3.org/TR/WCAG22/#non-text-contrast) contrast minima only while inactive. Check native state and actual keyboard and pointer behaviour. Grey paint or `aria-disabled="true"` alone proves nothing. Check the enabled button and the explanation of what unlocks it separately.
 - **Muted text:** keep the hierarchy, but meet the applicable contrast minimum for secondary text, instructions and placeholders. A watermark is decorative only if it conveys nothing needed.
 - **Spacing and overlap:** a generous gap may separate groups; a badge may belong on an icon. Check ownership, clipping, focus and hit areas after reflow and text enlargement before closing the gap or moving the badge.
-- **[Inline targets](../views/examples.html#shop-state-target-size--inline-link):** a link in a sentence can stay small. An independent refund action doesn't inherit that exception from `display: inline`. Test actual hit areas, neighbours and supported inputs against the [applicable floors](guide.md#can-a-compact-row-still-work).
+- **[Inline targets](../views/examples-shop.html#shop-state-target-size--inline-link):** a link in a sentence can stay small. An independent refund action doesn't inherit that exception from `display: inline`. Test actual hit areas, neighbours and supported inputs against the [applicable floors](guide.md#can-a-compact-row-still-work).
 
 Record your decision and evidence **alongside** the raw report. Neither an exception nor a justified choice erases a finding, changes counts or verifies a rule. A screenshot cannot establish behaviour; a successful action cannot establish comprehension. Get a trace or human trials as the [proof ceiling](constitution.md#three-layer-architecture) requires. After a change, remeasure the same states and check that the intended distinction still works.
 
@@ -359,7 +359,7 @@ Name every repeated mechanism once. Each must appear on both pages with at least
 
 ### Motion and reversal
 
-In this synthetic `time-motion` example, `before` is the approved **instant end state**, not the state before expanding [appointment details](../views/examples.html#ehr-time-motion). Compare the same checkpoint after the same actions with reduced motion. Keep every functional key and omit none.
+In this synthetic `time-motion` example, `before` is the approved **instant end state**, not the state before expanding [appointment details](../views/examples-ehr.html#ehr-time-motion). Compare the same checkpoint after the same actions with reduced motion. Keep every functional key and omit none.
 
 `PLAN.json`:
 

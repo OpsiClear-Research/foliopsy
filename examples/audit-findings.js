@@ -508,7 +508,8 @@ window.AuditFindings = (() => {
   }
 
   // Without generated metadata the reader still resolves legacy EHR fragments.
-  const anchor = rule => `views/examples.html#${window.AuditMeta?.anchors[rule] || `ehr-${rule}`}`;
+  const examplePage = id => /^(ehr|shop|studio)-/.test(id) ? `views/examples-${RegExp.$1}.html#${id}` : `views/examples-rail.html#${id}`;
+  const anchor = rule => examplePage(window.AuditMeta?.anchors[rule] || `ehr-${rule}`);
   function ruleMeta(rule) {
     const entry = window.AuditMeta?.meta[rule];
     if (!entry) return '';

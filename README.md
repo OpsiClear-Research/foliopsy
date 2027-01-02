@@ -94,8 +94,8 @@ With UI extraction enabled, `compare`, `diagnose` and `verify-fix` replay `--liv
 
 Two fictional patients are called Mira Bell. You need to save a note to record **D-1042**.
 
-1. **Measure it.** The record number is `#999999` on white, a contrast of **2.85:1**. The [contrast rule](https://opsiclear-research.github.io/foliopsy/views/examples.html#ehr-color-contrast) needs **4.5:1**. `#555555` gives **7.46:1**.
-2. **Check the task.** A readable number can still belong to the wrong person. [Compare the two charts](https://opsiclear-research.github.io/foliopsy/views/examples.html#ehr-screen-economy).
+1. **Measure it.** The record number is `#999999` on white, a contrast of **2.85:1**. The [contrast rule](https://opsiclear-research.github.io/foliopsy/views/examples-ehr.html#ehr-color-contrast) needs **4.5:1**. `#555555` gives **7.46:1**.
+2. **Check the task.** A readable number can still belong to the wrong person. [Compare the two charts](https://opsiclear-research.github.io/foliopsy/views/examples-ehr.html#ehr-screen-economy).
 3. **Practise the recovery.** [Save the note to the right chart](https://opsiclear-research.github.io/foliopsy/examples/ehr.html).
 
 This is interface practice, not clinical advice.

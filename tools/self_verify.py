@@ -150,6 +150,10 @@ SELF_PAGES: tuple[tuple[str, str], ...] = (
     ("state:rules", "views/rules.html"),
     ("state:cases", "views/cases.html"),
     ("state:examples", "views/examples.html"),
+    ("state:examples-ehr", "views/examples-ehr.html"),
+    ("state:examples-rail", "views/examples-rail.html"),
+    ("state:examples-shop", "views/examples-shop.html"),
+    ("state:examples-studio", "views/examples-studio.html"),
     ("state:references", "views/references.html"),
     ("state:lean", "views/lean.html"),
 )
@@ -623,7 +627,7 @@ async def _audit_surfaces(browser, root, bounds, adopted_ids, intents_doc, pixel
             continue
         report = await _inspect_page_shared(
             browser, str(target), str(root), bounds, pixels=pixels,
-            timeout_s=360.0 if rel == "views/examples.html" else 240.0,
+            timeout_s=240.0,
         )
         checks[state_id] = report["findings"]
         if rel == "index.html":

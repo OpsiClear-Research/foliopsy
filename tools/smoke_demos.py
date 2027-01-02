@@ -10,7 +10,7 @@ from urllib.parse import quote
 from playwright.sync_api import expect, sync_playwright
 
 from policy import LIMITS, contrast
-from smoke import AUDIT, CASES, GUIDE, HOME, REPO, ROOT, RULES, site_links, switch_domain
+from smoke import AUDIT, CASES, GUIDE, GUIDE_HUB, HOME, REPO, ROOT, RULES, example_href, guide_for, guide_url, site_links, switch_domain
 
 DEMOS = (ROOT / "examples").as_uri()
 PHONE = {'width': 320, 'height': 720}
@@ -143,7 +143,8 @@ def public_pages():
 def headers(page):
     """Every page of the site carries the same header. Study material carries none."""
     current = {HOME: ('Foliopsy', 'page'), AUDIT: ('Audit', 'page'), RULES: ('Rules', 'page'),
-               CASES: ('Cases', 'page'), GUIDE: ('Rules', 'location'),
+               CASES: ('Cases', 'page'), GUIDE_HUB: ('Rules', 'location'),
+               **{guide_url(d): ('Rules', 'location') for d in ('ehr', 'rail', 'shop', 'studio')},
                (ROOT / 'views/references.html').as_uri(): ('Reference', 'location'),
                (ROOT / 'views/lean.html').as_uri(): ('Reference', 'location'),
                (ROOT / 'views/constitution.html').as_uri(): ('Reference', 'page')}
@@ -171,7 +172,9 @@ def style_sources():
     fonts = '>\n' + (ROOT / 'fonts/roboto.js').read_text(encoding='utf-8') + '</script>'
     allowed = base64.b64encode(hashlib.sha256(fonts[1:-len('</script>')].encode()).digest()).decode()
     assert f"script-src 'self' 'sha256-{allowed}';" in (ROOT / 'audit.html').read_text(encoding='utf-8'), f'audit.html must allow sha256-{allowed}'
-    for path in pages + [ROOT / name for name in ('index.html', 'audit.html', 'views/rules.html', 'views/cases.html', 'views/examples.html')]:
+    for path in pages + [ROOT / name for name in (
+            'index.html', 'audit.html', 'views/rules.html', 'views/cases.html', 'views/examples.html',
+            'views/examples-ehr.html', 'views/examples-rail.html', 'views/examples-shop.html', 'views/examples-studio.html')]:
         text = path.read_text(encoding='utf-8')
         before, found, _ = text.partition(fonts)
         assert found and 'site.css">' in before, f'{path.name} must have fonts/roboto.js as it is, after site.css'
@@ -306,9 +309,12 @@ def design_system(page):
     control_states(page)
     missing_files(page)
     unseen_press(page)
-    views = [(url, None) for url in public_pages() if url != GUIDE]
-    views += [(AUDIT, audited), (RULES + '?find=rules', None)] + [(GUIDE + anchor, None) for anchor in (
-        '#ehr-color-contrast', '#ehr-screen-economy', '#ehr-journey', '?find=rules')] + [
+    skip_urls = {GUIDE_HUB, *(guide_url(d) for d in ('ehr', 'rail', 'shop', 'studio'))}
+    views = [(url, None) for url in public_pages() if url not in skip_urls]
+    views += [(AUDIT, audited), (RULES + '?find=rules', None)] + [
+        (guide_url('ehr') + anchor, None) for anchor in (
+            '#ehr-color-contrast', '#ehr-screen-economy', '#ehr-journey', '?find=rules')] + [
+        (guide_url('shop') + '#shop-color-contrast', None),
         ((ROOT / 'views/references.html').as_uri() + '#evidence-wcag-1.4.3', None),
         ((ROOT / 'views/lean.html').as_uri(), None),
         ((ROOT / 'views/constitution.html').as_uri(), None)]
@@ -531,9 +537,9 @@ def introduction(page, *, interactive):
         expect(page.locator('input:visible')).to_have_count(0)
     fallback, destination = (('Search all rules', 'views/rules.html?find=rules') if interactive
                              else ('Browse all topics', 'views/rules.html'))
-    for name, href in [('Why do I tap the wrong button?', 'views/examples.html#ehr-state-target-size'),
-                       ('Why can’t I see keyboard focus?', 'views/examples.html#ehr-state-focus-visible'),
-                       ('Could a retry charge me twice?', 'views/examples.html#shop-state-duplicate-submission'),
+    for name, href in [('Why do I tap the wrong button?', 'views/examples-ehr.html#ehr-state-target-size'),
+                       ('Why can’t I see keyboard focus?', 'views/examples-ehr.html#ehr-state-focus-visible'),
+                       ('Could a retry charge me twice?', 'views/examples-shop.html#shop-state-duplicate-submission'),
                        (fallback, destination),
                        ('Explore cases', 'views/cases.html'),
                        ('Reference & proofs', 'views/constitution.html')]:
@@ -542,9 +548,10 @@ def introduction(page, *, interactive):
     if not interactive:
         page.get_by_role('link', name='Foliopsy', exact=True).press('Enter')
         page.get_by_role('link', name='Could a retry charge me twice?', exact=True).press('Enter')
-        expect(page).to_have_url(GUIDE + '#shop-state-duplicate-submission')
+        expect(page).to_have_url(guide_for('shop-state-duplicate-submission'))
         expect(page.locator('#shop-state-duplicate-submission h2')).to_be_in_viewport()
         enter(page, '#shop-state-duplicate-submission .basis-link')
+        expect(page).to_have_url(guide_url('ehr') + '#basis-state-duplicate-submission')
         expect(page.locator('#basis-state-duplicate-submission .verification')).to_be_in_viewport()
 
 
@@ -675,15 +682,21 @@ def sample_findings(page):
 
     # Each rule a finding can name has a link to an existing lesson under the same name.
     names = page.evaluate('Object.entries(AuditFindings.titles)')
-    rules = {(f'views/examples.html#ehr-{rule}', name) for rule, name in names}
+    rules = {(page.evaluate('r => AuditFindings.anchor(r)', rule), name) for rule, name in names}
     assert {tuple(row['rule']) for row in ruled} <= rules, rows
     guide = page.context.browser.new_page(offline=True)
-    guide.goto(GUIDE)
-    titles = dict(guide.locator('.lesson').evaluate_all("""lessons => lessons.flatMap(lesson => {
-        const title = lesson.querySelector('.rule-title').textContent;
-        return [lesson.id, ...Array.from(lesson.querySelectorAll(':scope > .example-origin'), el => el.id)]
-            .map(id => ['views/examples.html#' + id, title]);
-    })"""))
+    titles = {}
+    for dom in ('ehr', 'rail', 'shop', 'studio'):
+        guide.goto(guide_url(dom))
+        titles.update(guide.locator('.lesson').evaluate_all("""(lessons, dom) => lessons.flatMap(lesson => {
+            const title = lesson.querySelector('.rule-title').textContent;
+            return [lesson.id, ...Array.from(lesson.querySelectorAll(':scope > .example-origin'), el => el.id)]
+                .map(id => {
+                    const m = /^(ehr|shop|studio)-/.exec(id);
+                    const target = m ? `views/examples-${m[1]}.html#${id}` : `views/examples-rail.html#${id}`;
+                    return [target, title];
+                });
+        })""", dom))
     guide.goto(RULES)
     total = guide.locator('main .goal li[id^="rule-"]').count()
     assert guide.locator('#look-monochrome').count() == 1
@@ -905,7 +918,7 @@ def audit_without_script(page):
 def contrast_review(page, product, *, interactive):
     prefix = '' if product == 'rail' else product + '-'
     lesson = prefix + 'color-contrast'
-    expect(page).to_have_url(GUIDE + '#' + lesson)
+    expect(page).to_have_url(guide_for(lesson))
     site_links(page, 'Rules', 'location')
     expect(page.locator(f'#{lesson} h2')).to_be_in_viewport()
     basis = page.locator('#basis-color-contrast')
@@ -924,14 +937,20 @@ def contrast_review(page, product, *, interactive):
     page.go_back()
     if interactive:
         expect(citation).to_be_focused()
+        expect(page).to_have_url(guide_for(lesson))
     else:
         expect(summary).to_be_visible()
-    expect(page).to_have_url(GUIDE + '#' + lesson)
+        if product != 'ehr':
+            expect(page).to_have_url(guide_url('ehr') + '#basis-color-contrast')
+            page.go_back()
+            expect(page).to_have_url(guide_for(lesson))
+        else:
+            expect(page).to_have_url(guide_for(lesson))
 
     screen, journey = prefix + 'screen-economy', prefix + 'journey'
     for source, target in [(lesson, screen), (screen, journey)]:
         enter(page, f'#{source} a[href="#{target}"]')
-        expect(page).to_have_url(GUIDE + '#' + target)
+        expect(page).to_have_url(guide_for(target))
         heading = page.locator('.subject h1' if interactive else f'#{target} h2')
         if interactive:
             site_links(page, 'Cases', 'location')
@@ -942,7 +961,7 @@ def contrast_review(page, product, *, interactive):
     expect(page.locator(f'#{journey} .try-demo')).to_have_attribute('href', '../examples/' + demo)
     enter(page, f'#{journey} .try-demo')
     expect(page).to_have_url(f'{DEMOS}/{demo}')
-    expect(page.locator('[data-return]')).to_have_attribute('href', '../views/examples.html#' + journey)
+    expect(page.locator('[data-return]')).to_have_attribute('href', '../' + f'views/{example_href(journey)}')
     site_links(page, 'Cases', 'location')
 
 
@@ -969,7 +988,7 @@ def chart_review(page, *, interactive):
     else:
         shows(page, '.work', 'Nothing saved', 'D-2071 stays unchanged')
         enter(page, '[data-return]')
-    expect(page).to_have_url(GUIDE + '#ehr-journey')
+    expect(page).to_have_url(guide_for('ehr-journey'))
     expect(page.locator('.subject h1' if interactive else '#ehr-journey h2')).to_be_in_viewport()
     if interactive:
         enter(page, '#example-link')
@@ -984,7 +1003,7 @@ def ticket_review(page):
     rule = page.locator('#rule-color-contrast')
     expect(rule).to_be_in_viewport()
     rule.get_by_role('link').press('Enter')
-    expect(page).to_have_url(GUIDE + '#ehr-color-contrast')
+    expect(page).to_have_url(guide_for('ehr-color-contrast'))
     switch_domain(page, 'rail')
     contrast_review(page, 'rail', interactive=True)
     enter(page, '#reconnect', '#check-seats')
@@ -1287,10 +1306,10 @@ def story_symptom(page):
     page.goto(HOME)
     follow(page, 'Find a rule', RULES, 'Rules', 'page')
     page.get_by_text('People tap the wrong button.', exact=True).press('Enter')
-    follow(page, title, GUIDE + '#ehr-state-target-size', 'Rules', 'location')
+    follow(page, title, guide_for('ehr-state-target-size'), 'Rules', 'location')
     # The symptom is still open on the way back.
     page.go_back()
-    follow(page, title, GUIDE + '#ehr-state-target-size', 'Rules', 'location')
+    follow(page, title, guide_for('ehr-state-target-size'), 'Rules', 'location')
     lesson_shown(page, title)
     follow(page, 'Audit', AUDIT, 'Audit', 'page')
     audited(page)
@@ -1303,7 +1322,7 @@ def story_trust(page):
     page.get_by_role('slider', name='Darken the record number').press('Home')
     reading(page, 153, 2.85, 'Below minimum')
     expect(page.get_by_role('link', name='View on GitHub', exact=True)).to_have_attribute('href', REPO)
-    follow(page, 'Read the contrast rule', GUIDE + '#ehr-color-contrast', 'Rules', 'location')
+    follow(page, 'Read the contrast rule', guide_for('ehr-color-contrast'), 'Rules', 'location')
     lesson = lesson_shown(page, 'Keep text readable against its background')
     follow(page, 'WCAG 2.2 SC 1.4.3 (AA)', (ROOT / 'views/references.html').as_uri() + '#evidence-wcag-1.4.3', 'Reference', 'location', within=lesson)
     shows(page, '.reference:has(:target)', 'Limits:')
@@ -1315,7 +1334,7 @@ def story_existing_page(page):
     page.goto(HOME)
     follow(page, 'Audit a design', AUDIT, 'Audit', 'page', within=page.locator('.manifesto'))
     audited(page)
-    follow(page, title, GUIDE + '#ehr-color-contrast', 'Rules', 'location')
+    follow(page, title, guide_for('ehr-color-contrast'), 'Rules', 'location')
     lesson_shown(page, title)
     page.go_back()
     audit_result(page, back=title)
@@ -1334,7 +1353,7 @@ def story_existing_page(page):
     assert '“Free Penguins”' in found(rows, 'Failed', '3.88:1')['where'], rows
     shows(public, '#measured', 'Lighthouse', FAULTY)
     shows(public, '#unmeasured', 'Not a pass')
-    follow(public, title, GUIDE + '#ehr-color-contrast', 'Rules', 'location')
+    follow(public, title, guide_for('ehr-color-contrast'), 'Rules', 'location')
     lesson_shown(public, title)
     public.go_back()
     assert audit_result(public, back=title) == rows
@@ -1346,12 +1365,12 @@ def story_practice(page):
     """S5: follow a worked case, practise it, and come back."""
     page.goto(HOME)
     follow(page, 'Cases', CASES, 'Cases', 'page')
-    follow(page, 'All 3 steps: Find the right chart', GUIDE + '#ehr-journey', 'Cases', 'location')
+    follow(page, 'All 3 steps: Find the right chart', guide_for('ehr-journey'), 'Cases', 'location')
     follow(page, 'Chart review: match D-1042 and save one note in the Medical EHR simulation',
            f'{DEMOS}/ehr.html?from=ehr-journey', 'Cases', 'location')
     enter(page, '#check-chart', '#choose-chart', '#chart-match', '#check-chart', '#save-note')
     shows(page, '#status', 'Saved to D-1042 only')
-    follow(page, 'Back to journey', GUIDE + '#ehr-journey', 'Cases', 'location')
+    follow(page, 'Back to journey', guide_for('ehr-journey'), 'Cases', 'location')
     follow(page, 'Cases', CASES, 'Cases', 'page')
 
 
@@ -1359,7 +1378,7 @@ def story_shared_link(page):
     """S7: open a colleague's link cold. See what it is, then reach the rule, Home and the repository."""
     title = 'Make controls big enough to tap or click'
     page.goto('about:blank')
-    page.goto(GUIDE + '#shop-state-target-size--mixed-input')
+    page.goto(guide_for('shop-state-target-size--mixed-input'))
     site_links(page, 'Rules', 'location')
     expect(lesson_shown(page, title).locator('.kicker .product')).to_have_text('Online shop')
     follow(page, 'Rules by symptom', RULES + '#rule-state-target-size', 'Rules', 'page')
@@ -1419,7 +1438,7 @@ def main():
             if product == 'ehr':
                 shows(plain, '.work', 'Mira Bell', '12 Feb 1988', 'D-1042', '3 Nov 1970', 'D-2071', 'Nothing saved')
             expect(plain.locator('button:visible, input:visible')).to_have_count(0)
-            expect(plain.locator('[data-return]:visible')).to_have_attribute('href', '../views/examples.html#' + anchor)
+            expect(plain.locator('[data-return]:visible')).to_have_attribute('href', '../views/' + example_href(anchor))
             open_cases(plain)
         audit_without_script(plain)
         plain.set_viewport_size(PHONE)
@@ -1475,22 +1494,22 @@ def main():
         page.emulate_media(forced_colors='active')
         for anchor, demo, product in [('shop-state-duplicate-submission', 'shop', 'Online shop'),
                                       ('state-direct-links', 'ehr', 'Rail')]:
-            page.goto(GUIDE + '#' + anchor)
+            page.goto(guide_for(anchor))
             destination = f'{demo}.html?from={anchor}'
             link = page.locator(f'#{anchor} .try-demo')
             expect(link).to_have_attribute('href', '../examples/' + destination)
             link.press('Enter')
             expect(page).to_have_url(f'{DEMOS}/{destination}')
             back = page.get_by_role('link', name='Back to the example', exact=True)
-            expect(back).to_have_attribute('href', '../views/examples.html#' + anchor)
+            expect(back).to_have_attribute('href', '../views/' + example_href(anchor))
             back.press('Enter')
-            expect(page).to_have_url(GUIDE + '#' + anchor)
+            expect(page).to_have_url(guide_for(anchor))
             expect(page.locator('#' + anchor + ' h2')).to_be_in_viewport()
             expect(page.locator('.steps')).to_have_accessible_name(f'Browse examples in {product}')
 
         for source in ('https%3A%2F%2Fexample.invalid', 'state-offline%23extra', 'state-offline&from=shop-journey'):
             page.goto(DEMOS + '/rail.html?from=' + source)
-            expect(page.locator('[data-return]:visible')).to_have_attribute('href', '../views/examples.html#journey')
+            expect(page.locator('[data-return]:visible')).to_have_attribute('href', '../views/examples-rail.html#journey')
         browser.close()
         assert not errors, errors
     dogfood_self_intents()

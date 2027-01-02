@@ -27,8 +27,9 @@ import catalog as _cat  # noqa: E402
 from catalog import GRAPH, ROOT, STATUSES, VIEWS, index, refs  # noqa: E402
 from views_html import (  # noqa: E402
     EXAMPLE_DOMAINS, OBLIGATIONS, SCREEN_TOPICS,
-    _audit_meta_js, _cases_directory, _constitution_page,
-    _example_anchor, _example_citations, _lean_page, _level,
+    _anchor_domain, _audit_meta_js, _cases_directory, _constitution_page,
+    _example_anchor, _example_citations, _example_href, _example_page,
+    _examples_hub_page, _lean_page, _level,
     _reference_link, _references_page, _rules_directory, _scoped_level,
     _source_name,
 )
@@ -169,80 +170,116 @@ def _compact_html(html):
     return "".join(part if i % 2 else re.sub(r">\n+<", "><", part) for i, part in enumerate(parts))
 
 
-def _dedup_svgs(html):
-    """Hoist repeated safe inline SVGs into the top <defs> sprite when net bytes decrease."""
-    marker = "</defs></svg>"
-    idx = html.find(marker)
-    if idx < 0:
-        marker = "</defs>\n</svg>"
-        idx = html.find(marker)
-    if idx < 0:
-        return html
-    head, body = html[:idx], html[idx + len(marker):]
-    svg_re = re.compile(r"<svg\b([^>]*)>(.*?)</svg>", re.S)
-
-    def eligible(attrs, inner):
-        vb = re.search(r'\bviewBox="([^"]+)"', attrs)
-        if not vb:
-            return None
-        if any(bad in inner for bad in ("id=", "url(#", "class=", "<svg", "<style", "<script")):
-            return None
-        if "field-map" in attrs:
-            return None
-        if "<text" in inner and 'aria-hidden="true"' not in attrs and not ('role="img"' in attrs and 'aria-label="' in attrs):
-            return None
-        clean = inner.strip()
-        if len(clean) < 28:
-            return None
-        return vb.group(1), clean
-
-    counts = Counter()
-    for m in svg_re.finditer(body):
-        key = eligible(m.group(1), m.group(2))
-        if key:
-            counts[key] += 1
-
-    symbols = {}
-    defs = []
-    for key, n in counts.items():
-        if n < 2:
-            continue
-        vb, inner = key
-        sym_id = f"s{len(symbols)}"
-        sym_def = f'<symbol id="{sym_id}" viewBox="{vb}">{inner}</symbol>'
-        use_tag = f'<use href="#{sym_id}"/>'
-        if n * len(inner) > len(sym_def) + n * len(use_tag):
-            symbols[key] = use_tag
-            defs.append(sym_def)
-
-    if not defs:
-        return html
-
-    def replace(match):
-        attrs, inner = match.group(1), match.group(2)
-        key = eligible(attrs, inner)
-        if key and key in symbols:
-            return f"<svg{attrs}>{symbols[key]}</svg>"
-        return match.group(0)
-
-    replaced_body = svg_re.sub(replace, body)
-    sprite = f'<svg hidden aria-hidden="true"><defs>{"".join(defs)}</defs></svg>'
-    main_idx = replaced_body.find("<main")
-    if main_idx >= 0:
-        return head + marker + replaced_body[:main_idx] + sprite + replaced_body[main_idx:]
-    return head + marker + sprite + replaced_body
+# Each product book is a standalone page; keep each comfortably below 2 MiB.
+_READER_LIMIT = 2 * 1024 * 1024
 
 
-# The reader is one file, and all of it must arrive before its search works. It may have 4 MiB, less 50 KB to spare.
-_READER_LIMIT = 4 * 1024 * 1024 - 50_000
-
-
-def _light(content, limit=_READER_LIMIT):
+def _light(content, limit=_READER_LIMIT, name="examples.html"):
     size = len(content.encode())
     if size > limit:
-        raise ValueError(f"examples.html has {size:,} bytes, {size - limit:,} more than it may have ({limit:,}). "
+        raise ValueError(f"{name} has {size:,} bytes, {size - limit:,} more than it may have ({limit:,}). "
                          "Shorten what the page repeats, or move a part of it to a page of its own.")
     return content
+
+
+class _DefsExtractor(HTMLParser):
+    """Extract top-level elements (with IDs) inside <defs> using exact character offsets."""
+
+    def __init__(self, source):
+        super().__init__()
+        self._offsets = [0]
+        for line in source.splitlines(keepends=True):
+            self._offsets.append(self._offsets[-1] + len(line))
+        self.items = []
+        self._depth = 0
+        self._cur_id = None
+        self._cur_start = None
+        self._source = source
+        self.feed(source)
+        self.close()
+
+    def _pos(self):
+        line, col = self.getpos()
+        return self._offsets[line - 1] + col
+
+    def handle_starttag(self, tag, attrs):
+        if self._depth == 0:
+            self._cur_id = dict(attrs).get("id")
+            self._cur_start = self._pos()
+        self._depth += 1
+
+    def handle_startendtag(self, tag, attrs):
+        if self._depth == 0:
+            start = self._pos()
+            end = self._source.index(">", start) + 1
+            self.items.append((dict(attrs).get("id"), self._source[start:end]))
+
+    def handle_endtag(self, tag):
+        self._depth -= 1
+        if self._depth == 0 and self._cur_start is not None:
+            start_close = self._pos()
+            end = self._source.index(">", start_close) + 1
+            self.items.append((self._cur_id, self._source[self._cur_start:end]))
+            self._cur_id = None
+            self._cur_start = None
+
+
+def _filter_defs(html, body_markup):
+    """Keep only SVG <defs> entries transitively referenced by this product page."""
+    sprite_re = re.compile(r'<svg width="0" height="0"[^>]*>\s*<defs>(.*?)</defs>\s*</svg>', re.S)
+    match = sprite_re.search(html)
+    if not match:
+        return html
+    defs_inner = match.group(1)
+    items = _DefsExtractor(defs_inner).items
+    by_id = {ident: markup for ident, markup in items if ident}
+    wanted = re.findall(r'href="#([\w-]+)"|url\(#([\w-]+)\)', body_markup)
+    queue = [a or b for a, b in wanted]
+    kept = set()
+    while queue:
+        key = queue.pop()
+        if key in kept or key not in by_id:
+            continue
+        kept.add(key)
+        for a, b in re.findall(r'href="#([\w-]+)"|url\(#([\w-]+)\)', by_id[key]):
+            queue.append(a or b)
+    filtered = "".join(markup for ident, markup in items if ident in kept)
+    if not filtered:
+        return html[:match.start()] + html[match.end():]
+    replacement = f'<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>{filtered}</defs></svg>'
+    return html[:match.start()] + replacement + html[match.end():]
+
+
+def _filter_templates(html, domain):
+    """Keep only the interactive demo templates used by this product page."""
+    if domain != "ehr":
+        html = re.sub(r'<template id="toolbar-demo">.*?</template>\s*', "", html, count=1, flags=re.S)
+    motion_re = re.compile(r'(<template id="motion-demos">)(.*?)(</template>)', re.S)
+    match = motion_re.search(html)
+    if match:
+        inner = match.group(2)
+        kept = []
+        div_re = re.compile(r'<div class="motion-demo" data-domain="([^"]+)">', re.S)
+        # Split strictly by top-level motion-demo blocks using depth tracking.
+        pos = 0
+        while True:
+            dm = div_re.search(inner, pos)
+            if not dm:
+                break
+            start = dm.start()
+            depth = 0
+            for tag_m in re.finditer(r"<(/?)div\b[^>]*>", inner[start:]):
+                depth += -1 if tag_m.group(1) else 1
+                if depth == 0:
+                    end = start + tag_m.end()
+                    if dm.group(1) == domain:
+                        kept.append(inner[start:end])
+                    pos = end
+                    break
+            else:
+                break
+        html = html[:match.start()] + match.group(1) + "".join(kept) + match.group(3) + html[match.end():]
+    return html
 
 
 def _filled(content, where):
@@ -676,6 +713,7 @@ def _intent_check(entry):
 def _guide_levels(directory, live, principles, descriptions, examples, fallbacks, anchors):
     applications = defaultdict(lambda: defaultdict(dict))
     screens_by, journeys_by = defaultdict(list), defaultdict(list)
+    screens_by_html, journeys_by_html = defaultdict(list), defaultdict(list)
 
     def section(domain, key, title, group):
         anchor = _example_anchor(domain, key)
@@ -689,7 +727,8 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
                 rule, entry = live[rid], descriptions[rid]
                 target = domain if rid in examples[domain] else fallbacks[rid]
                 fallback = "" if target == domain else f" · {escape(EXAMPLE_DOMAINS[target])} example"
-                items.append(f'<p><a class="journey-rule" href="#{_example_anchor(target, rid)}">{escape(rule["title"])}</a> '
+                href = _example_href(_example_anchor(target, rid), current_domain=domain)
+                items.append(f'<p><a class="journey-rule" href="{href}">{escape(rule["title"])}</a> '
                              f'{escape(_scoped_level(entry))}{fallback}</p>')
                 items.append(_intent_check(entry))
                 # A journey can use the same rule in a step and an optional tactic.
@@ -727,6 +766,7 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
                 distinct((record["sample"],), f"{domain} {topic}")
                 screens.append(screen)
                 screens_by[domain].append(anchor)
+                screens_by_html[domain].append(screen)
         except (OSError, yaml.YAMLError, ValueError) as exc:
             raise ValueError(f"{path}: {exc}") from exc
 
@@ -754,9 +794,11 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
                 distinct((card["sample"] for group in ("steps", "options") for card in record[group]), path.name)
                 journeys.append(story)
                 journeys_by[domain].append((anchor, record, challenge))
+                journeys_by_html[domain].append(story)
             except (OSError, yaml.YAMLError, ValueError) as exc:
                 raise ValueError(f"{path}: {exc}") from exc
-    return "\n".join(screens), "\n".join(journeys), applications, screens_by, journeys_by
+    return ("\n".join(screens), "\n".join(journeys), applications,
+            screens_by, journeys_by, screens_by_html, journeys_by_html)
 
 
 def _example_lean(proof_lines):
@@ -976,10 +1018,11 @@ def _variant_nav(cases, index):
     return "".join(links) + "</nav>\n"
 
 
-def _applications(rid, examples, applications):
-    """Every place that shows the rule. The reader leaves out what its tabs already offer or another product uses."""
+def _applications(rid, examples, applications, *, current_domain=None):
+    """Every place that shows the rule. The reader leaves out what its product switcher already offers or another product uses."""
     def link(kind, target, anchor, product, title):
-        return f'<a data-{kind}="{target}" href="#{anchor}">{escape(EXAMPLE_DOMAINS[product])} · {escape(title)}</a>'
+        href = _example_href(anchor, current_domain=current_domain)
+        return f'<a data-{kind}="{target}" href="{href}">{escape(EXAMPLE_DOMAINS[product])} · {escape(title)}</a>'
 
     def block(name, group, links):
         return f'<div class="{name}"><h3>{group}</h3>\n' + "\n".join(links) + "\n</div>"
@@ -1000,15 +1043,88 @@ def _applications(rid, examples, applications):
             + "\n".join(parts) + "\n</nav>")
 
 
-def view_examples(template, motion_css, first_screen, domains, goals, rows, screens, journeys, lessons):
+def _rule_basis_js(live, descriptions, checks, proof_lines, dependencies, examples, applications,
+                   order_keys, fallback_map):
+    """Emit compact shared rule-details payload for offline hydration across per-product pages."""
+    domain_idx = {key: i for i, key in enumerate(EXAMPLE_DOMAINS)}
+    used_checks, used_proofs, verify_ids = set(), set(), set()
+    rules_payload = {}
+    for rid in order_keys:
+        rule, entry = live[rid], descriptions[rid]
+        cid = rule["check"]
+        used_checks.add(cid)
+        test = render(entry["verification"])
+        vt = test.removeprefix(checks[cid]["name"])
+        words = f"{entry['requirement']} {test}"
+        if "params" in rule or "profile" in f"{entry['remedy']} {entry.get('model')}":
+            words += " profile"
+        tm = [term for term in _TERMS if re.search(rf"(?<!\w){term}s?(?!\w)", words)]
+        for ev in entry["evidence"]:
+            if "verify" in ev:
+                verify_ids.add(ev["id"])
+        rec = {
+            "g": entry["rationale"],
+            "ck": cid,
+            "vt": vt,
+            "ig": entry["intent_guidance"],
+            "rm": entry["remedy"],
+        }
+        if tm:
+            rec["tm"] = tm
+        if note := local_note(rule):
+            rec["nt"] = note
+        if "model" in entry:
+            model = entry["model"]
+            proofs = []
+            for name in entry["proofs"]:
+                used_proofs.add(name)
+                deps = list(dependencies[name]) if dependencies is not None else []
+                for dep in deps:
+                    used_proofs.add(dep)
+                proofs.append([name, deps])
+            rec["m"] = [
+                model["via"],
+                model["claim"],
+                model["assumes"],
+                model["open"],
+                model.get("computed", ""),
+                proofs,
+            ]
+        groups = defaultdict(list)
+        for target in examples:
+            for group, entries in applications.get((target, rid), {}).items():
+                for anchor, (prod, title) in entries.items():
+                    groups[group].append([domain_idx[target], anchor, domain_idx[prod], title])
+        if groups:
+            rec["ap"] = [[group, items] for group, items in groups.items()]
+        rules_payload[rid] = rec
+
+    payload = {
+        "checks": {cid: checks[cid]["name"] for cid in sorted(used_checks)},
+        "proof_lines": {name: proof_lines[name] for name in sorted(used_proofs)},
+        "lean_checked": dependencies is not None,
+        "tiers": TIERS,
+        "axioms": AXIOMS,
+        "basis_meanings": _BASIS_MEANINGS,
+        "terms": _TERMS,
+        "model_inputs": _MODEL_INPUTS,
+        "model_limit": _MODEL_LIMIT,
+        "verify_ids": sorted(verify_ids),
+        "fallbacks": fallback_map,
+        "rules": rules_payload,
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f"window.FoliopsyRuleBasis = {encoded};\n"
+
+
+def view_examples(template, domain, motion_css, first_screen, domains, screens, journeys, lessons):
     slots = {
+        "<!-- PAGE_DOMAIN -->": domain,
         "/* MOTION_TOKENS */": motion_css,
         "/* FONTS */": (ROOT / "fonts" / "roboto.js").read_text(encoding="utf-8"),
         "/* BADGE_LABELS */": json.dumps([TIERS, AXIOMS], ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"),
-        "#FIRST_SCREEN": f"#{_example_anchor(next(iter(EXAMPLE_DOMAINS)), first_screen)}",
+        "#FIRST_SCREEN": f"#{_example_anchor(domain, first_screen)}",
         "<!-- DOMAINS -->": "\n        ".join(domains),
-        "<!-- GOALS -->": "\n".join(goals),
-        "<!-- RULE_INDEX -->": "\n".join(rows),
         "<!-- SCREENS -->": screens,
         "<!-- JOURNEYS -->": journeys,
         "<!-- LESSONS -->": "\n".join(lessons),
@@ -1019,7 +1135,10 @@ def view_examples(template, motion_css, first_screen, domains, goals, rows, scre
             raise ValueError(f"examples.html: expected exactly one {token}")
     # Only substitute in the template, never in the inserted lessons or source text.
     out = re.sub("|".join(map(re.escape, slots)), lambda match: slots[match[0]], template)
-    return _compact_html(_dedup_svgs(out))
+    out = _filter_templates(out, domain)
+    body_markup = screens + "\n" + journeys + "\n" + "\n".join(lessons)
+    out = _filter_defs(out, body_markup)
+    return _compact_html(out)
 
 
 _PRIORITY_CODES = {
@@ -1252,7 +1371,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         refs(errors, rid, rule, "principles", principles, required=True)
     if errors:
         raise ValueError("\n  ".join(errors))
-    screens, journeys, applications, screens_by, journeys_by = _guide_levels(
+    screens, journeys, applications, screens_by, journeys_by, screens_by_html, journeys_by_html = _guide_levels(
         directory, live, principles, descriptions, examples, fallbacks, anchors)
 
     def order(openers):
@@ -1262,52 +1381,51 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
                 yield opener
             yield from (key for key in chapters[eid] if key != opener)
 
-    options = defaultdict(list)
-    for decision in decisions:
-        goal = escape(decision["id"])
-        options[decision["priority"]].append(f'<option value="{goal}" data-symptom="{escape(decision["symptom"])}">'
-                                             f'{escape(decision["intent"])}</option>')
-    goals = []
-    for priority, label in PRIORITIES.items():
-        if priority in options:
-            goals.append(f'<optgroup label="{escape(label)}">')
-            goals.extend(options[priority])
-            goals.append("</optgroup>")
-
     openers = {}
     for preferences in highlights.values():
         for eid, key in preferences.items():
             openers.setdefault(eid, key)
 
-    # The reader follows the index; the continuous document is grouped by product.
+    order_keys = list(order(openers))
     if primaries is None:
         primaries = {}
-    rows, disclosures, initial = [], {}, None
-    for key in order(openers):
+    disclosures = {}
+    for key in order_keys:
         rule, entry = live[key], descriptions[key]
-        disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines, dependencies,
-                                          _applications(key, examples, applications))
         domain = next(product for product, records in examples.items() if key in records)
-        anchor = primaries[key] = _example_anchor(domain, key)
-        initial = initial or anchor
-        title = escape(examples[domain][key]["title"])
-        scope = escape(entry["applicability"])
-        auto_val = escape(" ".join(automated_by(key, automation)))
-        rows.append(f'<li data-goal="{escape(ownership[key]["id"])}" data-auto="{auto_val}">'
-                    f'<p>{escape(rule["title"])}</p><code>{escape(key)}</code>'
-                    f'<span class="obligation site-note"><strong>{OBLIGATIONS[entry["level"]]}</strong> · {scope}</span>'
-                    f'<span class="source-kind site-kicker">{escape(entry["basis"])}</span>'
-                    f'<a href="#{anchor}">View example<span>{title}</span></a></li>')
+        primaries[key] = _example_anchor(domain, key)
+        disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines, dependencies,
+                                          _applications(key, examples, applications, current_domain=domain))
 
-    lessons, domains = [], []
+    fallback_map = {
+        _example_anchor(other, rid): fallbacks[rid]
+        for rid in order_keys
+        for other in EXAMPLE_DOMAINS
+        if rid not in examples[other]
+    }
+
     first_screen = f"screen-{next(iter(SCREEN_TOPICS))}"
+    starts, readings = {}, {}
+    for domain in EXAMPLE_DOMAINS:
+        records = examples[domain]
+        reading = [case_id for key in order_keys if key in records for case_id in
+                   (_example_anchor(domain, key, case.get("key")) for case in _cases(records[key]))]
+        readings[domain] = reading
+        first = None
+        for key in order(highlights[domain]):
+            if key in records:
+                first = _example_anchor(domain, key, next(_cases(records[key])).get("key"))
+                break
+        starts[domain] = first or _example_anchor(domain, first_screen)
+        _reserve_anchor(anchors, f"tab-{domain}")
+
+    pages = {}
     for domain, product in EXAMPLE_DOMAINS.items():
         records = examples[domain]
-        first = None
-        # Previous and Next follow the index, so an example's place is its place there.
-        reading = [case_id for key in order(openers) if key in records for case_id in
-                   (_example_anchor(domain, key, case.get("key")) for case in _cases(records[key]))]
+        reading = readings[domain]
         places = {anchor: f"Example {n} of {len(reading)}" for n, anchor in enumerate(reading, 1)}
+        initial_domain = reading[0] if reading else None
+        domain_lessons = []
         for key in order(highlights[domain]):
             if key not in records:
                 continue
@@ -1317,7 +1435,6 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             # Deep links paint before the index arrives. Keep the heading codes on the lesson.
             meta = escape(" ".join((_PRIORITY_CODES[ownership[key]["priority"]], rule.get("tier", ""), rule.get("axiom") or "")))
             cases = [(_example_anchor(domain, key, case.get("key")), case) for case in _cases(records[key])]
-            first = first or cases[0][0]
             origins = ""
             if domain == fallbacks[key]:
                 origins = "".join(f'<span class="example-origin" id="{_example_anchor(other, key)}"></span>'
@@ -1326,11 +1443,13 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             if kicker in OBLIGATIONS.values():
                 kicker += " rule"
             products = " ".join(other for other, data in examples.items() if key in data)
-            basis_link = f'<a class="basis-link" href="#basis-{rid}">The rule, its test and its sources</a>'
+            primary_domain = _anchor_domain(primaries[key])
+            basis_href = f"#basis-{rid}" if primary_domain == domain else f"{_example_page(primary_domain)}#basis-{rid}"
+            basis_link = f'<a class="basis-link" href="{basis_href}">The rule, its test and its sources</a>'
             for i, (anchor, example) in enumerate(cases):
                 variant = f' data-variant="{example["key"]}"' if i else ""
-                marker = " data-first" if anchor == initial else ""
-                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}" data-meta="{meta}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
+                marker = " data-first" if anchor == initial_domain else ""
+                domain_lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}" data-meta="{meta}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
 {origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}">{rid}</a> <span class="kicker">Examples · <span class="product">{escape(product)}</span> · <span class="topic">{chapter}</span></span>
 {_variant_nav(cases, i)}<h2 id="{anchor}-title" tabindex="-1">{escape(example["title"])}</h2>
 <p class="rule-title">{escape(rule["title"])}</p>
@@ -1341,26 +1460,41 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
 {disclosures[key] if anchor == primaries[key] else basis_link}
 </div>
 </section>""")
-        prefix, _, name = escape(product).rpartition(" ")
-        label = f"<span>{prefix} </span>{name}" if prefix else name
-        start = first or _example_anchor(domain, first_screen)
-        _reserve_anchor(anchors, f"tab-{domain}")
-        domains.append(f'<a id="tab-{domain}" data-domain="{domain}" href="#{start}">{label}</a>')
+        domain_screens_list = list(screens_by_html[domain])
+        if initial_domain is None and domain_screens_list:
+            domain_screens_list[0] = domain_screens_list[0].replace(
+                ' aria-labelledby="', ' data-first aria-labelledby="', 1
+            )
+        domain_screens = "\n".join(domain_screens_list)
+        domain_journeys = "\n".join(journeys_by_html[domain])
+        domain_links = []
+        for other, other_product in EXAMPLE_DOMAINS.items():
+            prefix, _, name = escape(other_product).rpartition(" ")
+            label = f"<span>{prefix} </span>{name}" if prefix else name
+            if other == domain:
+                domain_links.append(f'<a id="tab-{other}" data-domain="{other}" href="#{starts[other]}" aria-current="page">{label}</a>')
+            else:
+                domain_links.append(f'<a id="tab-{other}" data-domain="{other}" href="{_example_page(other)}#{starts[other]}">{label}</a>')
+        page_name = _example_page(domain)
+        for where, content in (("lessons", "\n".join(domain_lessons)), ("screens", domain_screens), ("journeys", domain_journeys)):
+            _filled(content, f"{page_name} {where}")
+        pages[page_name] = view_examples(template, domain, motion_css, first_screen, domain_links,
+                                         domain_screens, domain_journeys, domain_lessons)
 
-    for where, content in (("lessons", "\n".join(lessons)), ("screens", screens), ("journeys", journeys)):
-        _filled(content, f"examples.html {where}")
     return {
         "rules.html": _rules_directory(decisions, live, descriptions, primaries, looks,
                                        automation=automation),
-        "examples.html": view_examples(template, motion_css, first_screen, domains, goals, rows,
-                                       screens, journeys, lessons),
+        "examples.html": _examples_hub_page(primaries, fallback_map),
+        **pages,
         "cases.html": _cases_directory(screens_by, journeys_by, template),
         "references.html": _filled(_references_page(checks, principles, evidence), "references.html"),
         "lean.html": _lean_page(proof_lines, lean, rules, primaries),
         "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries,
                                                 ont_data=ont_data, art_ref=art_ref, completeness=completeness),
         "rules-search.js": _rules_search_js(decisions, live, principles, evidence, descriptions, examples,
-                                            list(order(openers)), screens, journeys, automation),
+                                            order_keys, screens, journeys, automation),
+        "rule-basis.js": _rule_basis_js(live, descriptions, checks, proof_lines, dependencies, examples,
+                                        applications, order_keys, fallback_map),
     }
 
 
@@ -1481,10 +1615,13 @@ def main():
         summary = f"{len(by_rule)} adopted + {proposed} proposed rules, {len(evidence)} evidence nodes"
         statuses = ", ".join(f"{s} {counts[s]}" for s in STATUSES)
         if args.check is not None:
-            examples_bytes = len(_light(views["examples.html"]).encode())
-            headroom = _READER_LIMIT - examples_bytes
             print(f"ok: {summary}, {statuses}")
-            print(f"examples.html: {examples_bytes:,} bytes ({headroom:,} bytes headroom below {_READER_LIMIT:,})")
+            for domain in EXAMPLE_DOMAINS:
+                name = _example_page(domain)
+                size = len(_light(views[name], name=name).encode())
+                print(f"{name}: {size:,} bytes ({_READER_LIMIT - size:,} bytes headroom below {_READER_LIMIT:,})")
+            for name in ("examples.html", "rule-basis.js", "rules-search.js"):
+                print(f"{name}: {len(views[name].encode()):,} bytes")
             return int(strict_failed)
 
         import ontology_on2
@@ -1502,11 +1639,17 @@ def main():
         }
         unused = [eid for eid in evidence if eid not in used_evidence]
         views["ontology.json"] = json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n"
+        skip_filled = {
+            "examples.html", "rules-search.js", "rule-basis.js", "ontology.json",
+            "references.html", "lean.html", "constitution.html",
+            *(_example_page(d) for d in EXAMPLE_DOMAINS),
+        }
         for name, content in views.items():
-            if name not in ("examples.html", "rules-search.js", "ontology.json",
-                            "references.html", "lean.html", "constitution.html"):
+            if name not in skip_filled:
                 _filled(content, name)
-        _light(views["examples.html"])
+        for domain in EXAMPLE_DOMAINS:
+            name = _example_page(domain)
+            _light(views[name], name=name)
         audit_meta = _audit_meta_js(ont_data, primaries)
 
         payload = ontology_on2.encode(ontopsy_ir)

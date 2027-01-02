@@ -9,7 +9,7 @@ import unittest
 import test_browser
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("index.html", "audit.html", "views/rules.html", "views/examples.html#ehr-color-contrast", "examples/ehr.html")
+PAGES = ("index.html", "audit.html", "views/rules.html", "views/examples-ehr.html#ehr-color-contrast", "examples/ehr.html")
 
 
 class FirstVisitTests(unittest.TestCase):

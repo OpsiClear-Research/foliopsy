@@ -112,9 +112,9 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertGreater(res["rewritten_visuals"]["initial"]["light"]["different_pixels"], 0)
 
     def test_cli_self_verify_json_passes_all_loops(self):
-        # Test the 7 fast public surfaces + audit.html live/explore here; the full unpatched
-        # 8-surface + 3-page live/explore + 48-page Gate #4 run lives in `foliopsy self-verify --with-benchmark`.
-        fast_pages = tuple(pair for pair in self_verify.SELF_PAGES if pair[1] != "views/examples.html")
+        # Test the 8 fast public surfaces (including the small examples.html hub) + audit.html live/explore here;
+        # the full 12-surface + 3-page live/explore + 48-page Gate #4 run lives in `foliopsy self-verify --with-benchmark`.
+        fast_pages = tuple(pair for pair in self_verify.SELF_PAGES if not pair[1].startswith("views/examples-"))
         out = StringIO()
         with (
             patch.object(self_verify, "SELF_PAGES", fast_pages),
@@ -128,7 +128,7 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertTrue(payload["passed"], payload)
         loops = payload["loops"]
         self.assertTrue(loops["formal_ontology"]["passed"], loops["formal_ontology"])
-        self.assertEqual(loops["surface_audit"]["pages_checked"], 7)
+        self.assertEqual(loops["surface_audit"]["pages_checked"], len(fast_pages))
         self.assertEqual(loops["surface_audit"]["unwaived_fails"], 0, loops["surface_audit"])
         self.assertEqual(loops["surface_audit"]["ai_slop_findings"], 0, loops["surface_audit"])
         self.assertEqual(loops["surface_audit"]["unresolved_touchpoints"], 0, loops["surface_audit"])

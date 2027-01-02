@@ -380,8 +380,19 @@ class ExampleTests(unittest.TestCase):
                                           {e["id"]: e for e in evidence}, checks, dependencies=dependencies,
                                           reference_profile=self.reference_profile, directory=path)
 
+    def combined(self, pages):
+        return "\n".join(pages[f"examples-{d}.html"] for d in self.domains)
+
     def render(self, rules, **kwargs):
-        return self.pages(rules, **kwargs)["examples.html"]
+        return self.combined(self.pages(rules, **kwargs))
+
+    def search_data(self, pages):
+        js = pages["rules-search.js"]
+        return json.loads(js.removeprefix("window.FoliopsySearchData = ").rstrip().removesuffix(";"))
+
+    def basis_data(self, pages):
+        js = pages["rule-basis.js"]
+        return json.loads(js.removeprefix("window.FoliopsyRuleBasis = ").rstrip().removesuffix(";"))
 
     def section(self, page, kind, anchor):
         start = f'<section class="{kind}" id="{anchor}"'
@@ -408,33 +419,41 @@ class ExampleTests(unittest.TestCase):
         self.assertIn(f'<ul class="site-rows" id="goal-compare-fares" tabindex="-1" aria-label="{symptom}">', compare)
         self.assertNotIn("Compare fares", page)
         self.assertIn('<li id="rule-fare" tabindex="-1" '
-                      f'data-symptom="{symptom}"><a href="examples.html#shop-fare">'
+                      f'data-symptom="{symptom}"><a href="examples-shop.html#shop-fare">'
                       'Price every &lt;trip&gt; &amp; stop</a> '
                       '<span class="row-meta site-note">Recommended · House rule · Style: utility</span></li>', compare)
         self.assertEqual(compare.count("<a "), 1)
         self.assertIn('id="goal-review-total"', review)
         self.assertLess(review.index('id="rule-fees"'), review.index('id="rule-total"'))
-        self.assertIn('<a href="examples.html#total">Add fees to the total</a> '
+        self.assertIn('<a href="examples-rail.html#total">Add fees to the total</a> '
                       '<span class="row-meta site-note">Required · House rule</span>', review)
         self.assertNotIn('id="rule-future"', page)
         self.assertNotIn("Show fares.", page)
-        reader = pages["examples.html"]
-        for anchor in ("shop-fare", "fees", "total"):
-            self.section(reader, "lesson", anchor)
-        # Rail has other lessons first in the document, but this rule opens in the shop.
-        self.assertLess(reader.index('class="lesson" id="fees"'), reader.index('class="lesson" id="shop-fare"'))
-        self.assertEqual(reader.count(" data-first>"), 1)
-        self.assertIn(" data-first", self.section(reader, "lesson", "shop-fare").split(">", 1)[0])
-        search_js = pages["rules-search.js"]
-        self.assertTrue(search_js.startswith("window.FoliopsySearchData = "))
-        self.assertTrue(search_js.rstrip().endswith(";"))
-        data = json.loads(search_js.removeprefix("window.FoliopsySearchData = ").rstrip().removesuffix(";"))
+        self.section(pages["examples-shop.html"], "lesson", "shop-fare")
+        for anchor in ("fees", "total"):
+            self.section(pages["examples-rail.html"], "lesson", anchor)
+        self.assertLess(pages["examples-rail.html"].index('class="lesson" id="fees"'),
+                        pages["examples-rail.html"].index('class="lesson" id="total"'))
+        # Each product page has exactly one data-first section.
+        for dom in self.domains:
+            self.assertEqual(pages[f"examples-{dom}.html"].count(" data-first"), 1, dom)
+        self.assertIn(" data-first", self.section(pages["examples-rail.html"], "lesson", "fees").split(">", 1)[0])
+        self.assertIn(" data-first", self.section(pages["examples-shop.html"], "lesson", "shop-fare").split(">", 1)[0])
+        data = self.search_data(pages)
         self.assertEqual(set(data), {"domains", "goals", "principles", "sources", "rules", "cases"})
         by_id = {item["id"]: item for item in data["rules"]}
         self.assertEqual(set(by_id), {"fare", "fees", "total"})
         self.assertEqual(by_id["fare"]["ex"][0][1], "shop-fare")
         self.assertEqual(by_id["total"]["ex"][0][1], "total")
         self.assertTrue(data["cases"])
+        hub = pages["examples.html"]
+        self.assertNotIn('<section class="lesson"', hub)
+        for dom, product in self.domains.items():
+            self.assertIn(f'href="examples-{dom}.html">{escape(product)}</a>', hub)
+        basis = self.basis_data(pages)
+        self.assertEqual(set(basis["rules"]), {"fare", "fees", "total"})
+        self.assertIn("checks", basis)
+        self.assertIn("fallbacks", basis)
 
     def test_each_case_opens_on_the_failing_step_then_lists_the_rest_in_order(self):
         journeys = {name: self.journey(subject=name) for name in self.domains}
@@ -443,15 +462,23 @@ class ExampleTests(unittest.TestCase):
                 card["sample"] = (f'<div class="sample ui"><svg viewBox="0 0 80 80"><use href="#studio-cover"/></svg>'
                                   f'{domain} step {i} &lt;late&gt;</div>')
         pages = self.pages([self.rule], journeys=journeys)
-        cases, reader = pages["cases.html"], pages["examples.html"]
+        cases, reader = pages["cases.html"], self.combined(pages)
         self.assertEqual(set(pages), {"rules.html", "cases.html", "examples.html",
+                                      *(f"examples-{d}.html" for d in self.domains),
                                       "references.html", "lean.html", "constitution.html",
-                                      "rules-search.js"})
-        # Drawings bring their shared symbols, and the gradients behind them, exactly once.
+                                      "rules-search.js", "rule-basis.js"})
+        # Drawings bring their shared symbols, and the gradients behind them, exactly once per page.
         for shared in ('<symbol id="studio-cover"', '<linearGradient id="studio-dusk"'):
             self.assertEqual(cases.count(shared), 1)
         self.assertNotIn('id="shop-mug"', cases)
         for domain, product in self.domains.items():
+            page_html = pages[f"examples-{domain}.html"]
+            self.assertEqual(page_html.count('<symbol id="studio-cover"'), 1)
+            self.assertNotIn('id="shop-mug"', page_html)
+            for other in self.domains:
+                if other != domain:
+                    self.assertNotIn(f'data-domain="{other}" class=', page_html)
+                    self.assertNotIn(f'<section class="lesson" id="{"fare" if other == "rail" else other + "-fare"}"', page_html)
             key = f"case-{domain}"
             attributes, content = self.section(cases, "case", key).split(">", 1)
             for value in ('tabindex="-1"', f'data-domain="{domain}"', f'aria-labelledby="title-{key}"'):
@@ -472,7 +499,7 @@ class ExampleTests(unittest.TestCase):
             self.assertIn(expected_sample, figure)
             self.assertEqual(figure.count('class="sample'), 1)
             self.assertIn(caption, figure)
-            self.assertIn(f'<a href="examples.html#{main}">All 3 steps: {title}</a>', figure)
+            self.assertIn(f'<a href="examples-{domain}.html#{main}">All 3 steps: {title}</a>', figure)
             self.section(reader, "journey", main)
             self.assertIn(f'href="../examples/{domain}.html">Practise: {title}</a>', band)
             rows = rest.split("<li")[1:]
@@ -482,11 +509,11 @@ class ExampleTests(unittest.TestCase):
                         continue
                     anchor = main + stem.removeprefix(domain)
                     self.assertEqual(rows.pop(0).strip(),
-                                     f'id="{anchor}" tabindex="-1"><a href="examples.html#{anchor}">Review &lt;costs&gt; {stem}</a>'
+                                     f'id="{anchor}" tabindex="-1"><a href="examples-{domain}.html#{anchor}">Review &lt;costs&gt; {stem}</a>'
                                      f' <span class="row-meta site-note">{escape(challenge)}</span></li>')
                     self.section(reader, "journey", anchor)
             self.assertEqual(len(rows), 1)
-            self.assertIn(f'<a href="examples.html#{prefix}screen-semantics">Browse 1 {product} screens</a>', rows[0])
+            self.assertIn(f'<a href="examples-{domain}.html#{prefix}screen-semantics">Browse 1 {product} screens</a>', rows[0])
             self.section(reader, "screen", prefix + "screen-semantics")
         self.assertNotIn('id="case-mapping"', cases)
         self.assertNotIn('Field mapping', cases)
@@ -594,24 +621,34 @@ class ExampleTests(unittest.TestCase):
             self.render([self.rule, extra], highlights={"studio": [self.samples["studio"], route]})
 
     def test_static_product_navigation_offers_a_screen_if_there_are_no_local_examples(self):
-        page = self.render([self.rule], without_examples=("rail", "studio"))
-        self.assertRegex(page, r'<a id="screen-link"[^>]*href="#screen-semantics"')
-        for domain, target in (("rail", "screen-semantics"), ("shop", "shop-fare"), ("studio", "studio-screen-semantics")):
-            self.assertIn(f'data-domain="{domain}" href="#{target}"', page)
-            self.section(page, "lesson" if domain == "shop" else "screen", target)
-        self.assertNotIn('<section class="lesson" id="fare"', page)
-        self.assertNotIn('<section class="lesson" id="studio-fare"', page)
+        pages = self.pages([self.rule], without_examples=("rail", "studio"))
+        for domain, tab_target, screen_target in (
+            ("rail", "screen-semantics", "screen-semantics"),
+            ("shop", "shop-fare", "shop-screen-semantics"),
+            ("studio", "studio-screen-semantics", "studio-screen-semantics"),
+        ):
+            own_page = pages[f"examples-{domain}.html"]
+            self.assertRegex(own_page, rf'<a id="screen-link"[^>]*href="#{screen_target}"')
+            self.assertIn(f'data-domain="{domain}" href="#{tab_target}"', own_page)
+            self.assertEqual(own_page.count(" data-first"), 1, domain)
+            self.section(own_page, "lesson" if domain == "shop" else "screen", tab_target)
+            if domain != "shop":
+                prefix = "" if domain == "rail" else f"{domain}-"
+                self.assertNotIn(f'class="lesson" id="{prefix}fare"', own_page)
+        self.assertIn('data-domain="rail" href="examples-rail.html#screen-semantics"', pages["examples-shop.html"])
+        self.assertIn('data-domain="studio" href="examples-studio.html#studio-screen-semantics"', pages["examples-shop.html"])
 
     def test_new_reading_order_preserves_shared_bookmarks_and_prefixes_the_first_screen_once(self):
         self.domains = {"studio": self.domains["studio"], **self.domains}
         self.challenges = {**self.challenges, "Failure and recovery": ("studio", "rail", "shop")}
         pages = self.pages([self.rule], highlights={"shop": []})
-        reader = pages["examples.html"]
-        self.assertRegex(reader, r'<a id="screen-link"[^>]*href="#studio-screen-semantics"')
-        self.assertIn('href="#studio-fare">View example<span>Quote the licence</span>', reader)
-        self.assertIn('class="example-origin" id="shop-fare"', self.section(reader, "lesson", "fare"))
-        shop = self.section(reader, "screen", "shop-screen-semantics")
-        self.assertIn('href="#fare">Price every &lt;trip&gt; &amp; stop</a> Recommended · House rule · Style: utility · Rail example</p>', shop)
+        self.assertRegex(pages["examples-studio.html"], r'<a id="screen-link"[^>]*href="#studio-screen-semantics"')
+        data = self.search_data(pages)
+        fare_row = next(r for r in data["rules"] if r["id"] == "fare")
+        self.assertEqual(fare_row["ex"][0][1:3], ["studio-fare", "Quote the licence"])
+        self.assertIn('class="example-origin" id="shop-fare"', self.section(pages["examples-rail.html"], "lesson", "fare"))
+        shop = self.section(pages["examples-shop.html"], "screen", "shop-screen-semantics")
+        self.assertIn('href="examples-rail.html#fare">Price every &lt;trip&gt; &amp; stop</a> Recommended · House rule · Style: utility · Rail example</p>', shop)
         cases = pages["cases.html"]
         self.assertLess(cases.index('id="studio-journey"'), cases.index('id="journey"'))
 
@@ -619,66 +656,70 @@ class ExampleTests(unittest.TestCase):
         anchors = {"rail": "fare", "shop": "shop-fare", "studio": "studio-fare"}
         for available in (("rail",), ("shop", "studio"), ("studio",)):
             with self.subTest(available=available):
-                page = self.render([dict(self.rule, elements=["state"])],
+                pages = self.pages([dict(self.rule, elements=["state"])],
                                    highlights={domain: [] for domain in anchors if domain not in available})
+                page = self.combined(pages)
                 default = anchors[available[0]]
-                retained = self.section(page, "lesson", default)
-                # The reader shows a tab only for a product with its own example.
+                retained = self.section(pages[f"examples-{available[0]}.html"], "lesson", default)
+                # The reader shows a link only for a product with its own example.
                 for domain in available:
                     self.assertIn(' data-kicker="Recommended · House rule · Style: utility" '
                                   f'data-products="{" ".join(available)}"',
-                                  self.section(page, "lesson", anchors[domain]).split(">", 1)[0])
-                row = page.split('data-goal="compare-fares"', 1)[1].split("</li>", 1)[0]
-                self.assertIn(f'href="#{default}">View example<span>{self.samples[available[0]]["title"]}</span>', row)
+                                  self.section(pages[f"examples-{domain}.html"], "lesson", anchors[domain]).split(">", 1)[0])
+                data = self.search_data(pages)
+                fare_row = next(r for r in data["rules"] if r["id"] == "fare")
+                self.assertEqual(fare_row["ex"][0][1:3], [default, self.samples[available[0]]["title"]])
                 self.assertNotIn('class="variants"', retained)
                 if len(available) == 1:
                     self.assertNotIn('class="other-products"', retained)
                 for domain, anchor in anchors.items():
                     local = domain in available
                     target = anchor if local else default
+                    target_dom = domain if local else available[0]
+                    target_href = f"#{target}" if target_dom == domain else f"examples-{target_dom}.html#{target}"
                     if not local:
                         self.assertEqual(page.count(f'id="{anchor}"'), 1)
                         self.assertIn(f'<span class="example-origin" id="{anchor}"></span>', retained)
                         self.assertNotIn(f'class="lesson" id="{anchor}"', page)
-                        self.assertNotIn(f'href="#{anchor}"', page)
                     links = retained.split('<nav class="applications"', 1)[1].split("</nav>", 1)[0]
                     prefix = "" if domain == "rail" else domain + "-"
                     for kind, name, count in (("screen", "screen-semantics", 1), ("journey", "journey", 2)):
-                        source = self.section(page, kind, prefix + name)
+                        source = self.section(pages[f"examples-{domain}.html"], kind, prefix + name)
                         label = "Price every &lt;trip&gt; &amp; stop</a> Recommended · House rule · Style: utility"
                         if not local:
                             label += f" · {self.domains[available[0]]} example"
-                        self.assertEqual(source.count(f'href="#{target}">{label}</p>'), count)
+                        self.assertEqual(source.count(f'href="{target_href}">{label}</p>'), count)
                         owner = domain if local else available[0]
-                        self.assertEqual(links.count(f'data-for="{owner}" href="#{prefix}{name}"'), 1)
+                        app_href = f"#{prefix}{name}" if domain == available[0] else f"examples-{domain}.html#{prefix}{name}"
+                        self.assertEqual(links.count(f'data-for="{owner}" href="{app_href}"'), 1)
 
     def test_single_rule_chapter_keeps_all_named_cases_together_and_one_index_row(self):
         shop = dict(self.samples["shop"], variants=[self.peak, self.passholder])
-        page = self.render([dict(self.rule, elements=["state"])], highlights={"shop": [shop]})
+        pages = self.pages([dict(self.rule, elements=["state"])], highlights={"shop": [shop]})
+        page = self.combined(pages)
         anchors = ("shop-fare", "shop-fare--peak-2", "shop-fare--passholder")
-        sections = page.split('<section class="lesson" id="')[1:]
+        sections = pages["examples-shop.html"].split('<section class="lesson" id="')[1:]
         ids = [section.split('"', 1)[0] for section in sections]
         start = ids.index("shop-fare")
         self.assertEqual(ids[start:start + len(anchors)], list(anchors))
-        self.assertEqual(page.count('data-goal="compare-fares"'), 1)
-        rail = self.section(page, "lesson", "fare")
+        self.assertEqual(sum(r["id"] == "fare" for r in self.search_data(pages)["rules"]), 1)
+        rail = self.section(pages["examples-rail.html"], "lesson", "fare")
         self.assertNotIn('class="variants"', rail)
-        # The rule has one list of the places that show it. The reader leaves out what doesn't suit the example.
-        self.assertEqual(page.count('href="#shop-fare--peak-2"'), 1 + len(anchors))
         products, wider = rail.split('<div class="other-products">', 1)[1].split("</div>", 1)
         for heading in ("Whole screens", "Journeys"):
             self.assertIn(f"<h3>{heading}</h3>", wider)
         for product, prefix in (("rail", ""), ("shop", "shop-"), ("studio", "studio-")):
             for name in ("screen-semantics", "journey"):
-                self.assertEqual(wider.count(f'data-for="{product}" href="#{prefix}{name}"'), 1)
-        for anchor in ("fare", "studio-fare"):
-            self.assertEqual(products.count(f'href="#{anchor}"'), 1)
+                href = f"#{prefix}{name}" if product == "rail" else f"examples-{product}.html#{prefix}{name}"
+                self.assertEqual(wider.count(f'data-for="{product}" href="{href}"'), 1)
+        self.assertEqual(products.count('href="#fare"'), 1)
+        self.assertEqual(products.count('href="examples-studio.html#studio-fare"'), 1)
         for anchor, record in zip(anchors, (shop, self.peak, self.passholder)):
-            self.assertIn(f'data-domain="shop" href="#{anchor}"', products)
-            lesson = self.section(page, "lesson", anchor)
+            self.assertIn(f'data-domain="shop" href="examples-shop.html#{anchor}"', products)
+            lesson = self.section(pages["examples-shop.html"], "lesson", anchor)
             for value in ('data-domain="shop"', 'data-rule="fare"', 'data-element="state"',
                           f'aria-labelledby="{anchor}-title"', f'id="{anchor}-title"', record["do"], record["avoid"],
-                          record["why"], record["risk"], 'href="#basis-fare"'):
+                          record["why"], record["risk"], 'href="examples-rail.html#basis-fare"'):
                 self.assertIn(value, lesson)
             if "key" in record:
                 self.assertIn(f'data-variant="{record["key"]}"', lesson)
@@ -690,8 +731,8 @@ class ExampleTests(unittest.TestCase):
             self.assertIn('aria-label="Examples for this rule"', nav)
             for sibling in anchors:
                 self.assertEqual(nav.count(f'href="#{sibling}"'), 1)
-            self.assertEqual(rail.count(f'href="#{anchor}"'), 1)
-        peak = self.section(page, "lesson", "shop-fare--peak-2")
+            self.assertEqual(rail.count(f'href="examples-shop.html#{anchor}"'), 1)
+        peak = self.section(pages["examples-shop.html"], "lesson", "shop-fare--peak-2")
         escaped = "Show &quot;peak&quot; &amp; &lt;base&gt; fares"
         self.assertIn(f">{escaped}</h2>", peak)
         self.assertIn("Compare &lt;two&gt; departures.", peak)
@@ -858,7 +899,7 @@ class ExampleTests(unittest.TestCase):
                 self.render(rules, others=others, journeys={"studio": story})
 
     def test_reader_shows_each_story_once_in_challenge_order_with_its_product(self):
-        page = self.render([self.rule])
+        pages = self.pages([self.rule])
         expected = (
             ("Discovery &amp; &lt;exploration&gt;", (("shop-discovery", "shop-journey-discovery", "Online shop"),)),
             ("Failure and recovery", (("rail", "journey", "Rail"), ("shop", "shop-journey", "Online shop"),
@@ -866,13 +907,22 @@ class ExampleTests(unittest.TestCase):
             ("Handoff", (("rail-handoff", "journey-handoff", "Rail"), ("shop-handoff", "shop-journey-handoff", "Online shop"),
                          ("studio-handoff", "studio-journey-handoff", "Audio studio"))),
         )
-        sections = page.split('<section class="journey" id="')[1:]
-        self.assertEqual(len(sections), 7)
+        per_domain_order = {
+            "rail": ["journey", "journey-handoff"],
+            "shop": ["shop-journey-discovery", "shop-journey", "shop-journey-handoff"],
+            "studio": ["studio-journey", "studio-journey-handoff"],
+        }
+        for domain, expected_ids in per_domain_order.items():
+            ids = [s.split('"', 1)[0] for s in pages[f"examples-{domain}.html"].split('<section class="journey" id="')[1:]]
+            self.assertEqual(ids, expected_ids, domain)
+        combined = self.combined(pages)
+        self.assertEqual(len(combined.split('<section class="journey" id="')[1:]), 7)
         for label, entries in expected:
+            products = " ".join(other.partition("-")[0] for other, *_ in entries)
             for name, anchor, product in entries:
-                story = sections.pop(0).split("</section>", 1)[0]
-                self.assertTrue(story.startswith(f'{anchor}" data-domain="{name.partition("-")[0]}"'))
-                products = " ".join(other.partition("-")[0] for other, *_ in entries)
+                dom = name.partition("-")[0]
+                story = pages[f"examples-{dom}.html"].split(f'<section class="journey" id="{anchor}"', 1)[1].split("</section>", 1)[0]
+                self.assertIn(f' data-domain="{dom}"', story.split(">", 1)[0])
                 self.assertIn(f' data-kicker="Journeys" data-products="{products}"', story.split(">", 1)[0])
                 self.assertIn(f'<h2 id="{anchor}-title" tabindex="-1">Review &lt;costs&gt; {name}</h2>', story)
                 self.assertIn(f'Journeys · <span class="product">{product}</span> · <span class="topic">{label}</span>', story)
@@ -907,11 +957,13 @@ class ExampleTests(unittest.TestCase):
                 self.assertEqual(story.count(f'href="#{prefix}{rid}">{title}</a> {level} · House rule'), count)
 
     def test_each_domain_has_its_own_comparison_but_the_rule_is_indexed_once(self):
-        page = self.render([self.rule])
-        self.assertEqual(page.count('data-goal="compare-fares"'), 1)
-        row = page.split('data-goal="compare-fares"', 1)[1].split("</li>", 1)[0]
-        self.assertLess(row.index("<p>Price every &lt;trip&gt; &amp; stop</p>"), row.index("<code>fare</code>"))
-        self.assertIn('href="#fare">View example<span>Show the price</span>', row)
+        pages = self.pages([self.rule])
+        data = self.search_data(pages)
+        fare_rows = [r for r in data["rules"] if r["id"] == "fare"]
+        self.assertEqual(len(fare_rows), 1)
+        self.assertEqual(fare_rows[0]["t"], self.rule["title"])
+        self.assertEqual(fare_rows[0]["ex"][0][1:3], ["fare", "Show the price"])
+        page = self.combined(pages)
         for domain, sample in self.samples.items():
             anchor = "fare" if domain == "rail" else f"{domain}-fare"
             lesson = page.split(f'<section class="lesson" id="{anchor}"', 1)[1].split("</section>", 1)[0]
@@ -951,7 +1003,7 @@ class ExampleTests(unittest.TestCase):
         dependencies = {"trial_accounting_exact": ("partition_exact",), "trial_null_misses": (),
                         "partition_exact": (), "projection_exact": ()}
         pages = self.pages([rule], dependencies=dependencies)
-        page, lean_page = pages["examples.html"], pages["lean.html"]
+        page, lean_page = self.combined(pages), pages["lean.html"]
         positions = formal.theorem_lines()
         for name in (*rule["proofs"], "partition_exact"):
             self.assertEqual(lean_page.count(f'id="lean-{name}"'), 1)
@@ -961,7 +1013,7 @@ class ExampleTests(unittest.TestCase):
         refs_page = pages["references.html"]
         self.assertIn("Compare &lt;fares&gt; before &amp; after.", refs_page)
         self.assertIn("Ask people to name the &lt;fee&gt;.", refs_page)
-        # Every example names the rule and its level. The rule, its test and what backs it up are in the page once, a link away.
+        # Every example names the rule and its level. The rule, its test and what backs it up are in HTML once, a link away.
         visible, details = self.section(page, "lesson", "fare").split('<details class="basis">')
         details = details.split("</details>")[0]
         self.assertEqual(page.count('id="basis-fare"'), 1)
@@ -969,7 +1021,7 @@ class ExampleTests(unittest.TestCase):
         for prefix in ("", "shop-", "studio-"):
             lesson = self.section(page, "lesson", f"{prefix}fare")
             if prefix:
-                self.assertIn('<a class="basis-link" href="#basis-fare">The rule, its test and its sources</a>', lesson)
+                self.assertIn('<a class="basis-link" href="examples-rail.html#basis-fare">The rule, its test and its sources</a>', lesson)
             self.assertIn('</h2><p class="rule-title">Price every &lt;trip&gt; &amp; stop</p><p class="site-lead">', lesson)
             self.assertIn('<p class="basis-meta site-kicker">Recommended · House rule · Style: utility</p>', lesson)
             self.assertIn('<div class="rule-details" id="basis-fare"><p class="rule-statement">Show &lt;total&gt; &amp; fees.</p>', visible)
@@ -1006,7 +1058,7 @@ class ExampleTests(unittest.TestCase):
                        '[Unsafe](https://example.org/a" onclick="bad)')
         rule = dict(self.rule, chosen=True, evidence=["other", "fare-study"], metric="Count <fare> & <fee>.")
         pages = self.pages([rule], evidence=[study, pending])
-        page, refs = pages["examples.html"], pages["references.html"]
+        page, refs = self.combined(pages), pages["references.html"]
         label = "Study + Local choice + Unverified"
         self.assertNotIn('href="javascript:', refs)
         self.assertNotIn('<img src="bad">', refs)
@@ -1024,8 +1076,10 @@ class ExampleTests(unittest.TestCase):
                       "[Unsafe](https://example.org/a&quot; onclick=&quot;bad)",
                       "&lt;img src=&quot;bad&quot;&gt;", "not counted as support"):
             self.assertIn(value, pending)
-        index = page.split('<ul id="rule-list">', 1)[1].split("</ul>", 1)[0]
-        self.assertIn(f'<strong>Recommended</strong> · Style: utility</span><span class="source-kind site-kicker">{label}</span>', index)
+        fare_row = next(r for r in self.search_data(pages)["rules"] if r["id"] == "fare")
+        self.assertEqual(fare_row["l"], "Recommended")
+        self.assertEqual(fare_row["sc"], "Style: utility")
+        self.assertEqual(fare_row["b"], label)
         lesson = self.section(page, "lesson", "fare")
         self.assertIn("Count &lt;fare&gt; &amp; &lt;fee&gt;.", lesson.split('<details class="basis">')[0])
         details = lesson.split('<details class="basis">', 1)[1].split("</details>", 1)[0]
@@ -1037,16 +1091,16 @@ class ExampleTests(unittest.TestCase):
 
     def test_each_example_says_where_it_is_among_those_that_next_steps_through(self):
         shop = dict(self.samples["shop"], variants=[self.peak])
-        page = self.render([self.rule], highlights={"shop": [shop]})
-        index = page.split('<ul id="rule-list">', 1)[1].split("</ul>", 1)[0]
-        rules = re.findall(r"<code>([^<]+)</code>", index)
+        pages = self.pages([self.rule], highlights={"shop": [shop]})
+        rules = [r["id"] for r in self.search_data(pages)["rules"]]
         cases = {"fare": ("shop-fare", "shop-fare--peak-2")}
         order = [anchor for rid in rules for anchor in cases.get(rid, (f"shop-{rid}",))]
+        shop_page = pages["examples-shop.html"]
         for n, anchor in enumerate(order, 1):
-            self.assertIn(f'data-place="Example {n} of {len(order)}"', self.section(page, "lesson", anchor).split(">", 1)[0])
+            self.assertIn(f'data-place="Example {n} of {len(order)}"', self.section(shop_page, "lesson", anchor).split(">", 1)[0])
         for kind, anchor, place in (("screen", "shop-screen-semantics", "1 of 1"), ("journey", "shop-journey-discovery", "1 of 3"),
                                     ("journey", "shop-journey", "2 of 3")):
-            self.assertIn(f'data-place="{place}"', self.section(page, kind, anchor).split(">", 1)[0])
+            self.assertIn(f'data-place="{place}"', self.section(shop_page, kind, anchor).split(">", 1)[0])
 
     def test_unusual_words_in_a_rule_are_explained_beside_it(self):
         page = self.render([dict(self.rule, rule="Keep size_px above 0.2 / x_height.", metric="Record the x_height.")])
@@ -1094,7 +1148,7 @@ class ExampleTests(unittest.TestCase):
         source = dict(id="shared", kind="empirical", claim="A shared observation.", scope="One route.",
                       cite="[Study](https://example.org/fees)")
         pages = self.pages([dict(self.rule, principles=["review"])], evidence=[source], check_sources=["shared"])
-        page, refs = pages["examples.html"], pages["references.html"]
+        page, refs = self.combined(pages), pages["references.html"]
         for key in ("check-review", "principle-review", "evidence-shared"):
             self.assertEqual(refs.count(f'id="{key}"'), 1)
         for key, label in (("check-review", "Check sources"), ("principle-review", "Diagnostic sources")):
@@ -1125,16 +1179,16 @@ class ExampleTests(unittest.TestCase):
         highlights = {domain: [dict(sample, id=rid)] for domain, sample in self.samples.items()}
         sample = highlights["rail"][0]
         sample.update(title="Kyoto & Nara", lead="<Tokyo>", why="<Fare>", risk="<Price>")
-        page = self.render([rule], highlights=highlights)
+        pages = self.pages([rule], highlights=highlights)
+        page = self.combined(pages)
         for value in ('id="fare&quot;&amp;&lt;&gt;"', 'href="#fare&quot;&amp;&lt;&gt;"',
                       'id="shop-fare&quot;&amp;&lt;&gt;"', 'aria-labelledby="studio-fare&quot;&amp;&lt;&gt;-title"',
                       'data-rule="fare&quot;&amp;&lt;&gt;"',
-                      '<option value="compare-fares" data-symptom="The &quot;cheap&quot; fare &lt;grew&gt; &amp; grew.">'
-                      'Compare fares &amp; &lt;fees&gt;.</option>',
-                      'data-goal="compare-fares"',
                       'Use &quot;A&quot; &amp; &lt;B&gt;.', "Kyoto &amp; Nara", "&lt;Tokyo&gt;",
                       "&lt;Fare&gt;", "&lt;Price&gt;", sample["do"], sample["avoid"]):
             self.assertIn(value, page)
+        data = self.search_data(pages)
+        self.assertIn(["compare-fares", 'The "cheap" fare <grew> & grew.', "Compare fares & <fees>."], data["goals"][0][1])
 
 
 class LookTests(unittest.TestCase):
@@ -1147,7 +1201,8 @@ class LookTests(unittest.TestCase):
         pages = build.view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                        reference_profile=profile, proof_lines=proof_lines)
         page = pages["rules.html"]
-        lessons = dict(re.findall(r'<section class="lesson" id="([^"]+)"[^>]* data-rule="([^"]+)"', pages["examples.html"]))
+        combined_examples = "\n".join(pages[f"examples-{d}.html"] for d in views_html.EXAMPLE_DOMAINS)
+        lessons = dict(re.findall(r'<section class="lesson" id="([^"]+)"[^>]* data-rule="([^"]+)"', combined_examples))
         # The intro offers each look once, and its link opens that look's audit without a script.
         claims = page.split('<div class="claims">', 1)[1].split("</div>", 1)[0]
         self.assertEqual(re.findall(r'<a href="#look-([^"]+)">([^<]+)</a>', claims),
@@ -1162,15 +1217,15 @@ class LookTests(unittest.TestCase):
                 before, after = page.split(target)
                 self.assertGreater(before.rfind('<details class="look">'), before.rfind("</details>"))
                 audit = after.split("</details>", 1)[0]
-                rows = re.findall(r'<li><a href="examples\.html#([^"]+)">([^<]+)</a>', audit)
+                rows = re.findall(r'<li><a href="examples-[a-z]+\.html#([^"]+)">([^<]+)</a>', audit)
                 self.assertEqual([lessons[anchor] for anchor, _ in rows], expected)
                 self.assertEqual([title for _, title in rows], [escape(rules[rid]["title"]) for rid in expected])
                 for field in ("means", "beware"):
                     self.assertIn(escape(look[field]), audit)
         # A rule without an outside source says so wherever its level is shown. A derivation is our own reasoning.
         levels = [(lessons[anchor], level) for anchor, level in re.findall(
-            r'<a href="examples\.html#([^"]+)">[^<]+</a> <span class="row-meta site-note">(Re[^<]+)</span>', page)]
-        levels += re.findall(r'data-rule="([^"]+)"[^>]* data-kicker="(Re[^"]+)"', pages["examples.html"])
+            r'<a href="examples-[a-z]+\.html#([^"]+)">[^<]+</a> <span class="row-meta site-note">(Re[^<]+)</span>', page)]
+        levels += re.findall(r'data-rule="([^"]+)"[^>]* data-kicker="(Re[^"]+)"', combined_examples)
         self.assertEqual({rid for rid, _ in levels}, {rid for rid, r in rules.items() if profile_checks.adopted(r)})
         for rid, level in levels:
             outside = any(evidence[ref]["kind"] != "principle" for ref in rules[rid].get("evidence", ()))

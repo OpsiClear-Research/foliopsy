@@ -177,7 +177,7 @@
     text-decoration: none;
   }
   .subject a:hover { border-color: currentColor; }
-  .subject a[aria-selected="true"] { border-color: currentColor; font-weight: 700; }
+  .subject a[aria-current="page"] { border-color: currentColor; font-weight: 700; }
   .subject a:active { background: var(--site-tint); }
   @container (width < 30rem) {
     .subject .domains { gap: 0 var(--site-space-6); }
@@ -693,9 +693,9 @@
     .masthead button:enabled, .variants a[aria-current] { text-decoration: underline; text-underline-offset: .2em; }
     .verdict::before { forced-color-adjust: none; background: CanvasText; }
     /* Forced colours paint transparent borders too, so only the selected tab or example may keep a line. */
-    .subject a:not([aria-selected="true"]) { margin-bottom: 0; border-bottom-width: 0; }
+    .subject a:not([aria-current="page"]) { margin-bottom: 0; border-bottom-width: 0; }
     .variants a:not([aria-current]) { border-bottom-width: 0; }
-    .subject a[aria-selected="true"] { border-color: Highlight; }
+    .subject a[aria-current="page"] { border-color: Highlight; }
   }
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }

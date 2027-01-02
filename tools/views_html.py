@@ -129,6 +129,24 @@ def _example_anchor(domain, key, variant=None):
     return escape(f"{anchor}--{variant}" if variant else anchor)
 
 
+def _example_page(domain):
+    return f"examples-{domain}.html"
+
+
+def _anchor_domain(anchor):
+    for domain in EXAMPLE_DOMAINS:
+        if domain != "rail" and anchor.startswith(f"{domain}-"):
+            return domain
+    return "rail" if "rail" in EXAMPLE_DOMAINS else next(iter(EXAMPLE_DOMAINS))
+
+
+def _example_href(anchor, *, current_domain=None):
+    domain = _anchor_domain(anchor)
+    if current_domain is not None and domain == current_domain:
+        return f"#{anchor}"
+    return f"{_example_page(domain)}#{anchor}"
+
+
 def _reference_link(kind, key, label, *, local=False):
     if local:
         return f'<a href="#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
@@ -275,7 +293,7 @@ document.addEventListener('click', event => {
 
 
 def _directory_page(current, content, *, styles=("site.css", "directories.css"), page_title=None,
-                    extra_script="", include_demos=True, current_kind="page", mono=False):
+                    extra_script="", include_demos=True, current_kind="page", mono=False, head_script=""):
     links = []
     for label, href in (("Audit", "../audit.html"), ("Rules", "rules.html"), ("Cases", "cases.html"), ("Reference", "constitution.html")):
         active = f' aria-current="{current_kind}"' if label == current else ""
@@ -284,13 +302,14 @@ def _directory_page(current, content, *, styles=("site.css", "directories.css"),
     sheets = "\n".join(f'<link rel="stylesheet" href="../{name}">' for name in styles)
     title = escape(page_title or current)
     scripts = (_DIRECTORY_SCRIPT if include_demos else "") + extra_script
+    head_extra = f"\n{head_script}" if head_script else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Foliopsy</title>
-<link rel="icon" href="../icon.svg">
+<link rel="icon" href="../icon.svg">{head_extra}
 {sheets}
 <script{" data-mono" if mono else ""}>
 {(ROOT / "fonts" / "roboto.js").read_text(encoding="utf-8")}</script>
@@ -333,7 +352,7 @@ def _looks_directory(looks, rules, entries, primaries, look_auto=frozenset()):
 <dl>""")
         for label, rids in groups:
             audits.append(f'<dt class="site-kicker">{label}</dt>\n<dd><ul class="site-rows">')
-            audits.extend(_directory_row(f"examples.html#{primaries[rid]}", rules[rid]["title"],
+            audits.extend(_directory_row(_example_href(primaries[rid]), rules[rid]["title"],
                                          _level(entries[rid])) for rid in rids)
             audits.append("</ul></dd>")
         audits.append(f"""<dt class="site-kicker">Beware</dt>
@@ -382,7 +401,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
 <ul class="site-rows" id="goal-{escape(goal["id"])}" tabindex="-1" aria-label="{symptom}">""")
             for rid in goal["rules"]:
                 rule = rules[rid]
-                sections.append(_directory_row(f"examples.html#{primaries[rid]}", rule["title"],
+                sections.append(_directory_row(_example_href(primaries[rid]), rule["title"],
                                                _scoped_level(entries[rid]), f"rule-{escape(rid)}", symptom))
             sections.append("</ul>\n</details>")
         sections.append("</div>\n</section>")
@@ -624,7 +643,7 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
         cited_html = ""
         if citers:
             links = ", ".join(
-                f'<a href="examples.html#{escape(primaries[rid])}">{escape(title)}</a>'
+                f'<a href="{escape(_example_href(primaries[rid]))}">{escape(title)}</a>'
                 for rid, title in citers if rid in primaries
             )
             cited_html = f'<div class="lean-cited"><strong>Used by:</strong> {links}</div>'
@@ -1433,7 +1452,7 @@ def _cases_directory(screens, journeys, template):
         rows = []
         for anchor, record, challenge in journeys[domain]:
             if anchor != main:
-                rows.append(_directory_row(f"examples.html#{anchor}", record["title"], challenge, anchor))
+                rows.append(_directory_row(_example_href(anchor), record["title"], challenge, anchor))
                 continue
             name = record["title"]
             sample_html = re.sub(
@@ -1444,11 +1463,11 @@ def _cases_directory(screens, journeys, template):
             )
             picture = f"""<figure class="site-panel" id="{main}" tabindex="-1">
 {sample_html}
-<figcaption><strong>{escape(caption)}</strong> <a href="examples.html#{main}">All {len(record["steps"])} steps: {escape(name)}</a></figcaption>
+<figcaption><strong>{escape(caption)}</strong> <a href="{_example_href(main)}">All {len(record["steps"])} steps: {escape(name)}</a></figcaption>
 </figure>"""
         first = screens[domain][0]
         topic, _ = SCREEN_TOPICS[first.partition("screen-")[2]]
-        rows.append(_directory_row(f"examples.html#{first}", f"Browse {len(screens[domain])} {product} screens",
+        rows.append(_directory_row(_example_href(first), f"Browse {len(screens[domain])} {product} screens",
                                    f"One at a time, starting with {topic}"))
         action = f'<a class="site-action" href="../examples/{domain}.html">Practise: {escape(name)}</a>'
         # The page says EHR here first.
@@ -1473,4 +1492,75 @@ def _cases_directory(screens, journeys, template):
 {drawings}
 <footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>""",
         styles=("site.css", "samples.css", "directories.css"), extra_script=_CASES_TABS_SCRIPT)
+
+
+def _examples_hub_page(primaries, fallbacks):
+    """Lightweight router and script-free product hub for views/examples.html."""
+    domain_keys = list(EXAMPLE_DOMAINS)
+    default_domain = domain_keys[0]
+    non_default_primaries = {
+        rid: dom for rid, anchor in primaries.items()
+        if (dom := _anchor_domain(anchor)) != default_domain
+    }
+    non_rail_keys = [dom for dom in domain_keys if dom != "rail"]
+    prefix_re = (
+        f"^({'|'.join(re.escape(k) for k in non_rail_keys)})-"
+        if non_rail_keys else None
+    )
+    has_rail = "rail" in EXAMPLE_DOMAINS
+    config = json.dumps(
+        {
+            "domains": domain_keys,
+            "primaries": non_default_primaries,
+            "fallbacks": fallbacks,
+            "hasRail": has_rail,
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).replace("</", "<\\/")
+    prefix_check = (
+        f"const p = /{prefix_re}/.exec(id); if (p) return go(p[1], true);"
+        if prefix_re else ""
+    )
+    rail_check = (
+        "if (cfg.hasRail && /^(?:journey|screen-|type|color|space|shape|depth|time|state)(?:-|$)/.test(id)) return go('rail', true);"
+        if has_rail else ""
+    )
+    head_script = f"""<script>
+(() => {{
+  const cfg = {config};
+  let id = '';
+  try {{ id = decodeURIComponent(location.hash.slice(1)); }} catch {{ id = location.hash.slice(1); }}
+  const go = (dom, keepHash) => location.replace('examples-' + dom + '.html' + location.search + (keepHash ? location.hash : ''));
+  if (/^(check|principle|evidence)-/.test(id)) return location.replace('references.html#' + encodeURIComponent(id));
+  if (/^lean-/.test(id)) return location.replace('lean.html#' + encodeURIComponent(id));
+  if (!id) return go(cfg.domains[0], false);
+  if (Object.hasOwn(cfg.fallbacks, id)) return go(cfg.fallbacks[id], true);
+  const m = /^(?:basis|rule)-(.+)$/.exec(id);
+  if (m) return go(Object.hasOwn(cfg.primaries, m[1]) ? cfg.primaries[m[1]] : cfg.domains[0], true);
+  {prefix_check}
+  {rail_check}
+  go(cfg.domains[0], true);
+}})();
+</script>"""
+    rows = "\n".join(
+        f'<li><a href="{_example_page(domain)}">{escape(product)}</a> '
+        f'<span class="row-meta site-note">Rule examples, whole screens and journeys</span></li>'
+        for domain, product in EXAMPLE_DOMAINS.items()
+    )
+    return _directory_page(
+        "Rules",
+        f"""<header class="intro">
+<h1>Example reader</h1>
+<div><p class="site-lead">Each product book has its own standalone page with rule examples, whole screens and journeys.</p></div>
+</header>
+<ul class="site-rows">
+{rows}
+</ul>
+<footer><a href="rules.html">Rules by symptom</a><a href="cases.html">Explore cases</a><a href="../audit.html">Audit a design</a></footer>""",
+        page_title="Example reader",
+        include_demos=False,
+        current_kind="location",
+        head_script=head_script,
+    )
 

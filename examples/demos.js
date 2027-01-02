@@ -98,6 +98,8 @@ window.pressGuard = (() => {
     });
   }
 
+  const examplePage = id => /^(ehr|shop|studio)-/.test(id) ? `../views/examples-${RegExp.$1}.html#${id}` : `../views/examples-rail.html#${id}`;
+
   function resolveReturn(from) {
     if (from === 'cases' || caseAnchorRe.test(from)) {
       const anchor = from === 'cases' ? pageCase() : from;
@@ -106,9 +108,9 @@ window.pressGuard = (() => {
         label: 'Back to cases'
       };
     }
-    if (journeyRe.test(from)) return { href: `../views/examples.html#${from}`, label: 'Back to journey' };
-    if (screenRe.test(from)) return { href: `../views/examples.html#${from}`, label: 'Back to screen' };
-    if (exampleRe.test(from)) return { href: `../views/examples.html#${from}`, label: 'Back to the example' };
+    if (journeyRe.test(from)) return { href: examplePage(from), label: 'Back to journey' };
+    if (screenRe.test(from)) return { href: examplePage(from), label: 'Back to screen' };
+    if (exampleRe.test(from)) return { href: examplePage(from), label: 'Back to the example' };
     return null;
   }
 

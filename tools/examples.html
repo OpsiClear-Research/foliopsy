@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page-domain="<!-- PAGE_DOMAIN -->">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,8 +36,8 @@
     for (const tab of tabs.children) {
       const key = tab.dataset.domain;
       tab.hidden = !available.includes(key);
-      tab.setAttribute('aria-selected', key === domain);
-      tab.tabIndex = key === domain ? 0 : -1;
+      if (key === domain) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
     }
     tabs.hidden = available.length < 2;
     const journey = section.matches('.journey');
@@ -295,14 +295,12 @@
     <nav class="reader-crumb" aria-label="Breadcrumb" hidden><a class="crumb-root" href="rules.html">Rules</a><span class="site-note" aria-hidden="true">›</span><a class="crumb-parent" href="rules.html"></a></nav>
     <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1><div class="subject-meta" hidden><code class="subject-id"></code><button type="button" class="copy-id site-label" aria-label="Copy rule ID">Copy ID</button><span class="subject-tier" role="term"></span><span class="subject-axiom" role="term"></span></div></header>
     <script>
-      // The product shortcuts of the continuous guide become the tabs of one subject.
+      // The product shortcuts of the continuous guide become the product switcher of one subject.
       {
         const tabs = document.querySelector('.domains');
         tabs.querySelector('p').remove();
         tabs.removeAttribute('aria-labelledby');
         tabs.setAttribute('aria-label', 'Product');
-        tabs.setAttribute('role', 'tablist');
-        for (const tab of tabs.children) tab.setAttribute('role', 'tab');
         document.querySelector('.subject').append(tabs);
       }
       // Name the subject before its article first paints, so neither moves as the rest loads.
@@ -363,7 +361,6 @@
         <label>Design goal
           <select id="goal" autocomplete="off">
             <option value="">All goals</option>
-            <!-- GOALS -->
           </select>
         </label>
         <label>Design principle
@@ -390,9 +387,7 @@
   </div>
   <div id="active-filters"></div>
   <div id="matches" role="region" aria-label="Results" tabindex="0">
-    <ul id="rule-list">
-      <!-- RULE_INDEX -->
-    </ul>
+    <ul id="rule-list"></ul>
     <section id="case-matches" aria-labelledby="case-title" hidden>
       <h3 id="case-title">Whole screens and journeys</h3>
       <ul></ul>
@@ -490,6 +485,8 @@
   </div>
 </template>
 <script src="../examples/demos.js"></script>
+<script src="rules-search.js"></script>
+<script src="rule-basis.js"></script>
 <script src="../tools/search-core.js"></script>
 <script src="../tools/examples-reader.js"></script>
 </body>
