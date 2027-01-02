@@ -12,6 +12,7 @@ import argparse
 import json
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from html import escape
 from html.parser import HTMLParser
@@ -1054,6 +1055,73 @@ class _PlainTextExtractor(HTMLParser):
         return " ".join(self._parts)
 
 
+_SEARCH_FILLERS = frozenset((
+    "a an and are at be by can cant could do does dont for from here how i im in is it its me my of on or our "
+    "should so that the they this to too many was we what when where which why will with you your"
+).split())
+_SEARCH_SPELLINGS = (
+    (re.compile(r"gray"), "grey"),
+    (re.compile(r"(col|behavi|fav|hon|neighb)our"), r"\1or"),
+    (re.compile(r"([a-z]{3})is(e|es|ed|er|ing|ation)\b"), r"\1iz\2"),
+    (re.compile(r"\bcentre"), "center"),
+    (re.compile(r"(catal|dial)ogue"), r"\1og"),
+    (re.compile(r"([ae]l)l(ed|ing|ation)\b"), r"\1\2"),
+)
+_SEARCH_CJK = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff]")
+_SEARCH_NONWORD = re.compile(r"[^\w]+", re.UNICODE)
+_SEARCH_PHRASES = (
+    "screen reader", "text alternative", "alternative text", "accessible name",
+    "sign in", "color not alone", "assistive technology", "empty space",
+)
+_SEARCH_COMPOUND_PAIR = re.compile(
+    r"\b(?:color|white|pop|drop|tool|check|time|bread|auto|sign|log|short|type|scroll|work) "
+    r"(?:blind|space|up|downs?|tips?|box|boxes|out|crumbs?|save|in|cuts?|face|bars?|flow)\b"
+)
+
+
+def _search_plain(value):
+    s = unicodedata.normalize("NFD", value.lower().replace("\u2019", "'"))
+    out_chars = []
+    prev_latin = False
+    for ch in s:
+        cat = unicodedata.category(ch)
+        if cat == "Mn" and prev_latin:
+            continue
+        out_chars.append(ch)
+        prev_latin = ch.isascii() and ch.isalpha() or "LATIN" in unicodedata.name(ch, "")
+    s = unicodedata.normalize("NFC", "".join(out_chars)).replace("'", "")
+    s = _SEARCH_CJK.sub(lambda m: f" {m.group(0)} ", s)
+    s = _SEARCH_NONWORD.sub(" ", s.replace("_", " "))
+    for pat, repl in _SEARCH_SPELLINGS:
+        s = pat.sub(repl, s)
+    return " ".join(s.split())
+
+
+def _search_tokens(text_val, exclude=""):
+    plain = _search_plain(text_val)
+    if not plain:
+        return ""
+    padded = f" {plain} "
+    excluded = set(_search_plain(exclude).split()) if exclude else set()
+    kept = []
+    seen = set()
+    for phrase in _SEARCH_PHRASES:
+        if f" {phrase} " in padded and phrase not in seen:
+            seen.add(phrase)
+            kept.append(phrase)
+    for m in _SEARCH_COMPOUND_PAIR.finditer(plain):
+        pair = m.group(0)
+        if pair not in seen:
+            seen.add(pair)
+            kept.append(pair)
+    for tok in plain.split():
+        if tok in _SEARCH_FILLERS or tok in excluded or tok in seen:
+            continue
+        seen.add(tok)
+        kept.append(tok)
+    return " ".join(kept)
+
+
 def _plain_text(markup):
     extractor = _PlainTextExtractor()
     extractor.feed(markup)
@@ -1089,9 +1157,10 @@ def _rules_search_js(decisions, rules, principles, evidence, descriptions, examp
                 continue
             for case in _cases(examples[dom][key]):
                 anchor = _example_anchor(dom, key, case.get("key"))
-                ex_text = _plain_text(
+                ex_raw = _plain_text(
                     f"{case['lead']} {case['why']} {case['risk']} {case['do']} {case['avoid']}"
                 )
+                ex_text = _search_tokens(ex_raw, f"{rule['title']} {key} {entry['requirement']} {case['title']}")
                 ex_list.append([domain_idx[dom], anchor, case["title"], case.get("key", ""), ex_text])
         rule_items.append({
             "id": key,
@@ -1120,14 +1189,18 @@ def _rules_search_js(decisions, rules, principles, evidence, descriptions, examp
         topic_m = re.search(r'<span class="topic">(.*?)</span>', inner, re.S)
         title_m = re.search(r'<h2[^>]*>(.*?)</h2>', inner, re.S)
         lead_m = re.search(r'<p class="site-lead">(.*?)</p>', inner, re.S)
+        kicker_txt = _plain_text(kicker)
+        topic_txt = _plain_text(topic_m.group(1)) if topic_m else ""
+        title_txt = _plain_text(title_m.group(1)) if title_m else ""
+        lead_txt = _plain_text(lead_m.group(1)) if lead_m else ""
         case_items.append([
             anchor,
             domain_idx[dom],
-            _plain_text(kicker),
-            _plain_text(topic_m.group(1)) if topic_m else "",
-            _plain_text(title_m.group(1)) if title_m else "",
-            _plain_text(lead_m.group(1)) if lead_m else "",
-            _plain_text(inner),
+            kicker_txt,
+            topic_txt,
+            title_txt,
+            lead_txt,
+            _search_tokens(_plain_text(inner), f"{kicker_txt} {topic_txt} {title_txt} {lead_txt}"),
         ])
 
     payload = {
