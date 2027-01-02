@@ -15,8 +15,6 @@ import yaml
 YAML_LIMIT = 1024 * 1024
 MEASURE_NAMES = frozenset({"proximity", "contrast", "feedback", "forgiveness", "legibility", "predictability"})
 _MISSING = object()
-_CONFIRM_DETAILS = ("target", "loss", "control")
-_CONFIRM_MODE = {"mode", *_CONFIRM_DETAILS}
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -191,70 +189,6 @@ def _difference(a, b):
 def same_state(a, b):
     """JSON object order is immaterial, but true is not the number 1."""
     return _difference(a, b) is None
-
-
-def _edit_units(mode, action=None):
-    """Index approved paths. At capture, join each writer's successive values at the same leaf."""
-    resolve = mode["mode"] == "resolve"
-    fields = {"mode", "local", "remote"}
-    if resolve:
-        fields.update(("control", "resolved"))
-        if not nonblank(mode.get("control")) or not isinstance(mode.get("resolved"), dict):
-            raise ValueError("conflict resolution needs an approved control and resolved state")
-    if mode.keys() != fields:
-        raise ValueError("concurrent undo needs exactly the approved write plan fields")
-
-    tree, local, remote = {}, set(), set()
-    for writer, touched in (("local", local), ("remote", remote)):
-        plan = mode[writer]
-        if not isinstance(plan, list) or not plan:
-            raise ValueError(f"expected a nonempty {writer} write plan")
-        if action is not None and (not isinstance(action[writer], list) or len(action[writer]) != len(plan)):
-            raise ValueError(f"{writer} writes must cover the approved history exactly")
-        for i, spec in enumerate(plan):
-            if not isinstance(spec, dict) or spec.keys() != {"path", "unit"}:
-                raise ValueError("each approved write needs path and conflict unit")
-            path, unit = spec["path"], spec["unit"]
-            if not (nonblank(unit) and isinstance(path, list) and path and all(map(nonblank, path))):
-                raise ValueError("write paths need nonblank object keys and a nonblank conflict unit")
-            touched.add(unit)
-            branch = tree
-            for key in path[:-1]:
-                branch = branch.setdefault(key, {})
-                if not isinstance(branch, dict):
-                    raise ValueError("conflicting parent and child paths; approve the whole parent")
-            leaf = branch.setdefault(path[-1], (unit, {}))
-            if isinstance(leaf, dict) or leaf[0] != unit:
-                raise ValueError("conflicting path or unit; approve one unit per atomic path")
-            if action is None:
-                continue
-            row = action[writer][i]
-            if (not isinstance(row, dict) or row.get("path") != path
-                    or not row.keys() <= {"path", "before", "after"}):
-                raise ValueError(f"{writer} write {i} must match the approved path in order")
-            old, new = row.get("before", _MISSING), row.get("after", _MISSING)
-            history = leaf[1]
-            prior = history.get(writer)
-            if same_state(old, new) or (prior and not same_state(prior[1], old)):
-                raise ValueError(f"{writer} write {i} needs a real, continuous state change")
-            history[writer] = (prior[0] if prior else old, new)
-    conflicts = local & remote
-    if bool(conflicts) != resolve:
-        raise ValueError("shared conflict units require explicit resolution; independent edits require ordinary concurrent undo")
-    return tree, conflicts
-
-
-def valid_action_mode(mode):
-    if not isinstance(mode, dict):
-        return mode == "undo"
-    if mode.get("mode") in ("concurrent", "resolve"):
-        try:
-            _edit_units(mode)
-        except ValueError:
-            return False
-        return True
-    return (mode.keys() == _CONFIRM_MODE and mode["mode"] == "confirm"
-            and all(nonblank(mode[key]) for key in _CONFIRM_DETAILS) and mode["target"] != mode["loss"])
 
 
 def printable(line):

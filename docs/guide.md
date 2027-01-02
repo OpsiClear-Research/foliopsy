@@ -235,7 +235,7 @@ The runner needs Google Chrome. The version covers exact bytes, so check out the
 - **What `check` saw:** by default it measures a static page, without its scripts, at the sizes and themes in its `Scope:` line, not those in your brief. It stops partway down a very long page, and stays on the first screen of a page that can't scroll as a whole. Media queries and closed shadow roots can show Chrome something visitors don't see. The audit names scripts, `noscript`, `<base>`, redirects and similar features that can do the same, but can't tell whether they matter.
 - **The wording:** the audit catches blank and copied observations, not invented ones. Other rules may need people too, even where it doesn't ask for `people`.
 
-Foliopsy checks that evidence is complete, current and not from the maker. It can't check that it is true. For authenticated roles, pinned captures and an independent repeat, use the [release workflow](release.md#verify-a-release).
+Foliopsy checks that evidence is complete, current and not from the maker. It can't check that it is true.
 
 ## Get a design brief
 
@@ -248,38 +248,19 @@ uv run foliopsy rules --for brief.yaml --level must --json
 
 The list gives each active rule's ID, level, scope and title, and says whether `check` measures any of it. It then asks about every feature the brief leaves undecided. Add each yes to `features`. Record each no under `absent` in the [evidence file](#verify-with-evidence), with how you know. JSON includes each requirement and test in full, ready to give a designer or [another design skill](../skills/foliopsy/workflows/constrain-and-compare.md#constrain-a-new-design) before work starts. A `must` beats a style preference; report any conflict. Use the same brief to [compare prototypes](measurements.md#compare-prototypes).
 
-**For starting values and trade-offs**, use the [brief script](../tools/design.py) with the same file. The script's `--explain` option shows whether the rule is active **for this context**. Unlike `check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
+**For starting values and rule explanations**, use `foliopsy explain` and `foliopsy ontology --for` with the same brief. Neither opens a page or requires Chrome or Lean.
 
 ```sh
-uv run tools/design.py examples/editor.yaml
-uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio
-uv run tools/design.py examples/form.yaml --all
+uv run foliopsy rules --for examples/editor.yaml
+uv run foliopsy ontology --for examples/editor.yaml
+uv run foliopsy explain space-proximity-ratio
 ```
 
 In the [editor](../examples/editor.yaml), bind **Orders — Total → Ledger — Amount** to stable port IDs, not labels or positions. Reorder the rows, verify both endpoints and direction, then undo just that link. Keep commands visible. Restrict printable shortcuts to a focused, non-editing surface; respect text entry, input method composition and browser shortcuts. The [mobile form](../examples/form.yaml) instead asks you to correct a postcode without retyping the address.
 
-Use **at most one** output option:
-
-| Option | Result |
-| --- | --- |
-| None | Short brief: what to try, how it might fail, starting values and open reviews. |
-| `--explain RULE` | One adopted rule's scope, basis, measurement plan, check, diagnostic formulas, assumptions and limits. |
-| `--all` | Full review protocol and adopted rules with measurement plans, grouped by applicability and decision. |
-| `--json` | Indexed report. `rules` maps IDs to `design_scope`, `applicability`, `level`, `basis`, `metric` and other rule data. See `evidence` for sources and `profile.checks` for `status`, `level` and `blocking`. |
-
-Here `basis` describes support for a rule, not the outcome of a test. A brief can be usable even when individual layout measurements fall short. Read the findings as well as the exit status.
-
-Combine a mode with `--profile NAME`, `--layout FILE.json` or `--verify` as needed. `--verify` requires [Lean](#what-lean-proves) and checks target minima, an optional row cap and selected [layout calculations](#read-layout-diagnostics).
-
-| `design.py` exit | Next step |
-| --- | --- |
-| `0` guidance | Review the advice. Address layout findings, pending REVIEW and any active `should` warnings. |
-| `1` blocked | Change the arrangement: it cannot meet a constraint. |
-| `2` unusable or input error | Correct invalid input, an active `must` with FAIL or UNKNOWN, or missing or invalid data needed for recommendations (such as body size or weight) at **any** level. A missing compiler or failed verification with `--verify` also exits 2. |
-
 ## Describe your context
 
-`uv run foliopsy audit page.html` writes a blank `brief.yaml` that asks for all of this. To write one yourself, save these six required fields under the sole top-level key `context`. Run `uv run tools/design.py brief.yaml`.
+`uv run foliopsy audit page.html` writes a blank `brief.yaml` that asks for all of this. To write one yourself, save these six required fields under the sole top-level key `context`. Run `uv run foliopsy rules --for brief.yaml`.
 
 ```yaml
 context:
@@ -319,7 +300,7 @@ For instance, compare `--explain space-soft-keyboard` on the form and editor. Wh
 
 Context describes the task. A profile supplies the design values and physical assumptions. When a requirement mentions “the profile”, read it as your project's own type, spacing and colour scales. The [default](../profiles/default.yaml) is a **desktop reference**, not mobile validation. Its desk has a 55 cm viewing distance and 96 CSS px per inch. If nobody knows yours, the [text size rules](../views/rules.html#rule-type-body-size) work out a desktop page at both 60 and 71 cm. Where the two disagree, or for any other device, text size stays unverified. For the dense editor it suggests 14 CSS px body text, 12 px inner padding and 24 px between groups. High density takes the lower spacing bounds; regular takes the upper. CSS px aren't native pt or dp. Check actual displays, fonts, distance and user scaling.
 
-Copy `profiles/default.yaml` to `profiles/product.yaml`, set `name: product` and replace the assumptions. Keep `depth.z_order` names back to front. Use `--profile product` with `design.py` and `measure.py`. For a [strict profile build](authoring.md#build-and-check), run `uv run tools/build.py product --strict`.
+Copy `profiles/default.yaml` to `profiles/product.yaml`, set `name: product` and replace the assumptions. Keep `depth.z_order` names back to front. For a [strict profile build](authoring.md#build-and-check), run `uv run tools/build.py product --strict`.
 
 Keep these map names and at least one nonblank token name per map. Values below are examples, not required thresholds. Use finite numbers, not booleans.
 
@@ -349,17 +330,11 @@ In JSON `guidance`, `preferences` are starting choices, `undetermined` lists unr
 
 For either hit-area axis, take the maximum of 24 CSS px and `targets.pointer_min`. With touch, even touch alone, include 44 CSS px and `targets.touch_min` in that maximum. A 52 px pointer minimum still wins over 44 px touch. The [page diagnostic](measurements.md#inspect-one-page) uses the default profile and flags small boxes for review. Measure actual hit areas, not icons.
 
-Copy [the form](../examples/form.yaml) to `brief.yaml` and add `row_limit_px: 44` under `context`. With Lean installed, run:
+Copy [the form](../examples/form.yaml) to `brief.yaml` and add `row_limit_px: 44` under `context`. Compare the effective minimum with your row cap using `uv run foliopsy rules --for brief.yaml --json` (and [Lean's target checks](#what-lean-proves)):
 
-```sh
-uv run tools/design.py brief.yaml --verify --json
-```
-
-Read `verification.row` with the default profile:
-
-- `witness`: the minimum `witness_px` fits, here 44. This doesn't establish space for labels, neighbours or the rendered hit area.
-- Change the cap to 32 and rerun. `blocked` means no height can be at least 44 and at most 32. Let the row grow or move the control. Reduce padding or move details before shrinking labels.
-- `no-pointer` (keyboard only) and `no-cap` mean the capped-row check doesn't apply.
+- **Minimum fits:** 44 CSS px fits a 44 px row, though this doesn't establish space for labels, neighbours or the rendered hit area.
+- **Blocked:** a 32 px cap cannot satisfy a 44 px touch floor. Let the row grow or move the control; reduce padding or move details before shrinking labels.
+- **Keyboard only:** no pointer-size recommendation applies.
 
 Test actual interaction. The touch floor is local policy. [WCAG 2.2 AA 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum) allows exceptions such as spacing; [AAA 2.5.5](https://www.w3.org/TR/WCAG22/#target-size-enhanced) covers pointers generally. For nonessential dragging, provide a [non-drag pointer path](https://www.w3.org/TR/WCAG22/#dragging-movements) as well as keyboard access.
 
@@ -373,27 +348,7 @@ Test actual interaction. The touch floor is local policy. [WCAG 2.2 AA 2.5.8](ht
 
 ## Read layout diagnostics
 
-```sh
-uv run tools/design.py examples/editor.yaml --layout examples/messy.json --json
-uv run tools/measure.py examples/tidy.json examples/messy.json
-```
-
-Both read supplied records, not screenshots or live controls. [Tidy](../examples/tidy.json) and [messy](../examples/messy.json) are synthetic. Missing observations aren't passes. See [Measure layouts](measurements.md#measure-layouts) for the data format.
-
-**Start with `design.py`** for context-specific findings. In `layout.metrics`:
-
-- `state-target-size` reports **below / interactive_count**. Count each `interactive: true` box once if either side falls short. In messy, `a3` is only 18 CSS px high. The fraction is **1/6**, not the 5/6 that meet both mouse minima. It doesn't establish hit testing or exceptions.
-- `column-a` compares the left edges of `a1`, `a2` and `a3`: 37 − 19 = **18 CSS px** of spread. There's no pass threshold or normalised score. Do people miss a row? The separate `cards` entry checks collisions across both columns.
-
-Declare same-layer `peers` explicitly; `group` doesn't imply them. Each peer set needs an `id` and at least two distinct existing item IDs in `items`. Omit `align` for collisions alone or choose `left`, `right`, `top`, `bottom`, `center-x` or `center-y`. For example:
-
-```json
-{"id":"column-a","items":["a1","a2","a3"],"align":"left"}
-```
-
-Use anonymous IDs and synthetic actions. `layout.action_count` counts supplied operations (zero means none checked). Read `layout.action_findings` separately from item `findings`. Both commands describe failed safeguards by ID with expected and actual behaviour, remedy and retry. Retry destructive operations only on disposable data. Capture fresh records and rerun.
-
-**Use `measure.py`** to compare [principle diagnostics](../views/references.html#ref-principles), not target size. Grades describe the measure, not the screen. Each share uses its own eligible count; don't average them. Match tasks, conditions and denominators. `n/a` means insufficient observations, not zero; a dash means no standalone target.
+[Principle diagnostics](../views/references.html#ref-principles) separate grades from the screen verdict. Each share uses its own eligible count; don't average them. Match tasks, conditions and denominators. `n/a` means insufficient observations, not zero; a dash means no standalone target.
 
 | Grade | What counts |
 | --- | --- |
@@ -401,9 +356,7 @@ Use anonymous IDs and synthetic actions. `layout.action_count` counts supplied o
 | Grounded | **Contrast:** supplied pairs meeting applicable WCAG minima. Missing colour data leaves the share unknown. This isn't conformance. |
 | Formal | **Legibility** and **predictability:** exact transcriptions and predictions over all planned trials. Null responses count as misses. Separately report people correct on every trial over everyone assigned. |
 
-Both commands also summarise optional task outcomes (`layout.experience` in `design.py --json`). Count unaided, assisted and delegated success separately against **everyone assigned**. [Include disabled participants](https://www.w3.org/WAI/test-evaluate/involving-users/); usual assistive technology without human help counts as independent use. Compare times, ratings and response counts by outcome. Only two people in messy supplied ratings, both 5/5; neither failed nor abandoned the task. These descriptive results are outside Lean and release checks.
-
-Add `--verify` to `design.py` to check selected geometry, sets and arithmetic for [composition and removal comparisons](measurements.md#test-a-composition). It doesn't verify the observations or decide which design people understand.
+When recording task outcomes, count unaided, assisted and delegated success separately against **everyone assigned**. [Include disabled participants](https://www.w3.org/WAI/test-evaluate/involving-users/); usual assistive technology without human help counts as independent use. Compare times, ratings and response counts by outcome. These descriptive results are outside Lean and automated checks.
 
 ## Test a composition, not a doctrine
 

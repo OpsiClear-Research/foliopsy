@@ -12,7 +12,7 @@ import formal_target
 import measure
 import policy
 from decisions import _CONTEXT, _STYLES, context_from, look_of, select
-from lean_emit import _bool, _examples, _rat, _rational, _term, example
+from lean_emit import _bool, _examples, _rational, _term, example
 from verification import graphcheck, traces
 
 
@@ -136,12 +136,6 @@ def _grid(unit, scale):
     factor = _rational(scale / step.denominator)
     ok = profile_checks.whole_device_step(step, scale)
     return f"onGrid {step.numerator} {factor.numerator} {factor.denominator}", _bool(ok)
-
-
-def case_grids(profiles):
-    """Project the checked device factors, not just the profile's supported scales."""
-    return _examples(_grid(profile_checks.need(p, "grid.unit"), scale)
-                     for p in profiles.values() for scale in profile_checks.grid_factors(p))
 
 
 def _band(fg, lo, hi):
@@ -355,37 +349,3 @@ def cases(rules, decisions, profile):
                                formal_profile.cases(profile), _quantities(), _undo(), _calculi()))
     yield from _move_examples()
     yield from _time_limits(rules)
-
-
-def _label_cases(item, rect):
-    # Bound the original inputs before translation or cancellation. The label
-    # rectangle may be a line proxy; only the supplied geometry is replayed.
-    x, y, w, h = map(_rational, rect)
-    bounds = item["label_bounds"]
-    a, b, u, v = (_rational(bounds[key]) for key in ("x", "y", "w", "h"))
-    size = _rational(item.get("text_px", v))
-    control = measure.Box.from_rect(x, y, w, h)
-    label = measure.Box.from_rect(a, b, u, v)
-    _, _, offset, tolerance = measure.label_offsets(control, label, size)
-    yield _term("insideBox", w, h, a - x, b - y, u, v), _bool(control.contains(label))
-    centres = f"(({_rat(y)} + {_rat(h)} / 2) - ({_rat(b)} + {_rat(v)} / 2) : Rat)"
-    yield centres, _rat(offset)
-    yield f"sampleRangeOK {_rat(-tolerance)} {_rat(tolerance)} [{_rat(offset)}]", _bool(abs(offset) <= tolerance)
-
-
-def layout_observations(layout):
-    """Project geometry after item and peer validation, including in design --verify."""
-    view = layout.get("viewport")
-    peers = layout.get("peers", [])
-    boxes = {}
-    for item in layout.get("items", []):
-        rect = item["x"], item["y"], item["w"], item["h"]
-        if peers and "id" in item:
-            boxes[item["id"]] = rect
-        if view:
-            yield _inside(view["w"], view["h"], rect)
-        if "label_bounds" in item:
-            yield from _label_cases(item, rect)
-    for peer in peers:
-        for a, b in combinations(peer["items"], 2):
-            yield from _peers(boxes[a], boxes[b])
