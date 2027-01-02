@@ -245,8 +245,12 @@ _DIRECTORY_SCRIPT = """
 // what was open and what was pressed last. The browser restores the scroll position.
 const lists = [...document.querySelectorAll('main details')];
 const stops = [...document.querySelectorAll('main a, main summary')];
-function keep(at = history.state?.at) {
-  history.replaceState({ ...history.state, open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
+function keep(at = history.state?.at, flipped = null) {
+  history.replaceState({
+    ...history.state,
+    open: lists.flatMap((list, i) => (list === flipped ? !list.open : list.open) ? i : []),
+    at
+  }, '');
 }
 function revealHash() {
   const id = location.hash.slice(1);
@@ -281,7 +285,9 @@ document.addEventListener('click', event => {
   if (event.target.closest('dialog')) return;
   const stop = event.target.closest('a, summary');
   if (stop) {
-    return keep(stops.indexOf(stop));
+    const flipped = !event.defaultPrevented && stop.tagName === 'SUMMARY' && stop.parentElement?.tagName === 'DETAILS'
+      ? stop.parentElement : null;
+    return keep(stops.indexOf(stop), flipped);
   }
   // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
   // The link beside it does the same for a keyboard or a screen reader.
