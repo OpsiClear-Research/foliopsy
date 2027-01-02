@@ -2447,7 +2447,7 @@ def reference_pages(page):
     viewport = page.viewport_size
     page.set_viewport_size({"width": 320, "height": 720})
     for url, kind, label in (
-        (CONST, "page", "Constitution & ontology"),
+        (CONST, "page", "Constitution"),
         (REFS, "location", "References"),
         (LEAN, "location", "Lean theorems"),
     ):

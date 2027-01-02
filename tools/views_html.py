@@ -372,7 +372,7 @@ def _looks_directory(looks, rules, entries, primaries, look_auto=frozenset()):
 def _reference_subnav(current):
     tabs = []
     for key, label, href in (
-        ("constitution", "Constitution &amp; ontology", "constitution.html"),
+        ("constitution", "Constitution", "constitution.html"),
         ("references", "References", "references.html"),
         ("lean", "Lean theorems", "lean.html"),
     ):
@@ -623,7 +623,7 @@ def _references_page(checks, principles, evidence):
 </div>
 </section>
 {chr(10).join(sections)}
-<footer><a href="constitution.html">Constitution &amp; ontology</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>"""
+<footer><a href="constitution.html">Constitution</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>"""
     return _directory_page("Reference", content, page_title="References", include_demos=False,
                            extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
 
@@ -677,7 +677,7 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
 <summary>Public statements (Foliopsy.lean)</summary>
 {lean_markup}
 </details>
-<footer><a href="constitution.html">Constitution &amp; ontology</a><a href="references.html">References</a><a href="../audit.html">Audit a design</a></footer>"""
+<footer><a href="constitution.html">Constitution</a><a href="references.html">References</a><a href="../audit.html">Audit a design</a></footer>"""
     return _directory_page("Reference", content, page_title="Lean theorems", include_demos=False,
                            extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
 

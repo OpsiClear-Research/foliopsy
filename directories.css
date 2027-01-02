@@ -472,6 +472,10 @@ main footer {
   border-collapse: collapse;
   border-bottom: var(--site-line) solid var(--site-hairline);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+.const-table td:first-child > code {
+  white-space: nowrap;
 }
 .const-table :is(th, td) {
   padding: var(--site-space-3) var(--site-space-4);
@@ -545,7 +549,7 @@ main footer {
   color: var(--site-muted);
 }
 .ont-tags {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: var(--site-space-1) var(--site-space-3);
   margin-top: var(--site-space-1);
