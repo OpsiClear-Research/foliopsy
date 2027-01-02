@@ -34,7 +34,7 @@ form button { background: #eeeeee; border: 1px solid #cccccc; color: #aaaaaa;
 
 
 # These show other products, so they keep their own looks. The last one is Trial X, inside its #practice page.
-OTHER_PRODUCTS = '.sample, .motion-demo, .toolbar-demo, .field-map, #contrast #sample, body:not(.site) > :not(.site)'
+OTHER_PRODUCTS = '.sample, .motion-demo, .toolbar-demo, .field-map, #contrast #contrast-sample, body:not(.site) > :not(.site)'
 TEXT_COLOURS = ('ink', 'muted', 'paper', 'good', 'bad')
 # Size token, weight and face. Everything else is plain text at 1rem.
 TYPE = (('hero', 900, 'font'), ('title', 900, 'font'), ('section', 900, 'font'), ('large', 900, 'font'),
@@ -135,14 +135,14 @@ def in_repo(link):
 
 def public_pages():
     """Every page of the site."""
-    urls = [path.as_uri() for folder in ('.', 'views', 'examples') for path in sorted((ROOT / folder).glob('*.html'))]
-    assert {HOME, AUDIT, RULES, CASES, GUIDE} < set(urls)
+    urls = [path.as_uri() for folder in ('.', 'views', 'examples') for path in sorted((ROOT / folder).glob('*.html')) if path != ROOT / 'audit.html']
+    assert {HOME, RULES, CASES, GUIDE} < set(urls)
     return urls
 
 
 def headers(page):
     """Every page of the site carries the same header. Study material carries none."""
-    current = {HOME: ('Foliopsy', 'page'), AUDIT: ('Audit', 'page'), RULES: ('Rules', 'page'),
+    current = {HOME: ('Foliopsy', 'page'), RULES: ('Rules', 'page'),
                CASES: ('Cases', 'page'), GUIDE_HUB: ('Rules', 'location'),
                **{guide_url(d): ('Rules', 'location') for d in ('ehr', 'rail', 'shop', 'studio')},
                (ROOT / 'views/references.html').as_uri(): ('Reference', 'location'),
@@ -153,6 +153,8 @@ def headers(page):
         page.goto(url)
         site_links(page, *current.get(url, ('Cases', 'location')))
         expect(page.locator('.site-header').get_by_role('link', name='GitHub', exact=True)).to_be_in_viewport()
+    page.goto((ROOT / 'audit.html').as_uri())
+    expect(page).to_have_url(HOME + '#audit-tool')
 
 
 def style_sources():
@@ -171,9 +173,9 @@ def style_sources():
     assert not typed, 'Use a token from site.css:\n' + '\n'.join(typed)
     fonts = '>\n' + (ROOT / 'fonts/roboto.js').read_text(encoding='utf-8') + '</script>'
     allowed = base64.b64encode(hashlib.sha256(fonts[1:-len('</script>')].encode()).digest()).decode()
-    assert f"script-src 'self' 'sha256-{allowed}';" in (ROOT / 'audit.html').read_text(encoding='utf-8'), f'audit.html must allow sha256-{allowed}'
+    assert f"script-src 'self' 'sha256-{allowed}';" in (ROOT / 'index.html').read_text(encoding='utf-8'), f'index.html must allow sha256-{allowed}'
     for path in pages + [ROOT / name for name in (
-            'index.html', 'audit.html', 'views/rules.html', 'views/cases.html', 'views/examples.html',
+            'index.html', 'views/rules.html', 'views/cases.html', 'views/examples.html',
             'views/examples-ehr.html', 'views/examples-rail.html', 'views/examples-shop.html', 'views/examples-studio.html')]:
         text = path.read_text(encoding='utf-8')
         before, found, _ = text.partition(fonts)
@@ -285,7 +287,7 @@ def missing_files(page):
         fresh = page.context.browser.new_page(viewport={'width': 1366, 'height': 768})
         fresh.route(pattern, lambda route: held.append(route))
         fresh.goto(url, wait_until='commit')
-        fresh.wait_for_function("[...document.querySelectorAll('h1, h2')].some(el => el.getClientRects().length)")
+        fresh.wait_for_function("() => [...document.querySelectorAll('h1, h2')].some(el => el.getClientRects().length)")
         practice = url.endswith('/ehr.html')
         fresh.wait_for_timeout(5500 if practice else 1500)
         state = fresh.evaluate("""() => ({font: document.documentElement.dataset.font ?? null, hidden: [...document.querySelectorAll('.site > *, .site-wait')]
@@ -311,7 +313,7 @@ def design_system(page):
     unseen_press(page)
     skip_urls = {GUIDE_HUB, *(guide_url(d) for d in ('ehr', 'rail', 'shop', 'studio'))}
     views = [(url, None) for url in public_pages() if url not in skip_urls]
-    views += [(AUDIT, audited), (RULES + '?find=rules', None)] + [
+    views += [(HOME, audited), (RULES + '?find=rules', None)] + [
         (guide_url('ehr') + anchor, None) for anchor in (
             '#ehr-color-contrast', '#ehr-screen-economy', '#ehr-journey', '?find=rules')] + [
         (guide_url('shop') + '#shop-color-contrast', None),
@@ -333,7 +335,7 @@ def design_system(page):
             page.evaluate("""all => {
                 for (const details of document.querySelectorAll('details')) details.open = true;
                 if (all) for (const item of document.querySelectorAll('main [hidden]')) item.hidden = false;
-            }""", url.startswith((DEMOS, AUDIT)))
+            }""", url.startswith(DEMOS) or url == HOME)
             found = page.evaluate(STYLES, [OTHER_PRODUCTS, TEXT_COLOURS, TYPE])
             assert found['styles'], url
             styles.update(found['styles'])
@@ -357,7 +359,7 @@ def layout(page, selector, *, stacked):
 
 
 def reading(page, grey, ratio, verdict):
-    expect(page.locator('#sample')).to_have_css('color', f'rgb({grey}, {grey}, {grey})')
+    expect(page.locator('#contrast-sample')).to_have_css('color', f'rgb({grey}, {grey}, {grey})')
     expect(page.locator('#hex')).to_have_text('#' + f'{grey:02x}' * 3)
     expect(page.locator('#ratio')).to_have_text(f'{ratio:.2f}:1')
     shows(page, '.observation', 'D-1042 on white', verdict)
@@ -391,91 +393,8 @@ def artwork(page):
     toggle.focus()
     page.emulate_media(reduced_motion='reduce')
     expect(toggle).to_be_hidden()
-    expect(page.locator('.manifesto').get_by_role('link', name='Audit a design', exact=True)).to_be_focused()
+    expect(page.locator('#copy-hero-prompt')).to_be_focused()
     assert not moves()
-
-
-def full_screens(page):
-    """Home reads as three screens, and one gesture or page key moves one screen."""
-    viewport = page.viewport_size
-    page.set_viewport_size({'width': 1366, 'height': 768})
-    page.emulate_media(reduced_motion='no-preference')
-    page.goto(HOME)
-    stops = page.locator('.landing, #chart-check, .closing')
-    expect(stops).to_have_count(3)
-    heights = stops.evaluate_all('stops => stops.map(stop => stop.getBoundingClientRect().height)')
-    assert max(heights) <= 768.5, heights
-    snapping = "getComputedStyle(document.documentElement).scrollSnapType"
-
-    def rests(i):
-        page.wait_for_timeout(500)  # Longer than a glide and the pause between two wheel gestures.
-        page.wait_for_function("""i => {
-            const {top} = document.querySelectorAll('.landing, #chart-check, .closing')[i].getBoundingClientRect();
-            const end = document.documentElement.scrollHeight - innerHeight;
-            return document.documentElement.style.scrollSnapType === '' &&
-                (i ? Math.abs(top) <= 2 || (top > 0 && scrollY >= end - 2) : scrollY <= 2);
-        }""", arg=i)
-
-    for keys, i in (('PageDown', 1), ('PageDown', 2), ('PageUp', 1), ('PageUp', 0),
-                    # Tab during a glide goes back to the focus, and a key too many at the end changes nothing.
-                    ('PageDown Tab', 0), ('PageDown PageDown PageDown', 2), ('Home', 0), ('End', 2)):
-        for key in keys.split():
-            page.keyboard.press(key)
-        rests(i)
-    # A page key isn't lost while the browser still scrolls to the focus.
-    page.keyboard.press('Tab')
-    page.wait_for_timeout(150)
-    page.keyboard.press('End')
-    rests(2)
-    page.keyboard.press('PageUp')
-    rests(1)
-    page.locator('#task').dblclick(position={'x': 40, 'y': 12})
-    selection = "getSelection().toString().length"
-    selected = page.evaluate(selection)
-    page.keyboard.press('Shift+ArrowDown')
-    assert page.evaluate(selection) > selected
-    rests(1)
-    # An arrow key scrolls by line, and the stops don't pull the page back.
-    top = page.evaluate('scrollY')
-    page.keyboard.press('ArrowDown')
-    page.wait_for_timeout(500)
-    assert 0 < page.evaluate('scrollY') - top < 100
-    # Reloading keeps the place: the stops don't come on between two screens.
-    place = page.evaluate('scrollY')
-    page.reload()
-    page.wait_for_timeout(500)
-    assert abs(page.evaluate('scrollY') - place) < 2 and page.evaluate(snapping) == 'none'
-    page.keyboard.press('PageUp')
-    rests(1)
-    page.mouse.move(683, 60)
-    for turns, i in (([100], 2), ([-100], 1), ([100, -100], 1)):
-        for turn in turns:
-            page.mouse.wheel(0, turn)
-        rests(i)
-    zoom = page.context.new_cdp_session(page)
-    zoom.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 2})
-    page.wait_for_function(f"{snapping} === 'none'")
-    zoom.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 1})
-    page.wait_for_function(f"{snapping} === 'y mandatory'")
-    # A screen taller than the window has no stops, so every key reaches the end.
-    page.set_viewport_size({'width': 965, 'height': 672})
-    page.wait_for_function(f"{snapping} === 'none'")
-    page.keyboard.press('End')
-    page.wait_for_timeout(500)
-    assert page.evaluate('scrollY >= document.documentElement.scrollHeight - innerHeight - 1')
-    # Enlarging the window brings the stops back, but not between two screens.
-    place = page.evaluate('scrollY')
-    page.set_viewport_size({'width': 1366, 'height': 768})
-    page.wait_for_timeout(500)
-    assert abs(page.evaluate('scrollY') - place) < 2 and page.evaluate(snapping) == 'none'
-    page.keyboard.press('Home')
-    rests(0)
-    assert page.evaluate(snapping) == 'y mandatory'
-    # Without snap.js, the stylesheet must leave the wheel alone.
-    page.evaluate("document.documentElement.classList.remove('stops')")
-    assert page.evaluate(snapping) == 'none'
-    page.emulate_media(reduced_motion='reduce')
-    page.set_viewport_size(viewport)
 
 
 def introduction(page, *, interactive):
@@ -490,12 +409,19 @@ def introduction(page, *, interactive):
     assert not failed, failed
     site_links(page, 'Foliopsy', 'page')
     expect(page.get_by_role('heading', name='Foliopsy', exact=True, level=1)).to_be_visible()
-    closing = page.locator('.closing')
-    for region, name, href in [(page.locator('.manifesto'), 'Audit a design', 'audit.html'),
-                               (page.locator('.manifesto'), 'Find a rule', 'views/rules.html'),
-                               (closing, 'Audit a design', 'audit.html'), (closing, 'View on GitHub', REPO)]:
-        expect(region.get_by_role('link', name=name, exact=True)).to_have_attribute('href', href)
-    in_repo(closing.get_by_role('link', name='Read the agent skill', exact=True))
+    full_audit = page.locator('#full-audit')
+    shows(page, '.manifesto', 'Verify this design with Foliopsy.', 'skills/foliopsy/SKILL.md', 'uv run foliopsy audit')
+    copy_btn = page.locator('#copy-hero-prompt')
+    if interactive:
+        expect(copy_btn).to_be_visible()
+        page.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        copy_btn.click()
+        expect(page.locator('#hero-prompt-status')).to_have_text('Copied')
+        assert page.evaluate('navigator.clipboard.readText()') == page.locator('#hero-prompt').inner_text().strip()
+    else:
+        expect(copy_btn).to_be_hidden()
+    expect(full_audit.get_by_role('link', name='View on GitHub', exact=True)).to_have_attribute('href', REPO)
+    in_repo(full_audit.get_by_role('link', name='Read the agent skill', exact=True))
     art = page.locator('#art')
     expect(art).to_be_visible()
     expect(art).to_have_accessible_name(re.compile(r'\S'))
@@ -511,8 +437,8 @@ def introduction(page, *, interactive):
     expect(page.locator('#chart-check h2')).to_be_in_viewport()
     layout(page, '#chart-check h2, #contrast', stacked=False)
     expect(page.locator('#minimum')).to_have_text(str(LIMITS['text_ratio']))
-    expect(page.locator('#sample')).to_have_text('D-1042')
-    expect(page.locator('#sample')).to_have_css('background-color', 'rgb(255, 255, 255)')
+    expect(page.locator('#contrast-sample')).to_have_text('D-1042')
+    expect(page.locator('#contrast-sample')).to_have_css('background-color', 'rgb(255, 255, 255)')
     shows(page, '#contrast', 'Original', '2.85:1', 'Ordinary text')
     reading(page, 153, 2.85, 'Below minimum')
     if interactive:
@@ -756,8 +682,8 @@ def untrusted(page):
 
 def audit(page):
     page.goto(AUDIT)
-    site_links(page, 'Audit', 'page')
-    expect(page.get_by_role('heading', level=1)).to_have_text('Audit a design')
+    site_links(page, 'Foliopsy', 'page')
+    expect(page.locator('#audit-title')).to_have_text('Audit a design')
     # One form with one choice. The caller's request listener catches an address that leaves early.
     expect(page.get_by_role('textbox', name='Web address', exact=True)).to_be_visible()
     shows(page, '#address-note', 'The address goes to an outside service', 'Public pages only')
@@ -854,7 +780,7 @@ def tab_to(page, selector, key='Tab'):
 def address_by_keyboard(browser):
     """An address on a phone in forced colours, from the choice to the findings, without a pointer."""
     page, asked = answering(browser, viewport=PHONE, forced_colors='active')
-    page.goto(f'{AUDIT}?address={quote(FAULTY, safe="")}')
+    page.goto(f'{HOME}?address={quote(FAULTY, safe="")}#audit-tool')
     fits(page)
     tab_to(page, '[name="source"]')
     for key, field in (('ArrowRight', '#source-html'), ('ArrowLeft', '#source-address')):
@@ -903,7 +829,7 @@ def audit_by_keyboard(page):
 
 def audit_without_script(page):
     page.goto(AUDIT)
-    site_links(page, 'Audit', 'page')
+    site_links(page, 'Foliopsy', 'page')
     shows(page, 'main', 'needs JavaScript')
     expect(page.locator('main :is(button, input, textarea, select, details):visible')).to_have_count(0)
     skill = 'skills/foliopsy/SKILL.md'
@@ -1304,14 +1230,17 @@ def story_symptom(page):
     """S1: people tap the wrong button. Find the rule, see it broken and fixed, then apply it."""
     title = 'Make controls big enough to tap or click'
     page.goto(HOME)
-    follow(page, 'Find a rule', RULES, 'Rules', 'page')
+    follow(page, 'Rules', RULES, 'Rules', 'page')
+    tab = page.locator('.rule-tabs a[href="#priority-access"]')
+    if tab.count():
+        tab.press('Enter')
     page.get_by_text('People tap the wrong button.', exact=True).press('Enter')
     follow(page, title, guide_for('ehr-state-target-size'), 'Rules', 'location')
     # The symptom is still open on the way back.
     page.go_back()
     follow(page, title, guide_for('ehr-state-target-size'), 'Rules', 'location')
     lesson_shown(page, title)
-    follow(page, 'Audit', AUDIT, 'Audit', 'page')
+    follow(page, 'Audit', AUDIT, 'Foliopsy', 'page')
     audited(page)
     expect(page.locator('#findings').get_by_role('link', name=title, exact=True)).to_be_visible()
 
@@ -1332,19 +1261,19 @@ def story_existing_page(page):
     """S3: check a page that exists, by its HTML or its address, learn why a finding matters, then see how to audit all of it."""
     title = 'Keep text readable against its background'
     page.goto(HOME)
-    follow(page, 'Audit a design', AUDIT, 'Audit', 'page', within=page.locator('.manifesto'))
+    follow(page, 'Audit', AUDIT, 'Foliopsy', 'page')
     audited(page)
     follow(page, title, guide_for('ehr-color-contrast'), 'Rules', 'location')
     lesson_shown(page, title)
     page.go_back()
     audit_result(page, back=title)
-    follow(page, 'Run the full audit', AUDIT + '#full-audit', 'Audit', 'page')
+    follow(page, 'Run the full audit', HOME + '#full-audit', 'Foliopsy', 'page')
     expect(page.get_by_role('heading', name='Run the full audit on your computer', exact=True)).to_be_in_viewport()
 
     # A public page needs only its address. The lesson and the way back don't cost another audit.
     public, asked = answering(page.context.browser, viewport=page.viewport_size)
     public.goto(HOME)
-    follow(public, 'Audit a design', AUDIT, 'Audit', 'page', within=public.locator('.manifesto'))
+    follow(public, 'Audit', AUDIT, 'Foliopsy', 'page')
     public.get_by_role('textbox', name='Web address', exact=True).fill(FAULTY)
     shows(public, '#address-note', FAULTY + ' goes to an outside service')
     assert not asked, asked
@@ -1385,7 +1314,7 @@ def story_shared_link(page):
     expect(page.locator('#rule-state-target-size')).to_be_in_viewport()
     follow(page, 'Foliopsy', HOME, 'Foliopsy', 'page')
     expect(page.locator('.manifesto')).to_be_in_viewport()
-    shows(page, '.manifesto', 'AUDIT A DESIGN')
+    shows(page, '.manifesto', 'skills/foliopsy/SKILL.md')
 
 
 def dogfood_self_intents():
@@ -1458,7 +1387,6 @@ def main():
 
         page = visitor()
         introduction(page, interactive=True)
-        full_screens(page)
         for visit in (design_system, story_symptom, story_trust, story_existing_page, story_practice, story_shared_link):
             newcomer = visitor()  # The practice pages remember a tab's step.
             visit(newcomer)

@@ -17,7 +17,7 @@ expect.set_options(timeout=20000)
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/OpsiClear-Research/foliopsy"
 HOME = (ROOT / "index.html").as_uri()
-AUDIT = (ROOT / "audit.html").as_uri()
+AUDIT = HOME + "#audit-tool"
 GUIDE_HUB = (ROOT / "views/examples.html").as_uri()
 
 
@@ -179,17 +179,48 @@ def rules_page(page):
     assert audits and all(links and listed.issuperset(map(tuple, links)) for _, links in audits), audits
     topics = section_ids(page, 'section.topic[id^="priority-"]')
     assert page.locator("main a").evaluate_all("links => links.map(a => a.getAttribute('href'))") == [
-        *("#" + tid for tid in topics), *("#" + anchor for anchor, _ in audits),
+        *("#" + tid for tid in topics), "#looks",
         *(href for _, href, *_ in rows),
         *(href for _, links in audits for href, _ in links),
-        "../audit.html", "cases.html"]
+        "../index.html#audit-tool", "cases.html"]
     text = page.locator("main").text_content()
     leaked = [phrase for phrase in (*rules, "Model and limits", "Fix, reasons and sources") if phrase in text]
     assert not leaked, leaked
 
-    page.locator("main details").evaluate_all("all => all.forEach(item => item.open = true)")
-    expect(page.locator(".topic a:visible")).to_have_count(len(rows) + sum(len(links) for _, links in audits))
-    controls_fit(page, ".site-header a, main :is(a, summary):visible")
+    tabbed = bool(page.locator('.rule-tabs[role="tablist"]').count())
+    if tabbed:
+        tablist = page.get_by_role("tablist", name="Rule topics", exact=True)
+        tabs = tablist.get_by_role("tab")
+        expect(tabs).to_have_count(len(topics) + 1)
+        expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+        expect(tabs.nth(0)).to_have_text("Safety")
+        expect(page.locator("main > section:visible")).to_have_count(1)
+        expect(page.locator("#priority-safety")).to_be_visible()
+        tabs.nth(0).focus()
+        tabs.nth(0).press("ArrowRight")
+        expect(tabs.nth(1)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#priority-access")).to_be_visible()
+        tabs.nth(1).press("End")
+        expect(tabs.nth(len(topics))).to_have_attribute("aria-selected", "true")
+        expect(tabs.nth(len(topics))).to_have_text("Claimed looks")
+        expect(page.locator("#looks")).to_be_visible()
+        page.locator("#looks details").evaluate_all("all => all.forEach(item => item.open = true)")
+        expect(page.locator("#looks a:visible")).to_have_count(sum(len(links) for _, links in audits))
+        controls_fit(page, ".site-header a, main :is(a, summary):visible")
+        tabs.nth(len(topics)).press("Home")
+        expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#priority-safety")).to_be_visible()
+        safety_links = page.locator("#priority-safety .goal li").count()
+        page.locator("#priority-safety details").evaluate_all("all => all.forEach(item => item.open = true)")
+        expect(page.locator("#priority-safety a:visible")).to_have_count(safety_links)
+        controls_fit(page, ".site-header a, main :is(a, summary):visible")
+    else:
+        nav = page.get_by_role("navigation", name="Rule topics", exact=True)
+        expect(nav.get_by_role("link")).to_have_count(len(topics) + 1)
+        expect(page.locator("main > section:visible")).to_have_count(len(topics) + 1)
+        page.locator("main details").evaluate_all("all => all.forEach(item => item.open = true)")
+        expect(page.locator(".topic a:visible")).to_have_count(len(rows) + sum(len(links) for _, links in audits))
+        controls_fit(page, ".site-header a, main :is(a, summary):visible")
     # A reload keeps them open, so arrive again.
     page.goto("about:blank")
     page.goto(RULES)
@@ -207,12 +238,12 @@ def rules_page(page):
     expect(page).to_have_url(guide_for(fragment[1:]))
     expect(page.locator(fragment + " h2")).to_be_in_viewport()
 
-    # One link at the top opens the audit of a claimed look, with its name still in view.
-    for i, (anchor, _) in enumerate(audits):
+    # A direct link opens the audit of a claimed look inside the Claimed looks tab, with its name still in view.
+    for anchor, _ in audits:
         page.goto("about:blank")
-        page.goto(RULES)
-        page.locator(".claims a").nth(i).press("Enter")
+        page.goto(RULES + "#" + anchor)
         expect(opened).to_have_count(1)
+        expect(page.locator("#looks")).to_be_visible()
         expect(opened.locator("#" + anchor)).to_be_focused()
         expect(opened.locator("summary")).to_be_in_viewport()
 
@@ -334,12 +365,14 @@ def keep_place(page):
     page.reload()
     expect(opened).to_have_count(3)
     expect(link).to_be_focused()
-    # The second half of a double press isn't for the rule that slides under the pointer.
-    look = page.locator(".claims a").first
-    look.dblclick()
-    expect(page).to_have_url(RULES + look.get_attribute("href"))
-    page.go_back()
-    expect(look).to_be_focused()
+    # Switching to the Claimed looks tab stays active across reload, and an opened look stays open too.
+    page.locator('.rule-tabs a[href="#looks"]').click()
+    expect(page.locator("#looks")).to_be_visible()
+    page.locator("#looks details > summary").first.click()
+    expect(opened).to_have_count(4)
+    page.reload()
+    expect(page.locator("#looks")).to_be_visible()
+    expect(opened).to_have_count(4)
     # A held Enter counts once.
     page.goto("about:blank")
     page.goto(RULES)
@@ -2458,18 +2491,31 @@ def reference_pages(page):
         expect(sub.locator('[aria-current="page"]')).to_have_text(label)
         controls_fit(page, ".site-header a, .sub-nav a")
         if url == CONST:
-            omap = page.locator("section:has(> #o-map)")
+            const_tabs = page.get_by_role("tablist", name="Constitution sections", exact=True)
+            expect(const_tabs.get_by_role("tab")).to_have_count(4)
+            expect(const_tabs.get_by_role("tab").nth(0)).to_have_text("Tiers & axioms")
+            expect(page.locator("#c-overview")).to_be_visible()
+            controls_fit(page, ".const-tabs a")
+            const_tabs.get_by_role("tab", name="Completeness atlas", exact=True).press("Enter")
+            expect(page.locator("#c-atlas")).to_be_visible()
+            expect(page.locator("#c-atlas table").first).to_be_visible()
+            const_tabs.get_by_role("tab", name="Ontology map", exact=True).press("Enter")
+            omap = page.locator("#o-map")
+            expect(omap).to_be_visible()
             expect(omap.locator('a[href="ontology.json"]')).to_be_visible()
             expect(omap.locator('a[href="ontology.ontopsy"]')).to_have_count(0)
             expect(omap.locator('a[href="ontology.ontopsy.json"]')).to_have_count(0)
             expect(omap.locator('a[href="ontology-ir.json"]')).to_have_count(0)
             archive = omap.get_by_role("link", name="Download ontology.on2", exact=True)
             expect(archive).to_be_visible()
-            controls_fit(page, "section:has(> #o-map) .intro-links a")
+            controls_fit(page, "#o-map .intro-links a")
             with page.expect_download() as download:
                 archive.press("Enter")
             assert download.value.suggested_filename == "ontology.on2"
             assert filecmp.cmp(download.value.path(), ROOT / "views/ontology.on2", shallow=False)
+            const_tabs.get_by_role("tab", name="Reference tables", exact=True).press("Enter")
+            expect(page.locator("#o-tables")).to_be_visible()
+            expect(page.locator("#ref-query")).to_be_visible()
     page.set_viewport_size(viewport)
 
 

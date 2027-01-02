@@ -29,7 +29,7 @@
 </head>
 <body class="site">
 <a class="site-skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">Foliopsy</a><nav class="site-links" aria-label="Main"><a href="../audit.html">Audit</a> <a href="rules.html">Rules</a> <a href="cases.html" aria-current="page">Cases</a> <a href="constitution.html">Reference</a> <a class="site-source" href="https://github.com/OpsiClear-Research/foliopsy">GitHub</a></nav></div></header>
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">Foliopsy</a><nav class="site-links" aria-label="Main"><a href="../index.html#audit-tool">Audit</a> <a href="rules.html">Rules</a> <a href="cases.html" aria-current="page">Cases</a> <a href="constitution.html">Reference</a> <a class="site-source" href="https://github.com/OpsiClear-Research/foliopsy">GitHub</a></nav></div></header>
 <main id="main" tabindex="-1">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
 <symbol id="shop-mug" viewBox="0 0 80 80">
@@ -172,59 +172,8 @@
 <li><a href="examples-studio.html#studio-screen-economy">Browse 8 Audio studio screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
 </ul>
 </section>
-<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>
+<footer><a href="../index.html#audit-tool">Audit a design</a><a href="rules.html">Browse rules</a></footer>
 </main>
-<script src="../examples/demos.js" defer></script>
-<script>
-// A reload, or Back without the browser's page cache, starts afresh. This entry in the history remembers
-// what was open and what was pressed last. The browser restores the scroll position.
-const lists = [...document.querySelectorAll('main details')];
-const stops = [...document.querySelectorAll('main a, main summary')];
-function keep(at = history.state?.at) {
-  history.replaceState({ ...history.state, open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
-}
-function revealHash() {
-  const id = location.hash.slice(1);
-  if (!id) return false;
-  let target;
-  try { target = document.getElementById(decodeURIComponent(id)); } catch { return false; }
-  if (!target) return false;
-  let opened = false;
-  for (let node = target; node; node = node.parentElement) {
-    if (node.tagName === 'DETAILS' && !node.open) {
-      node.open = true;
-      opened = true;
-    }
-  }
-  return opened;
-}
-function resume() {
-  revealHash();
-  if (!history.state) return;
-  const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
-  place?.focus({ preventScroll: true });
-}
-if (history.state?.open) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
-resume();
-addEventListener('popstate', resume);
-addEventListener('hashchange', () => { revealHash(); keep(-1); });
-document.addEventListener('toggle', event => {
-  if (event.target.closest('dialog')) return;
-  keep();
-}, true);
-document.addEventListener('click', event => {
-  if (event.target.closest('dialog')) return;
-  const stop = event.target.closest('a, summary');
-  if (stop) {
-    return keep(stops.indexOf(stop));
-  }
-  // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
-  // The link beside it does the same for a keyboard or a screen reader.
-  const drawing = event.target.closest('.case :is(.sample, .field-map)');
-  if (drawing && getSelection().isCollapsed)
-    drawing.closest('.case').querySelector('.site-action').dispatchEvent(new MouseEvent('click', event));
-});
-</script>
 <script>
 {
   const bar = document.querySelector('.case-tabs');
@@ -258,15 +207,24 @@ document.addEventListener('click', event => {
         tab.setAttribute('aria-selected', active ? 'true' : 'false');
         tab.tabIndex = active ? 0 : -1;
       }
+      const nextState = { ...history.state, caseTab: entry.panel.id };
+      if (focusTab) delete nextState.at;
       if (updateHash) {
         const nextHash = '#' + entry.panel.id;
-        history.replaceState({ ...history.state, caseTab: entry.panel.id }, '', location.pathname + location.search + nextHash);
+        history.replaceState(nextState, '', location.pathname + location.search + nextHash);
       } else {
-        history.replaceState({ ...history.state, caseTab: entry.panel.id }, '');
+        history.replaceState(nextState, '');
       }
       if (focusTab) entry.tab.focus({ preventScroll: true });
       if (scrollTarget && scrollTarget !== entry.panel) {
-        requestAnimationFrame(() => scrollTarget.scrollIntoView({ block: 'nearest' }));
+        requestAnimationFrame(() => {
+          const anchor = scrollTarget.matches('ul[id^="goal-"], div[id^="look-"]')
+            ? (scrollTarget.closest('details')?.querySelector('summary') ?? scrollTarget)
+            : scrollTarget;
+          const block = anchor !== scrollTarget ? 'start'
+            : scrollTarget.matches('li[id^="rule-"]') ? 'center' : 'nearest';
+          anchor.scrollIntoView({ block });
+        });
       }
     }
     const fromHash = resolveFromHash();
@@ -304,6 +262,57 @@ document.addEventListener('click', event => {
     addEventListener('popstate', sync);
   }
 }
+</script>
+<script src="../examples/demos.js" defer></script>
+<script>
+// A reload, or Back without the browser's page cache, starts afresh. This entry in the history remembers
+// what was open and what was pressed last. The browser restores the scroll position.
+const lists = [...document.querySelectorAll('main details')];
+const stops = [...document.querySelectorAll('main a, main summary')];
+function keep(at = history.state?.at) {
+  history.replaceState({ ...history.state, open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
+}
+function revealHash() {
+  const id = location.hash.slice(1);
+  if (!id) return false;
+  let target;
+  try { target = document.getElementById(decodeURIComponent(id)); } catch { return false; }
+  if (!target) return false;
+  let opened = false;
+  for (let node = target; node; node = node.parentElement) {
+    if (node.tagName === 'DETAILS' && !node.open) {
+      node.open = true;
+      opened = true;
+    }
+  }
+  return opened;
+}
+function resume() {
+  revealHash();
+  if (!history.state) return;
+  const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
+  if (place && !place.closest('[hidden]')) place.focus({ preventScroll: true });
+}
+if (history.state?.open) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
+resume();
+addEventListener('popstate', resume);
+addEventListener('hashchange', () => { revealHash(); keep(-1); });
+document.addEventListener('toggle', event => {
+  if (event.target.closest('dialog')) return;
+  keep();
+}, true);
+document.addEventListener('click', event => {
+  if (event.target.closest('dialog')) return;
+  const stop = event.target.closest('a, summary');
+  if (stop) {
+    return keep(stops.indexOf(stop));
+  }
+  // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
+  // The link beside it does the same for a keyboard or a screen reader.
+  const drawing = event.target.closest('.case :is(.sample, .field-map)');
+  if (drawing && getSelection().isCollapsed)
+    drawing.closest('.case').querySelector('.site-action').dispatchEvent(new MouseEvent('click', event));
+});
 </script>
 </body>
 </html>

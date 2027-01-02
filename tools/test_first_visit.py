@@ -9,7 +9,7 @@ import unittest
 import test_browser
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("index.html", "audit.html", "views/rules.html", "views/examples-ehr.html#ehr-color-contrast", "examples/ehr.html")
+PAGES = ("index.html", "views/rules.html", "views/examples-ehr.html#ehr-color-contrast", "examples/ehr.html")
 
 
 class FirstVisitTests(unittest.TestCase):
@@ -81,7 +81,7 @@ class FirstVisitTests(unittest.TestCase):
                 self.wait(context.route("**/*.woff2", _fulfill))
             page = self.wait(context.new_page())
             self.wait(page.goto(self.address + "index.html", wait_until="commit"))
-            handle = self.wait(page.wait_for_function("document.documentElement?.dataset.font", timeout=15_000))
+            handle = self.wait(page.wait_for_function("() => document.documentElement?.dataset.font", timeout=15_000))
             return self.wait(handle.json_value())
         finally:
             self.wait(context.close())

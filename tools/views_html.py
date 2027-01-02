@@ -55,7 +55,7 @@ TOPIC_SHORT_LABELS = {
     "task": "Tasks",
     "clarity": "Clarity",
     "consistency": "Consistency",
-    "expression": "Visual & looks",
+    "expression": "Visual",
 }
 
 
@@ -267,7 +267,7 @@ function resume() {
   revealHash();
   if (!history.state) return;
   const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
-  place?.focus({ preventScroll: true });
+  if (place && !place.closest('[hidden]')) place.focus({ preventScroll: true });
 }
 if (history.state?.open) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
 resume();
@@ -293,15 +293,15 @@ document.addEventListener('click', event => {
 
 
 def _directory_page(current, content, *, styles=("site.css", "directories.css"), page_title=None,
-                    extra_script="", include_demos=True, current_kind="page", mono=False, head_script=""):
+                    before_script="", extra_script="", include_demos=True, current_kind="page", mono=False, head_script=""):
     links = []
-    for label, href in (("Audit", "../audit.html"), ("Rules", "rules.html"), ("Cases", "cases.html"), ("Reference", "constitution.html")):
+    for label, href in (("Audit", "../index.html#audit-tool"), ("Rules", "rules.html"), ("Cases", "cases.html"), ("Reference", "constitution.html")):
         active = f' aria-current="{current_kind}"' if label == current else ""
         links.append(f'<a href="{href}"{active}>{label}</a>')
     links.append('<a class="site-source" href="https://github.com/OpsiClear-Research/foliopsy">GitHub</a>')
     sheets = "\n".join(f'<link rel="stylesheet" href="../{name}">' for name in styles)
     title = escape(page_title or current)
-    scripts = (_DIRECTORY_SCRIPT if include_demos else "") + extra_script
+    scripts = before_script + (_DIRECTORY_SCRIPT if include_demos else "") + extra_script
     head_extra = f"\n{head_script}" if head_script else ""
     return f"""<!doctype html>
 <html lang="en">
@@ -405,36 +405,35 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
                                                _scoped_level(entries[rid]), f"rule-{escape(rid)}", symptom))
             sections.append("</ul>\n</details>")
         sections.append("</div>\n</section>")
-    topic_links = "\n".join(
-        f'<li><a href="#priority-{escape(key)}">{escape(TOPIC_SHORT_LABELS.get(key, title))}</a></li>'
+    tabs = [
+        f'<a href="#priority-{escape(key)}" aria-controls="priority-{escape(key)}">'
+        f'{escape(TOPIC_SHORT_LABELS.get(key, title))}</a>'
         for key, title in PRIORITIES.items() if key in grouped
-    )
-    topic_jumps = (
-        f'\n<nav class="jump-links" aria-label="Rule topics"><p class="site-kicker">Jump to a topic</p>\n'
-        f'<ul>\n{topic_links}\n</ul></nav>'
-        if topic_links else ""
-    )
-    claims = ""
+    ]
     if looks:
         sections.append(_looks_directory(looks, rules, entries, primaries, look_rules))
-        links = "\n".join(f'<li><a href="#look-{escape(look["id"])}">{escape(look["name"])}</a></li>' for look in looks)
-        claims = f"""
-<div class="claims"><p class="site-kicker">Or test the look it claims</p>
-<ul>
-{links}
-</ul></div>"""
+        tabs.append('<a href="#looks" aria-controls="looks">Claimed looks</a>')
+    tab_bar = (
+        f'<div class="tab-bar">\n'
+        f'<nav class="rule-tabs" aria-label="Rule topics">\n{chr(10).join(tabs)}\n</nav>\n'
+        f'<button type="button" class="tab-search site-label interactive" id="open-index" '
+        f'aria-label="Search all rules" aria-haspopup="dialog" aria-controls="rule-index" disabled>'
+        f'<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">'
+        f'<circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span>Search</span></button>\n'
+        f'</div>'
+        if tabs else ""
+    )
 
     return _directory_page("Rules", f"""<header class="intro">
 <h1>What’s going wrong?</h1>
-<div class="intro-body">
-<p class="site-lead">Open a symptom and select a rule. The intent check shows what to test before changing the design.</p>
-<div class="intro-links"><button type="button" class="site-action quiet interactive" id="open-index" aria-haspopup="dialog" aria-controls="rule-index" disabled>Search all rules</button></div>{topic_jumps}{claims}
-</div>
+<div><p class="site-lead">Open a symptom and select a rule. The intent check shows what to test before changing the design.</p></div>
 </header>
+{tab_bar}
 {chr(10).join(sections)}
 <div class="rules-glossary"><p class="site-note">{RULE_LABELS}</p></div>
-<footer><a href="../audit.html">Audit a design</a><a href="cases.html">Explore cases</a></footer>""",
+<footer><a href="../index.html#audit-tool">Audit a design</a><a href="cases.html">Explore cases</a></footer>""",
         styles=("site.css", "directories.css", "search.css"),
+        before_script=_panel_tabs_script("rule-tabs", "section.topic", "ruleTab"),
         extra_script='\n<script defer src="../tools/search-core.js"></script>\n<script defer src="rules-search.js"></script>\n<script defer src="../tools/rules-search-ui.js"></script>',
         mono=True)
 
@@ -447,7 +446,7 @@ _REF_BACK_AND_FILTER_SCRIPT = """
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     const el = document.getElementById(id);
-    if (!el) return;
+    if (!el || el.closest('[hidden]')) return;
     let opened = false;
     for (let node = el; node; node = node.parentElement) {
       if (node.tagName === 'DETAILS' && !node.open) {
@@ -569,6 +568,8 @@ _REF_BACK_AND_FILTER_SCRIPT = """
     if (filterBtn && qInput) {
       filterBtn.addEventListener('click', () => {
         if (!selected) return;
+        const tablesTab = document.querySelector('.const-tabs a[href="#o-tables"]');
+        if (tablesTab) tablesTab.click();
         qInput.value = selected;
         if (kindSel) kindSel.value = '';
         qInput.dispatchEvent(new Event('input'));
@@ -623,7 +624,7 @@ def _references_page(checks, principles, evidence):
 </div>
 </section>
 {chr(10).join(sections)}
-<footer><a href="constitution.html">Constitution</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>"""
+<footer><a href="constitution.html">Constitution</a><a href="lean.html">Lean theorems</a><a href="../index.html#audit-tool">Audit a design</a></footer>"""
     return _directory_page("Reference", content, page_title="References", include_demos=False,
                            extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
 
@@ -677,7 +678,7 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
 <summary>Public statements (Foliopsy.lean)</summary>
 {lean_markup}
 </details>
-<footer><a href="constitution.html">Constitution</a><a href="references.html">References</a><a href="../audit.html">Audit a design</a></footer>"""
+<footer><a href="constitution.html">Constitution</a><a href="references.html">References</a><a href="../index.html#audit-tool">Audit a design</a></footer>"""
     return _directory_page("Reference", content, page_title="Lean theorems", include_demos=False,
                            extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
 
@@ -777,8 +778,8 @@ def _completeness_atlas_html(art_ref, completeness):
         f'{completeness["cells_total"] - len(completeness["uncovered_cells"])}/{completeness["cells_total"]} cells'
         if completeness else "13 × 8"
     )
-    return f"""<details class="disclosure const-disclosure" id="c-atlas">
-<summary>Art-history completeness atlas (13 × 8 · {escape(covered_txt)})</summary>
+    return f"""<section class="const-panel" id="c-atlas" tabindex="-1" aria-labelledby="c-atlas-title">
+<h2 id="c-atlas-title">Art-history completeness atlas (13 × 8 · {escape(covered_txt)})</h2>
 {summary_txt}
 {legend_html}
 <div class="const-scroll"><table class="const-table">
@@ -789,7 +790,7 @@ def _completeness_atlas_html(art_ref, completeness):
 <thead><tr><th>ID</th><th>Lineage</th><th class="num">Concepts</th><th>Dispositions</th></tr></thead>
 <tbody>{"".join(lin_rows)}</tbody></table></div>
 </details>
-</details>"""
+</section>"""
 
 
 def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_data=None, art_ref=None, completeness=None):
@@ -832,18 +833,22 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
         for lbl, val, sub in stat_cards
     )
 
+    const_tabs = ['<a href="#c-overview" aria-controls="c-overview">Tiers &amp; axioms</a>']
+    if art_ref:
+        const_tabs.append('<a href="#c-atlas" aria-controls="c-atlas">Completeness atlas</a>')
+    if ont_data is not None:
+        const_tabs.append('<a href="#o-map" aria-controls="o-map">Ontology map</a>')
+        const_tabs.append('<a href="#o-tables" aria-controls="o-tables">Reference tables</a>')
+
     content = f"""{_reference_subnav("constitution")}
 <header class="intro">
 <h1>Constitution</h1>
-<div><p class="site-lead">How Foliopsy grades evidence, what automated checks can and cannot prove, and the formal ontology behind the catalogue.</p>
-<nav class="claims" aria-label="Sections"><ul>
-<li><a href="#c-tiers">Tiers &amp; axioms</a></li>
-<li><a href="#c-atlas">Completeness atlas</a></li>
-<li><a href="#o-map">Ontology map</a></li>
-<li><a href="#o-classes">Reference tables</a></li>
-</ul></nav></div>
+<div><p class="site-lead">How Foliopsy grades evidence, what automated checks can and cannot prove, and the formal ontology behind the catalogue.</p></div>
 </header>
-
+<nav class="const-tabs" aria-label="Constitution sections">
+{chr(10).join(const_tabs)}
+</nav>
+<section class="const-panel" id="c-overview" tabindex="-1" aria-label="Tiers and axioms">
 <section class="const-section" aria-labelledby="c-snap">
 <h2 id="c-snap">Snapshot</h2>
 <div class="const-stats">
@@ -895,10 +900,13 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
 <tr><td>Carry <code>chosen: true</code></td><td class="num">{s["chosen"]}</td><td>Local numbers or extensions beyond cited sources</td></tr>
 </tbody></table></div>
 </details>
+{_ontology_calc_html(ont_data) if ont_data is not None else ""}
+</section>
 {_completeness_atlas_html(art_ref, completeness)}
 {_ontology_sections(ont_data) if ont_data is not None else ""}
-<footer><a href="references.html">References</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>"""
+<footer><a href="references.html">References</a><a href="lean.html">Lean theorems</a><a href="../index.html#audit-tool">Audit a design</a></footer>"""
     return _directory_page("Reference", content, page_title="Constitution", include_demos=False,
+                           before_script=_panel_tabs_script("const-tabs", "section.const-panel", "constTab"),
                            extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="page", mono=True)
 
 
@@ -1173,12 +1181,21 @@ def _prereq_cascade_svg(ont_data):
 </details>"""
 
 
-def _ontology_sections(ont_data):
-    s = ont_data["stats"]
+def _ontology_calc_html(_ont_data):
     calc_rows = "\n".join(
         f'<tr><td><code>{escape(cid)}</code></td><td>{escape(label.split(" · ", 1)[-1])}</td></tr>'
         for cid, label in INFERENCE_CALCULI.items()
     )
+    return f"""<details class="disclosure const-disclosure" id="o-calc">
+<summary>Four inference calculi (deduction, induction, abduction, analogy)</summary>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Calculus</th><th>Role in Foliopsy</th></tr></thead>
+<tbody>{calc_rows}</tbody></table></div>
+</details>"""
+
+
+def _ontology_sections(ont_data):
+    s = ont_data["stats"]
     chains = ont_data["tbox"].get("property_chains") or []
     closure_derived = (ont_data.get("closure") or {}).get("derived") or []
     chain_rows = "\n".join(
@@ -1245,20 +1262,15 @@ def _ontology_sections(ont_data):
         for cav, spec in sorted(ont_data["caveats"].items())
     )
     total_entries = s["classes"] + s["relations"] + len(chains) + len(closure_derived) + s["mechanisms"] + s["caveats"]
-    return f"""<details class="disclosure const-disclosure" id="o-calc">
-<summary>Four inference calculi (deduction, induction, abduction, analogy)</summary>
-<div class="const-scroll"><table class="const-table">
-<thead><tr><th>Calculus</th><th>Role in Foliopsy</th></tr></thead>
-<tbody>{calc_rows}</tbody></table></div>
-</details>
-<section class="const-section" aria-labelledby="o-map">
-<h2 id="o-map">Formal ontology map</h2>
+    return f"""<section class="const-panel" id="o-map" tabindex="-1" aria-labelledby="o-map-title">
+<h2 id="o-map-title">Formal ontology map</h2>
 <p>All {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>.</p>
 <div class="intro-links"><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology.json">ontology.json</a></div>
 <p class="site-note ont-exports-note"><code>ontology.on2</code> bundles the Ontopsy IR schema, asserted rulebook graph, and completeness atlas. Emit raw schema JSON with <code>foliopsy ontology --format ontopsy-ir</code>.</p>
 {_tbox_svg(ont_data)}
 {_prereq_cascade_svg(ont_data)}
 </section>
+<section class="const-panel" id="o-tables" tabindex="-1" aria-label="Reference tables">
 <section class="ref-filter interactive" aria-label="Filter ontology">
 <div class="ref-filter-row">
 <label>Search classes, relations, chains, mechanisms or caveats<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, Caveat, focus"></label>
@@ -1306,7 +1318,8 @@ def _ontology_sections(ont_data):
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Caveat</th><th>Masked rules</th><th>Unmask action</th></tr></thead>
 <tbody>{caveat_rows}</tbody></table></div>
-</details>"""
+</details>
+</section>"""
 
 
 def _audit_meta_js(ont_data, primaries):
@@ -1359,63 +1372,73 @@ def _case_band(label, key, headline, picture, summary, action):
 </div>"""
 
 
-_CASES_TABS_SCRIPT = """
+def _panel_tabs_script(bar_class, panel_selector, state_key):
+    return f"""
 <script>
-{
-  const bar = document.querySelector('.case-tabs');
+{{
+  const bar = document.querySelector('.{bar_class}');
   const tabs = bar ? [...bar.querySelectorAll('a[href^="#"]')] : [];
   const panels = tabs.map(tab => document.getElementById(tab.getAttribute('href').slice(1))).filter(Boolean);
-  if (bar && tabs.length && tabs.length === panels.length) {
+  if (bar && tabs.length && tabs.length === panels.length) {{
     bar.setAttribute('role', 'tablist');
-    const byId = new Map(panels.map((panel, i) => [panel.id, { panel, tab: tabs[i] }]));
-    tabs.forEach((tab, i) => {
+    const byId = new Map(panels.map((panel, i) => [panel.id, {{ panel, tab: tabs[i] }}]));
+    tabs.forEach((tab, i) => {{
       const panel = panels[i];
       tab.id = 'tab-' + panel.id;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-controls', panel.id);
       panel.setAttribute('role', 'tabpanel');
-    });
-    function resolveFromHash() {
+    }});
+    function resolveFromHash() {{
       const raw = location.hash.slice(1);
       if (!raw) return null;
       let id;
-      try { id = decodeURIComponent(raw); } catch { return null; }
+      try {{ id = decodeURIComponent(raw); }} catch {{ return null; }}
       const target = document.getElementById(id);
-      const host = target?.closest('section.case');
-      return host && byId.has(host.id) ? { panel: host, target } : null;
-    }
-    function activate(id, { focusTab = false, updateHash = false, scrollTarget = null } = {}) {
+      const host = target?.closest('{panel_selector}');
+      return host && byId.has(host.id) ? {{ panel: host, target }} : null;
+    }}
+    function activate(id, {{ focusTab = false, updateHash = false, scrollTarget = null }} = {{}}) {{
       const entry = byId.get(id) ?? byId.get(panels[0].id);
       if (!entry) return;
-      for (const { panel, tab } of byId.values()) {
+      for (const {{ panel, tab }} of byId.values()) {{
         const active = panel === entry.panel;
         panel.hidden = !active;
         tab.setAttribute('aria-selected', active ? 'true' : 'false');
         tab.tabIndex = active ? 0 : -1;
-      }
-      if (updateHash) {
+      }}
+      const nextState = {{ ...history.state, {state_key}: entry.panel.id }};
+      if (focusTab) delete nextState.at;
+      if (updateHash) {{
         const nextHash = '#' + entry.panel.id;
-        history.replaceState({ ...history.state, caseTab: entry.panel.id }, '', location.pathname + location.search + nextHash);
-      } else {
-        history.replaceState({ ...history.state, caseTab: entry.panel.id }, '');
-      }
-      if (focusTab) entry.tab.focus({ preventScroll: true });
-      if (scrollTarget && scrollTarget !== entry.panel) {
-        requestAnimationFrame(() => scrollTarget.scrollIntoView({ block: 'nearest' }));
-      }
-    }
+        history.replaceState(nextState, '', location.pathname + location.search + nextHash);
+      }} else {{
+        history.replaceState(nextState, '');
+      }}
+      if (focusTab) entry.tab.focus({{ preventScroll: true }});
+      if (scrollTarget && scrollTarget !== entry.panel) {{
+        requestAnimationFrame(() => {{
+          const anchor = scrollTarget.matches('ul[id^="goal-"], div[id^="look-"]')
+            ? (scrollTarget.closest('details')?.querySelector('summary') ?? scrollTarget)
+            : scrollTarget;
+          const block = anchor !== scrollTarget ? 'start'
+            : scrollTarget.matches('li[id^="rule-"]') ? 'center' : 'nearest';
+          anchor.scrollIntoView({{ block }});
+        }});
+      }}
+    }}
     const fromHash = resolveFromHash();
     const initialId = fromHash?.panel.id
-      ?? (byId.has(history.state?.caseTab) ? history.state.caseTab : panels[0].id);
-    activate(initialId, { scrollTarget: fromHash?.target ?? null });
-    tabs.forEach((tab, i) => {
-      tab.addEventListener('click', event => {
+      ?? (byId.has(history.state?.{state_key}) ? history.state.{state_key} : panels[0].id);
+    activate(initialId, {{ scrollTarget: fromHash?.target ?? null }});
+    tabs.forEach((tab, i) => {{
+      tab.addEventListener('click', event => {{
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        activate(panels[i].id, { focusTab: true, updateHash: true });
-      });
-    });
-    bar.addEventListener('keydown', event => {
+        activate(panels[i].id, {{ focusTab: true, updateHash: true }});
+      }});
+    }});
+    bar.addEventListener('keydown', event => {{
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const at = tabs.indexOf(event.target);
       if (at < 0) return;
@@ -1427,18 +1450,18 @@ _CASES_TABS_SCRIPT = """
       else if (event.key === ' ') to = at;
       if (to === null) return;
       event.preventDefault();
-      activate(panels[to].id, { focusTab: true, updateHash: true });
-    });
-    function sync() {
+      activate(panels[to].id, {{ focusTab: true, updateHash: true }});
+    }});
+    function sync() {{
       const hit = resolveFromHash();
       const id = hit?.panel.id
-        ?? (byId.has(history.state?.caseTab) ? history.state.caseTab : panels[0].id);
-      activate(id, { scrollTarget: hit?.target ?? null });
-    }
+        ?? (byId.has(history.state?.{state_key}) ? history.state.{state_key} : panels[0].id);
+      activate(id, {{ scrollTarget: hit?.target ?? null }});
+    }}
     addEventListener('hashchange', sync);
     addEventListener('popstate', sync);
-  }
-}
+  }}
+}}
 </script>"""
 
 
@@ -1489,8 +1512,9 @@ def _cases_directory(screens, journeys, template):
 {chr(10).join(tabs)}
 </nav>
 {drawings}
-<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>""",
-        styles=("site.css", "samples.css", "directories.css"), extra_script=_CASES_TABS_SCRIPT)
+<footer><a href="../index.html#audit-tool">Audit a design</a><a href="rules.html">Browse rules</a></footer>""",
+        styles=("site.css", "samples.css", "directories.css"),
+        before_script=_panel_tabs_script("case-tabs", "section.case", "caseTab"))
 
 
 def _examples_hub_page(primaries, fallbacks):
@@ -1556,7 +1580,7 @@ def _examples_hub_page(primaries, fallbacks):
 <ul class="site-rows">
 {rows}
 </ul>
-<footer><a href="rules.html">Rules by symptom</a><a href="cases.html">Explore cases</a><a href="../audit.html">Audit a design</a></footer>""",
+<footer><a href="rules.html">Rules by symptom</a><a href="cases.html">Explore cases</a><a href="../index.html#audit-tool">Audit a design</a></footer>""",
         page_title="Example reader",
         include_demos=False,
         current_kind="location",

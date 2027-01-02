@@ -51,10 +51,10 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertNotIn("Just a demo", home["details"][0]["disposition_reason"])
         waived, = home["waived"]
         self.assertEqual((waived["where"], waived["status"], waived["disposition"]), (sample["where"], "FAIL", "violation"))
-        self.assertIn("#sample", waived["waiver_reason"])
+        self.assertIn("#contrast-sample", waived["waiver_reason"])
 
         for page, rows, evidence in (
-            ("audit.html", [sample], samples),
+            ("views/rules.html", [sample], samples),
             ("index.html", [active], samples),
             ("index.html", [sample], None),
             ("index.html", [sample], {"later": samples["initial"]}),
@@ -72,7 +72,7 @@ class SelfVerifyTests(unittest.TestCase):
     def test_declared_error_step_blocks_the_surface_gate(self):
         spec = self_verify.ui_model.load_json_or_yaml(self_verify.ROOT / "graph" / "self_intents.yaml")
         journey = next(j for j in spec["journeys"] if j["id"] == "journey:run-web-audit")
-        journey["entry_state"] = "state:audit"
+        journey["entry_state"] = "state:home"
         journey["steps"][-2]["next"][0]["kind"] = "error"
         ui = self_verify.ui_model.audit_ui_model([], intents=spec)
         checks = {state: [] for state, _ in self_verify.SELF_PAGES}
@@ -112,13 +112,13 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertGreater(res["rewritten_visuals"]["initial"]["light"]["different_pixels"], 0)
 
     def test_cli_self_verify_json_passes_all_loops(self):
-        # Test the 8 fast public surfaces (including the small examples.html hub) + audit.html live/explore here;
-        # the full 12-surface + 3-page live/explore + 48-page Gate #4 run lives in `foliopsy self-verify --with-benchmark`.
+        # Test the 8 fast public surfaces (including the small examples.html hub) + index.html live/explore here;
+        # the full 11-surface + 2-page live/explore + 48-page Gate #4 run lives in `foliopsy self-verify --with-benchmark`.
         fast_pages = tuple(pair for pair in self_verify.SELF_PAGES if not pair[1].startswith("views/examples-"))
         out = StringIO()
         with (
             patch.object(self_verify, "SELF_PAGES", fast_pages),
-            patch.object(self_verify, "LIVE_EXPLORE_PAGES", ("audit.html",)),
+            patch.object(self_verify, "LIVE_EXPLORE_PAGES", ("index.html",)),
             redirect_stdout(out),
         ):
             code = cli.main(["self-verify", "--json"])

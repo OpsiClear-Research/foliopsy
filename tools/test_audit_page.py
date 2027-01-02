@@ -10,7 +10,7 @@ import catalog
 import policy
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIT = (ROOT / "audit.html").as_uri()
+AUDIT = (ROOT / "index.html").as_uri()
 CHROME = API = None
 
 
@@ -448,7 +448,7 @@ class PastedPageTests(Page):
                 # What was only pasted can be pasted again.
                 self.assertEqual(asked, ["beforeunload"] * by_hand)
                 self.page.get_by_role("link", name="Audit", exact=True).first.press("Enter")
-                self.page.wait_for_url("**/audit.html")
+                self.page.wait_for_url("**/index.html#audit-tool")
                 self.expect("#progress").to_contain_text("wasn’t saved")
                 self.expect("#progress").to_be_in_viewport(ratio=1)
 
@@ -509,7 +509,7 @@ class PastedPageTests(Page):
         self.page.evaluate("() => new Promise(done => { const look = () => window.go ? done() : setTimeout(look, 20); look(); })")
         self.expect("#cancel").to_be_visible()
         command = self.page.locator("#agent-command")
-        self.page.evaluate("() => scrollTo(0, 100)")
+        command.scroll_into_view_if_needed()
         before = command.bounding_box()["y"]
         self.page.evaluate("() => { go(); }")
         self.expect("#findings-title").to_contain_text("failed")

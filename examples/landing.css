@@ -1,12 +1,12 @@
 main { width: auto; }
 .landing { border-bottom: var(--site-line) solid var(--site-hairline); }
-.manifesto, .landing-cue, .intro, .method, .issues {
+.manifesto, .landing-cue, .intro, .method, .split {
   width: min(var(--site-width), 100% - 2 * var(--site-gutter));
   margin-inline: auto;
 }
 
 #art {
-  --height: clamp(244px, 52svh, 600px);
+  --height: clamp(200px, 38svh, 420px);
   --point: 42%;
   height: var(--height);
 }
@@ -62,15 +62,29 @@ main { width: auto; }
 
 .manifesto {
   display: grid;
+  align-items: end;
   /* Even halves, so that a late font moves nothing. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
   gap: var(--site-space-16);
   padding-block: clamp(var(--site-space-6), 13svh - var(--site-space-10), var(--site-space-20)) var(--site-space-4);
 }
 .manifesto h1 { margin: var(--site-space-2) 0 0 -.05em; font-size: var(--size-hero); }
-.landing-links { display: flex; flex-wrap: wrap; gap: var(--site-space-1) var(--site-space-8); margin-top: var(--site-space-4); }
-.landing-links a { gap: var(--site-space-2); }
-.landing-links svg, .landing-cue svg, .chart svg {
+.hero-prompt { display: grid; gap: var(--site-space-2); }
+.hero-prompt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-3); min-height: var(--site-target); }
+.hero-prompt-bar .site-label { margin-inline-end: auto; color: var(--site-muted); }
+@media screen and (scripting: enabled) {
+  .hero-prompt .site-action[hidden] { display: inline-flex !important; visibility: hidden; }
+  .interactive[hidden] { display: block !important; visibility: hidden; }
+  .adjust.interactive[hidden] { display: flex !important; visibility: hidden; }
+  .issues .interactive[hidden] { display: inline !important; visibility: hidden; }
+}
+.hero-prompt pre {
+  padding: var(--site-space-4);
+  border-radius: var(--site-radius);
+  background: var(--site-tint);
+  white-space: pre-wrap;
+}
+.landing-cue svg, .chart svg {
   flex: none;
   stroke-width: 2;
   stroke-linejoin: round;
@@ -148,7 +162,7 @@ main { width: auto; }
   .charts > li:not(:last-child)::after { left: calc(100% + var(--gap) / 2); height: var(--site-space-3); }
 }
 #contrast dt, .ratios :is(small, code) { display: block; color: var(--site-muted); font-size: var(--size-small); }
-#sample {
+#contrast-sample {
   display: inline-block;
   color: var(--ink);
   background: var(--site-paper);
@@ -176,23 +190,21 @@ main { width: auto; }
 .adjust label { display: flex; align-items: center; min-height: 44px; }
 #ink { flex: 1 1 8rem; min-width: 44px; min-height: 44px; cursor: pointer; }
 
-.method, .issues { border-top: var(--site-line) solid var(--site-hairline); }
-.method { padding-block: var(--site-space-10); }
+.intro { border-top: var(--site-line) solid var(--site-hairline); }
+.method { border-top: var(--site-line) solid var(--site-hairline); padding-block: var(--site-space-10); }
 .method figure, .method > div > p { margin-top: var(--site-space-4); max-width: 56ch; }
 .method figcaption { display: flex; flex-wrap: wrap; column-gap: var(--site-space-7); margin-top: var(--site-space-2); }
 .source { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-6); margin-top: var(--site-space-5); }
-.issues { padding-block: var(--site-space-6) var(--site-space-8); }
-.issues div { display: flex; flex-wrap: wrap; column-gap: var(--site-space-10); margin-block: var(--site-space-2); }
+.issues div { display: grid; justify-items: start; gap: var(--site-space-1); margin-top: var(--site-space-4); }
 
 /* In rem, so that larger text stacks the columns too. */
 @media (width < 60rem) {
-  .manifesto, .landing-cue, .intro, .method, .issues { max-width: 36rem; }
+  .manifesto, .landing-cue, .intro, .method, .split { max-width: 36rem; }
   .manifesto, .intro, .method { grid-template-columns: minmax(0, 1fr); gap: var(--site-space-5); }
   .manifesto { padding-block: clamp(var(--site-space-6), 5svh, var(--site-space-12)); }
   .landing-cue { display: none; }
   .intro { padding-block: var(--site-space-7) var(--site-space-10); }
   .intro, .method { gap: var(--site-space-10); }
-  .issues div { flex-direction: column; align-items: flex-start; }
 }
 /* Stack each label over its value before one of them has to wrap, so that both charts stay level. */
 @container (max-width: 28rem) {
@@ -203,33 +215,14 @@ main { width: auto; }
 @media (max-width: 22rem) {
   .source .site-action { width: 100%; }
 }
-@media screen and (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
-  /* Each stop fills the window. When one grows taller, snap.js drops the stops. */
-  :root { --glide: 300ms; scroll-behavior: smooth; }
-  /* Only while snap.js says so: on its own, this pulls each wheel turn back. */
-  :root.stops { scroll-snap-type: y mandatory; }
-  .landing, #chart-check, .closing { scroll-snap-align: start; scroll-snap-stop: always; }
-  #chart-check, .closing { min-height: 100svh; }
-  .closing { display: grid; grid-template: 1fr auto / minmax(0, 1fr); }
-  .closing .method { align-content: center; }
-  /* A link to the number should settle on the screen that holds it, not the next one. */
-  #sample { scroll-margin-top: 50svh; }
-  .landing {
-    /* The first stop is the top of the page, however tall the shared bar grows. */
-    scroll-margin-top: 50svh;
-    min-height: calc(100svh - max(72px, 2.75rem + 24px));
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-  }
-}
 @media (forced-colors: active) {
-  #sample, .ratios code::before { forced-color-adjust: none; }
+  #contrast-sample, .ratios code::before { forced-color-adjust: none; }
+  .hero-prompt pre { outline: var(--site-line) solid CanvasText; }
 }
 @media print {
-  .manifesto, .landing-cue, .intro, .method, .issues { break-inside: avoid; padding-block: var(--site-space-4); }
+  .manifesto, .landing-cue, .intro, .method { break-inside: avoid; padding-block: var(--site-space-4); }
   .manifesto { grid-template-columns: 1fr; gap: var(--site-space-3); width: 100%; }
   .manifesto h1 { font-size: 3rem; }
-  .interactive, .landing-cue { display: none; }
-  #sample { print-color-adjust: exact; }
+  .interactive, .landing-cue, .hero-prompt button { display: none; }
+  #contrast-sample { print-color-adjust: exact; }
 }

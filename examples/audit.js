@@ -280,7 +280,9 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     const waiting = $('results').contains(focused) ||
       (idle || $('source').contains(focused)) && (form.bottom > 0 && form.top < innerHeight || top >= innerHeight);
     // Put the reader back where they were, unless they have moved on meanwhile.
-    const still = view && idle && Math.abs(scrollY - view.from) < 2;
+    const jumped = view && view.from === 0 && view.hashTarget &&
+      Math.abs(view.hashTarget.getBoundingClientRect().top) <= 16;
+    const still = view && idle && (Math.abs(scrollY - view.from) < 2 || jumped);
     shown = null;
     finish();
     $('findings-title').textContent = headline(result.counts, report?.changed);
@@ -791,7 +793,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       });
       return;
     }
-    const view = left.view?.id === state.id ? {...left.view, from: scrollY} : null;
+    const hashTarget = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    const view = left.view?.id === state.id ? {...left.view, from: scrollY, hashTarget} : null;
     if (state.sample) checkSample('last', view);
     if (!state.report) return;
     const {signal} = start('last', 'Opening the last report.');

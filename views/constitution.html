@@ -28,20 +28,20 @@
 </head>
 <body class="site">
 <a class="site-skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">Foliopsy</a><nav class="site-links" aria-label="Main"><a href="../audit.html">Audit</a> <a href="rules.html">Rules</a> <a href="cases.html">Cases</a> <a href="constitution.html" aria-current="page">Reference</a> <a class="site-source" href="https://github.com/OpsiClear-Research/foliopsy">GitHub</a></nav></div></header>
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">Foliopsy</a><nav class="site-links" aria-label="Main"><a href="../index.html#audit-tool">Audit</a> <a href="rules.html">Rules</a> <a href="cases.html">Cases</a> <a href="constitution.html" aria-current="page">Reference</a> <a class="site-source" href="https://github.com/OpsiClear-Research/foliopsy">GitHub</a></nav></div></header>
 <main id="main" tabindex="-1">
 <nav class="sub-nav" aria-label="Reference sections"><a href="constitution.html" aria-current="page">Constitution</a><a href="references.html">References</a><a href="lean.html">Lean theorems</a></nav>
 <header class="intro">
 <h1>Constitution</h1>
-<div><p class="site-lead">How Foliopsy grades evidence, what automated checks can and cannot prove, and the formal ontology behind the catalogue.</p>
-<nav class="claims" aria-label="Sections"><ul>
-<li><a href="#c-tiers">Tiers &amp; axioms</a></li>
-<li><a href="#c-atlas">Completeness atlas</a></li>
-<li><a href="#o-map">Ontology map</a></li>
-<li><a href="#o-classes">Reference tables</a></li>
-</ul></nav></div>
+<div><p class="site-lead">How Foliopsy grades evidence, what automated checks can and cannot prove, and the formal ontology behind the catalogue.</p></div>
 </header>
-
+<nav class="const-tabs" aria-label="Constitution sections">
+<a href="#c-overview" aria-controls="c-overview">Tiers &amp; axioms</a>
+<a href="#c-atlas" aria-controls="c-atlas">Completeness atlas</a>
+<a href="#o-map" aria-controls="o-map">Ontology map</a>
+<a href="#o-tables" aria-controls="o-tables">Reference tables</a>
+</nav>
+<section class="const-panel" id="c-overview" tabindex="-1" aria-label="Tiers and axioms">
 <section class="const-section" aria-labelledby="c-snap">
 <h2 id="c-snap">Snapshot</h2>
 <div class="const-stats">
@@ -118,8 +118,18 @@
 <tr><td>Carry <code>chosen: true</code></td><td class="num">177</td><td>Local numbers or extensions beyond cited sources</td></tr>
 </tbody></table></div>
 </details>
-<details class="disclosure const-disclosure" id="c-atlas">
-<summary>Art-history completeness atlas (13 × 8 · 104/104 cells)</summary>
+<details class="disclosure const-disclosure" id="o-calc">
+<summary>Four inference calculi (deduction, induction, abduction, analogy)</summary>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Calculus</th><th>Role in Foliopsy</th></tr></thead>
+<tbody><tr><td><code>deduction</code></td><td>Scope closure, 4-valued truth lattice, masking, conflict and prerequisite entailment</td></tr>
+<tr><td><code>induction</code></td><td>Finite-sample Wilson/Clopper-Pearson/Beta bounds, coverage closure, and Gate 4 discrimination</td></tr>
+<tr><td><code>abduction</code></td><td>Minimal hitting-set root-cause diagnosis, Kraft-valid MDL ranking, and VoI tests</td></tr>
+<tr><td><code>analogy</code></td><td>Gentner structure-mapping transfer over Lean theorems, mechanisms, and principles</td></tr></tbody></table></div>
+</details>
+</section>
+<section class="const-panel" id="c-atlas" tabindex="-1" aria-labelledby="c-atlas-title">
+<h2 id="c-atlas-title">Art-history completeness atlas (13 × 8 · 104/104 cells)</h2>
 <p class="site-note">100 covered, 3 vacuous, 1 Tier 3 excluded (104 total cells · 0 uncovered · 0 unmapped rules · 25 historical lineages).</p>
 <p class="site-note atlas-legend">O1: Threshold floor · O2: Projection collapse · O3: Collision &amp; occlusion · O4: Scale distortion · O5: Grouping &amp; hierarchy inversion · O6: Perturbation instability · O7: Biological &amp; temporal hazard · O8: Control-loop &amp; agency break</p>
 <div class="const-scroll"><table class="const-table">
@@ -130,18 +140,9 @@
 <thead><tr><th>ID</th><th>Lineage</th><th class="num">Concepts</th><th>Dispositions</th></tr></thead>
 <tbody><tr><td><code>euclid-geometry</code></td><td>Euclidean Geometry</td><td class="num">1</td><td>adopted_rule</td></tr><tr><td><code>vitruvius-palladio</code></td><td>Vitruvius &amp; Palladio Architecture</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>trajan-epigraphy</code></td><td>Roman / Trajan Epigraphy</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>medieval-rubrication</code></td><td>Medieval Manuscript Hierarchy &amp; Rubrication</td><td class="num">1</td><td>adopted_rule</td></tr><tr><td><code>leonardo-chiaroscuro</code></td><td>Leonardo Chiaroscuro &amp; Notan</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>renaissance-perspective</code></td><td>Brunelleschi / Alberti Linear Perspective</td><td class="num">1</td><td>adopted_rule</td></tr><tr><td><code>japanese-ma</code></td><td>Japanese Ma (間) &amp; Negative Space</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>chevreul-goethe</code></td><td>Chevreul &amp; Goethe Colour Relativity</td><td class="num">3</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>munsell-itten</code></td><td>Munsell Solid &amp; Itten Contrasts</td><td class="num">2</td><td>adopted_rule, generator_preset</td></tr><tr><td><code>albers-interaction</code></td><td>Albers Interaction of Color</td><td class="num">2</td><td>adopted_rule, narrow_review</td></tr><tr><td><code>kandinsky-point-line</code></td><td>Kandinsky Point and Line to Plane</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>bauhaus-swiss-grid</code></td><td>Bauhaus, Tschichold &amp; Swiss Modular Grid</td><td class="num">2</td><td>adopted_rule, generator_preset</td></tr><tr><td><code>gestalt-psychology</code></td><td>Gestalt Psychology (Wertheimer–Palmer)</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>gibson-ecological</code></td><td>Gibson Ecological Perception</td><td class="num">1</td><td>adopted_rule</td></tr><tr><td><code>arnheim-visual-thinking</code></td><td>Arnheim Art and Visual Perception</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>bringhurst-unicode</code></td><td>Bringhurst, UAX #14 &amp; Multi-Script Typography</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>bertin-wilkinson-dataviz</code></td><td>Bertin, Cleveland, Tufte &amp; Wilkinson</td><td class="num">3</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>cartography-monmonier</code></td><td>Thematic Cartography (Snyder, Monmonier, Brewer)</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>wilkins-vision-science</code></td><td>Vision Science (Campbell–Robson, Bouma, Wilkins, Smith–Pokorny)</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>bregman-acoustics</code></td><td>Bregman Auditory Scene Analysis &amp; ITU A/V</td><td class="num">1</td><td>adopted_rule</td></tr><tr><td><code>disney-cinema</code></td><td>Cinematography &amp; Functional Animation Timing</td><td class="num">3</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>norman-reason-rasmussen</code></td><td>Human Factors (Norman, Reason, Rasmussen, Endsley, Byrne–Bovair)</td><td class="num">2</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>auditor-bias-psychology</code></td><td>Aesthetic-Usability &amp; Processing Fluency</td><td class="num">1</td><td>auditor_defense</td></tr><tr><td><code>frontier-ai-xr</code></td><td>Standards (W3C/ISO), Deceptive Patterns, AI &amp; Spatial XR</td><td class="num">4</td><td>adopted_rule, tier3_excluded_or_diagnostic</td></tr><tr><td><code>formal-aesthetics-science</code></td><td>Formal &amp; Empirical Aesthetics Science (Fechner, Birkhoff, Eysenck, Berlyne, Schmidhuber, Reber, Leder–Chatterjee)</td><td class="num">3</td><td>adopted_rule, auditor_defense, tier3_excluded_or_diagnostic</td></tr></tbody></table></div>
 </details>
-</details>
-<details class="disclosure const-disclosure" id="o-calc">
-<summary>Four inference calculi (deduction, induction, abduction, analogy)</summary>
-<div class="const-scroll"><table class="const-table">
-<thead><tr><th>Calculus</th><th>Role in Foliopsy</th></tr></thead>
-<tbody><tr><td><code>deduction</code></td><td>Scope closure, 4-valued truth lattice, masking, conflict and prerequisite entailment</td></tr>
-<tr><td><code>induction</code></td><td>Finite-sample Wilson/Clopper-Pearson/Beta bounds, coverage closure, and Gate 4 discrimination</td></tr>
-<tr><td><code>abduction</code></td><td>Minimal hitting-set root-cause diagnosis, Kraft-valid MDL ranking, and VoI tests</td></tr>
-<tr><td><code>analogy</code></td><td>Gentner structure-mapping transfer over Lean theorems, mechanisms, and principles</td></tr></tbody></table></div>
-</details>
-<section class="const-section" aria-labelledby="o-map">
-<h2 id="o-map">Formal ontology map</h2>
+</section>
+<section class="const-panel" id="o-map" tabindex="-1" aria-labelledby="o-map-title">
+<h2 id="o-map-title">Formal ontology map</h2>
 <p>All 16 classes and 19 typed relations generated from <code>graph/ontology.yaml</code>.</p>
 <div class="intro-links"><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology.json">ontology.json</a></div>
 <p class="site-note ont-exports-note"><code>ontology.on2</code> bundles the Ontopsy IR schema, asserted rulebook graph, and completeness atlas. Emit raw schema JSON with <code>foliopsy ontology --format ontopsy-ir</code>.</p>
@@ -181,6 +182,7 @@
 </div>
 </details>
 </section>
+<section class="const-panel" id="o-tables" tabindex="-1" aria-label="Reference tables">
 <section class="ref-filter interactive" aria-label="Filter ontology">
 <div class="ref-filter-row">
 <label>Search classes, relations, chains, mechanisms or caveats<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, Caveat, focus"></label>
@@ -325,8 +327,98 @@
 <tr data-filter-item data-kind="caveat"><td><code>styles</code></td><td>color-contrast, color-polarity, color-value-hierarchy, color-forced-colors, state-target-size, space-no-overlap, type-user-scaling, type-spacing-override, type-optical-centre, shape-media-proportion, space-silent-truncation, space-reading-order, state-scrollable-region-keyboard, time-layout-shift</td><td>Supply missing stylesheets or pass --root SITE_DIR and re-run check.</td></tr>
 <tr data-filter-item data-kind="caveat"><td><code>surface</code></td><td>color-contrast, depth-figure-ground, color-dark-paint</td><td>Verify the rendered backdrop colour with --pixels in light and dark schemes.</td></tr></tbody></table></div>
 </details>
-<footer><a href="references.html">References</a><a href="lean.html">Lean theorems</a><a href="../audit.html">Audit a design</a></footer>
+</section>
+<footer><a href="references.html">References</a><a href="lean.html">Lean theorems</a><a href="../index.html#audit-tool">Audit a design</a></footer>
 </main>
+<script>
+{
+  const bar = document.querySelector('.const-tabs');
+  const tabs = bar ? [...bar.querySelectorAll('a[href^="#"]')] : [];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('href').slice(1))).filter(Boolean);
+  if (bar && tabs.length && tabs.length === panels.length) {
+    bar.setAttribute('role', 'tablist');
+    const byId = new Map(panels.map((panel, i) => [panel.id, { panel, tab: tabs[i] }]));
+    tabs.forEach((tab, i) => {
+      const panel = panels[i];
+      tab.id = 'tab-' + panel.id;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', panel.id);
+      panel.setAttribute('role', 'tabpanel');
+    });
+    function resolveFromHash() {
+      const raw = location.hash.slice(1);
+      if (!raw) return null;
+      let id;
+      try { id = decodeURIComponent(raw); } catch { return null; }
+      const target = document.getElementById(id);
+      const host = target?.closest('section.const-panel');
+      return host && byId.has(host.id) ? { panel: host, target } : null;
+    }
+    function activate(id, { focusTab = false, updateHash = false, scrollTarget = null } = {}) {
+      const entry = byId.get(id) ?? byId.get(panels[0].id);
+      if (!entry) return;
+      for (const { panel, tab } of byId.values()) {
+        const active = panel === entry.panel;
+        panel.hidden = !active;
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        tab.tabIndex = active ? 0 : -1;
+      }
+      const nextState = { ...history.state, constTab: entry.panel.id };
+      if (focusTab) delete nextState.at;
+      if (updateHash) {
+        const nextHash = '#' + entry.panel.id;
+        history.replaceState(nextState, '', location.pathname + location.search + nextHash);
+      } else {
+        history.replaceState(nextState, '');
+      }
+      if (focusTab) entry.tab.focus({ preventScroll: true });
+      if (scrollTarget && scrollTarget !== entry.panel) {
+        requestAnimationFrame(() => {
+          const anchor = scrollTarget.matches('ul[id^="goal-"], div[id^="look-"]')
+            ? (scrollTarget.closest('details')?.querySelector('summary') ?? scrollTarget)
+            : scrollTarget;
+          const block = anchor !== scrollTarget ? 'start'
+            : scrollTarget.matches('li[id^="rule-"]') ? 'center' : 'nearest';
+          anchor.scrollIntoView({ block });
+        });
+      }
+    }
+    const fromHash = resolveFromHash();
+    const initialId = fromHash?.panel.id
+      ?? (byId.has(history.state?.constTab) ? history.state.constTab : panels[0].id);
+    activate(initialId, { scrollTarget: fromHash?.target ?? null });
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        activate(panels[i].id, { focusTab: true, updateHash: true });
+      });
+    });
+    bar.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const at = tabs.indexOf(event.target);
+      if (at < 0) return;
+      let to = null;
+      if (event.key === 'ArrowRight') to = (at + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') to = (at - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') to = 0;
+      else if (event.key === 'End') to = tabs.length - 1;
+      else if (event.key === ' ') to = at;
+      if (to === null) return;
+      event.preventDefault();
+      activate(panels[to].id, { focusTab: true, updateHash: true });
+    });
+    function sync() {
+      const hit = resolveFromHash();
+      const id = hit?.panel.id
+        ?? (byId.has(history.state?.constTab) ? history.state.constTab : panels[0].id);
+      activate(id, { scrollTarget: hit?.target ?? null });
+    }
+    addEventListener('hashchange', sync);
+    addEventListener('popstate', sync);
+  }
+}
+</script>
 <script>
 {
   function revealHash() {
@@ -334,7 +426,7 @@
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     const el = document.getElementById(id);
-    if (!el) return;
+    if (!el || el.closest('[hidden]')) return;
     let opened = false;
     for (let node = el; node; node = node.parentElement) {
       if (node.tagName === 'DETAILS' && !node.open) {
@@ -456,6 +548,8 @@
     if (filterBtn && qInput) {
       filterBtn.addEventListener('click', () => {
         if (!selected) return;
+        const tablesTab = document.querySelector('.const-tabs a[href="#o-tables"]');
+        if (tablesTab) tablesTab.click();
         qInput.value = selected;
         if (kindSel) kindSel.value = '';
         qInput.dispatchEvent(new Event('input'));

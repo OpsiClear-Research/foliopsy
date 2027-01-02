@@ -2,25 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wkeuPkRQCX9UDtDw2cIwfxVVkWrz86SuV6XY3mtglbo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.microlink.io https://pagespeedonline.googleapis.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Foliopsy · Verify the design and find hidden flaws</title>
   <link rel="icon" href="icon.svg">
-  <meta name="description" content="Verify the design against formal rules. Nice-looking sites can still hide small flaws; research-backed checks flag measurable faults, not style.">
-  <script>
-    // Chrome blocks cross-origin preloads on file: pages. The shared loader still uses the local fonts.
-    if (location.protocol !== 'file:') {
-      for (const weight of [400, 700]) {
-        const link = document.createElement('link');
-        link.rel = 'preload';
-        link.as = 'font';
-        link.crossOrigin = 'anonymous';
-        link.href = `fonts/roboto-latin-${weight}-normal.woff2`;
-        document.head.append(link);
-      }
-    }
-  </script>
+  <meta name="description" content="Verify the design against formal rules. Check a web address or pasted page for measurable flaws, not style, or run the full audit on your computer.">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="examples/landing.css">
+  <link rel="stylesheet" href="examples/audit.css">
   <script data-mono>
 // Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
 // either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
@@ -39,9 +29,17 @@
   Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
 }
 </script>
+  <script defer src="tools/colour.js"></script>
+  <script defer src="tools/pagecheck.js"></script>
+  <script defer src="tools/findings.js"></script>
+  <script defer src="examples/audit-meta.js"></script>
+  <script defer src="examples/audit-frame.js"></script>
+  <script defer src="examples/audit-findings.js"></script>
+  <script defer src="examples/audit-address.js"></script>
+  <script defer src="examples/audit-preview.js"></script>
   <script defer src="examples/demos.js"></script>
   <script defer src="examples/landing.js"></script>
-  <script defer src="examples/snap.js"></script>
+  <script defer src="examples/audit.js"></script>
 </head>
 <body class="site">
   <a class="site-skip" href="#main">Skip to main content</a>
@@ -49,7 +47,7 @@
     <div class="site-bar">
       <a class="site-brand" href="index.html" aria-current="page">Foliopsy</a>
       <nav class="site-links" aria-label="Main">
-        <a href="audit.html">Audit</a>
+        <a href="index.html#audit-tool">Audit</a>
         <a href="views/rules.html">Rules</a>
         <a href="views/cases.html">Cases</a>
         <a href="views/constitution.html">Reference</a>
@@ -139,26 +137,116 @@
           <p class="site-lead">Verify the design. Find hidden flaws in nice-looking sites.</p>
           <h1 id="wordmark">Foliopsy</h1>
         </div>
-        <div>
-          <p class="site-lead">Research-backed rules verify interfaces by flagging measurable faults, not style.</p>
-          <div class="landing-links">
-            <a class="site-action" href="audit.html">Audit a design</a>
-            <a href="views/rules.html">Find a rule
-              <svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
-            </a>
+        <div class="hero-prompt">
+          <div class="hero-prompt-bar">
+            <span class="site-label" id="hero-prompt-label">Start with any coding agent</span>
+            <span class="site-note" id="hero-prompt-status" role="status"></span>
+            <button class="site-action quiet" id="copy-hero-prompt" type="button" aria-describedby="hero-prompt-label" hidden>Copy</button>
           </div>
+          <pre id="hero-prompt" tabindex="-1">Verify this design with Foliopsy. Clone https://github.com/OpsiClear-Research/foliopsy, follow skills/foliopsy/SKILL.md, and run uv run foliopsy audit on our pages.</pre>
         </div>
       </div>
       <div class="landing-cue">
-        <a class="site-label" href="#chart-check">See an example
+        <a class="site-label" href="#audit-tool">Try a quick check in your browser
           <svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor"><path d="M8 1v13M2 8l6 6 6-6"/></svg>
         </a>
       </div>
     </section>
 
-    <section class="intro" id="chart-check" aria-labelledby="title" tabindex="-1">
+    <section id="audit-tool" class="split start" aria-labelledby="audit-title">
       <div>
-        <h2 id="title">Can you read the number that tells them apart?</h2>
+        <h2 id="audit-title">Audit a design</h2>
+        <p class="site-lead">Verify a design and find hidden, measurable flaws in a web address or a page. This tool checks formal rules, not style. The <a href="#full-audit">full audit</a> runs on your computer.</p>
+      </div>
+      <div class="tool">
+        <!-- Without autocomplete="off", browsers write what is typed here to disk, so that they can restore the tab. -->
+        <form id="source" class="site-panel" autocomplete="off" novalidate inert>
+          <fieldset class="choice">
+            <legend class="unseen">What to check</legend>
+            <label id="address-label"><input type="radio" name="source" value="address" checked>Web address</label>
+            <label id="html-label"><input type="radio" name="source" value="html">Page HTML</label>
+          </fieldset>
+          <div class="field">
+            <input id="source-address" class="by-address" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-labelledby="address-label" aria-describedby="audit-error address-note">
+            <textarea id="source-html" class="by-html" rows="10" autocomplete="off" spellcheck="false" autocapitalize="off" aria-labelledby="html-label" aria-describedby="audit-error source-note"></textarea>
+            <p id="audit-error" class="error" role="alert"></p>
+            <p id="address-note" class="site-note by-address"><strong id="address-sent">The address</strong> goes to an outside service, which opens it in Chrome. Public pages only. <span id="address-query" hidden>The part after the ? may be private, or work only once.</span> <span id="address-part" hidden>The part after the # isn’t sent. If the page needs it, paste its HTML instead.</span></p>
+            <button id="address-all" class="site-action quiet by-address" type="button" aria-expanded="false" aria-controls="address-sent" hidden></button>
+            <p id="source-note" class="site-note by-html">Put your CSS in a &lt;style&gt; element. Linked files aren’t fetched. Nothing is uploaded or saved.</p>
+          </div>
+          <div class="actions">
+            <button id="audit" class="site-action" type="submit"><span class="by-address">Check this address</span><span class="by-html">Check this page</span></button>
+            <button id="sample" class="site-action quiet" type="button">Try a page with faults</button>
+            <button id="cancel" class="site-action quiet" type="button" hidden>Cancel</button>
+          </div>
+          <p id="progress" class="site-note" role="status"></p>
+          <div class="field file by-html">
+            <label for="source-file">Or check a local file</label>
+            <input id="source-file" type="file" accept=".html,.htm" autocomplete="off" aria-describedby="file-error file-note">
+            <p id="file-error" class="error" role="alert"></p>
+            <p id="file-note" class="site-note">A .html or .htm file, saved as UTF-8, up to 4 MiB.</p>
+          </div>
+        </form>
+        <p id="unready" class="site-panel"><strong>The quick check needs JavaScript.</strong> If it doesn’t appear in a moment, reload the page or run the full audit below.</p>
+      </div>
+    </section>
+
+    <section id="results" class="split" aria-labelledby="findings-title" hidden>
+      <div>
+        <h2 id="findings-title" tabindex="-1"></h2>
+        <p id="stale" role="status"></p>
+        <p id="detour"></p>
+        <p id="measured" class="site-note"></p>
+        <p id="unmeasured"></p>
+        <div class="results-actions">
+          <a class="site-action quiet" href="#full-audit">Run the full audit</a>
+          <div class="results-exports">
+            <button id="copy-summary" class="audit-link" type="button" hidden>Copy summary</button>
+            <button id="download-json" class="audit-link" type="button" hidden>Download JSON</button>
+            <button id="download-sarif" class="audit-link" type="button" hidden>Download SARIF</button>
+            <span id="copy-summary-status" class="site-note" role="status"></span>
+          </div>
+        </div>
+        <details id="abductive-summary" hidden>
+          <summary>Possible causes of failures (advisory hypotheses)</summary>
+          <div id="abductive-list"></div>
+        </details>
+        <div id="findings"></div>
+      </div>
+      <figure id="page-preview" class="site-panel preview"></figure>
+    </section>
+
+    <section id="full-audit" class="split" aria-labelledby="full-audit-title" tabindex="-1">
+      <div>
+        <h2 id="full-audit-title">Run the full audit on your computer</h2>
+        <p class="site-lead">This quick check tests part of at most 76 of 248 rules. The full audit is free. It covers every rule that applies to your design (including 121 automated static, live, declared-look and ui-model checks). It records evidence and gives a verdict.</p>
+        <div class="source">
+          <a class="site-action quiet" href="https://github.com/OpsiClear-Research/foliopsy">View on GitHub</a>
+          <a href="https://github.com/OpsiClear-Research/foliopsy/blob/main/skills/foliopsy/SKILL.md">Read the agent skill</a>
+          <span class="site-note">Free and open source, AGPL-3.0</span>
+        </div>
+      </div>
+      <div>
+        <div class="command">
+          <h3 id="prompt-label">With your coding agent</h3>
+          <pre id="agent-prompt" tabindex="-1">Audit this project with Foliopsy. Follow skills/foliopsy/SKILL.md in the Foliopsy checkout and run the CLI from that same checkout.</pre>
+          <button class="site-action quiet" type="button" data-copy="agent-prompt" aria-describedby="prompt-label" hidden>Copy</button>
+          <span role="status"></span>
+        </div>
+        <div class="command">
+          <h3 id="command-label">By hand</h3>
+          <pre id="agent-command" tabindex="-1">uv run foliopsy audit page.html</pre>
+          <button class="site-action quiet" type="button" data-copy="agent-command" aria-describedby="command-label" hidden>Copy</button>
+          <span id="command-status" role="status"></span>
+        </div>
+        <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>. Clone <a href="https://github.com/OpsiClear-Research/foliopsy">the repository</a> and run the command from the root of your Foliopsy checkout.</p>
+        <p><span id="command-note"></span>Replace page.html with the path to your HTML file. See the <a href="views/constitution.html">constitution</a> for how rules and verdicts are defined.</p>
+      </div>
+    </section>
+
+    <section class="intro" id="chart-check" aria-labelledby="chart-title" tabindex="-1">
+      <div>
+        <h2 id="chart-title">Can you read the number that tells them apart?</h2>
         <p class="site-lead">Two fictional patients are named Mira Bell. Match the date of birth and medical record number (MRN) to the appointment request.</p>
         <p id="task" class="interactive" hidden>Move the slider right to darken <span class="record">D-1042</span> until it reaches 4.5:1.</p>
         <div class="landing-cue">
@@ -204,7 +292,7 @@
               <dl>
                 <div><dt>Other chart</dt><dd>Mira Bell</dd></div>
                 <div><dt>Date of birth</dt><dd>12 Feb 1988</dd></div>
-                <div><dt>MRN</dt><dd class="record"><span id="sample">D-1042</span></dd></div>
+                <div><dt>MRN</dt><dd class="record"><span id="contrast-sample">D-1042</span></dd></div>
               </dl>
             </div>
           </li>
@@ -224,43 +312,27 @@
       </figure>
     </section>
 
-    <div class="closing">
-      <section class="method" aria-labelledby="verification">
-        <div>
-          <h2 id="verification">Do not judge by eye</h2>
-          <figure aria-label="Contrast check for ordinary text">
-            <p><strong>Observe.</strong> Find the text colour and the background behind the digits.</p>
-            <ul class="tree" role="list">
-              <li><strong>Missing a colour? Unverified.</strong> Inspect the actual row rather than assuming it’s white.</li>
-              <li>
-                <p><strong>Both known? Measure.</strong> <span id="threshold">Compare the contrast ratio with the minimum before rounding.</span></p>
-                <ul class="tree" role="list">
-                  <li><strong>Below 4.5:1? Failed.</strong> On white, <code>#777777</code> gives 4.48:1. Fix it and measure again.</li>
-                  <li><strong>At least 4.5:1? This pair meets the minimum.</strong> <code>#767676</code> reaches 4.54:1 on white. Change either colour and it starts again.</li>
-                </ul>
-              </li>
-            </ul>
-            <figcaption>
-              <a href="views/examples-ehr.html#ehr-color-contrast">Read the contrast rule</a>
-              <a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">Source: WCAG 2.2, 1.4.3</a>
-            </figcaption>
-          </figure>
-        </div>
-        <div>
-          <h2>Use it on your design</h2>
-          <p>Check a web address or pasted HTML in your browser, or run the CLI and coding-agent skill locally across all 248 rules.</p>
-          <div class="source">
-            <a class="site-action" href="audit.html">Audit a design</a>
-            <a href="audit.html#full-audit">Run the full audit</a>
-          </div>
-          <div class="source">
-            <a class="site-action quiet" href="https://github.com/OpsiClear-Research/foliopsy">View on GitHub</a>
-            <a href="https://github.com/OpsiClear-Research/foliopsy/blob/main/skills/foliopsy/SKILL.md">Read the agent skill</a>
-            <span class="site-note">Free and open source, AGPL-3.0</span>
-          </div>
-        </div>
-      </section>
-
+    <section class="method" aria-labelledby="verification">
+      <div>
+        <h2 id="verification">Do not judge by eye</h2>
+        <figure aria-label="Contrast check for ordinary text">
+          <p><strong>Observe.</strong> Find the text colour and the background behind the digits.</p>
+          <ul class="tree" role="list">
+            <li><strong>Missing a colour? Unverified.</strong> Inspect the actual row rather than assuming it’s white.</li>
+            <li>
+              <p><strong>Both known? Measure.</strong> <span id="threshold">Compare the contrast ratio with the minimum before rounding.</span></p>
+              <ul class="tree" role="list">
+                <li><strong>Below 4.5:1? Failed.</strong> On white, <code>#777777</code> gives 4.48:1. Fix it and measure again.</li>
+                <li><strong>At least 4.5:1? This pair meets the minimum.</strong> <code>#767676</code> reaches 4.54:1 on white. Change either colour and it starts again.</li>
+              </ul>
+            </li>
+          </ul>
+          <figcaption>
+            <a href="views/examples-ehr.html#ehr-color-contrast">Read the contrast rule</a>
+            <a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">Source: WCAG 2.2, 1.4.3</a>
+          </figcaption>
+        </figure>
+      </div>
       <nav class="issues" aria-labelledby="explore">
         <h2 id="explore">Checking something else?</h2>
         <div>
@@ -273,36 +345,7 @@
           <a href="views/constitution.html">Reference &amp; proofs</a>
         </div>
       </nav>
-    </div>
+    </section>
   </main>
-  <script>
-    const contrast = document.getElementById('contrast');
-    const ink = document.getElementById('ink');
-    const minimum = Number(document.getElementById('minimum').textContent);
-    const verdict = document.getElementById('verdict');
-    const reading = document.getElementById('ratio');
-    const hex = document.getElementById('hex');
-
-    function measure() {
-      // The record number uses equal sRGB channels on opaque white.
-      const channel = 0x99 - ink.valueAsNumber;
-      const colour = '#' + channel.toString(16).padStart(2, '0').repeat(3);
-      const s = channel / 255;
-      const luminance = s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
-      const ratio = 1.05 / (luminance + .05);
-      contrast.style.setProperty('--ink', colour);
-      hex.textContent = colour;
-      reading.value = ratio.toFixed(2) + ':1';
-      verdict.textContent = ratio < minimum ? 'Below minimum' : 'Meets minimum';
-      verdict.classList.toggle('below', ratio < minimum);
-      ink.setAttribute('aria-valuetext', `${colour} on white, ${reading.value}. ${verdict.textContent}.`);
-    }
-
-    ink.addEventListener('input', measure);
-    measure();
-    // Back can restore the slider after the first measurement.
-    addEventListener('pageshow', measure);
-    for (const item of document.querySelectorAll('.interactive')) item.hidden = false;
-  </script>
 </body>
 </html>

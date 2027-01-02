@@ -68,7 +68,7 @@ Foliopsy runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2)
 
 ## Use the website
 
-- **[Audit a design](https://opsiclear-research.github.io/foliopsy/audit.html):** a quick check of a web address or a page. An address goes to an outside checking service. Check which page it reached and which tests returned usable results. A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
+- **[Audit a design](https://opsiclear-research.github.io/foliopsy/index.html#audit-tool):** a quick check of a web address or a page. An address goes to an outside checking service. Check which page it reached and which tests returned usable results. A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
 - **[Rules](https://opsiclear-research.github.io/foliopsy/views/rules.html):** start from a symptom, such as “People tap the wrong button.”
 - **[Cases](https://opsiclear-research.github.io/foliopsy/views/cases.html):** follow a failure in one of four products, then practise the recovery.
 

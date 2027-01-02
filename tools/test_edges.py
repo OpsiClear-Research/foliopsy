@@ -409,7 +409,7 @@ class ExampleTests(unittest.TestCase):
         self.assertIn('src="rules-search.js"', page)
         self.assertNotIn('href="examples.html?find=rules"', page)
         self.assertNotIn('class="rule-filter', page)
-        topic_nav = page.split('<nav class="jump-links" aria-label="Rule topics">', 1)[1].split("</nav>", 1)[0]
+        topic_nav = page.split('<nav class="rule-tabs" aria-label="Rule topics">', 1)[1].split("</nav>", 1)[0]
         self.assertIn('href="#priority-task"', topic_nav)
         topic = page.split('<section class="topic" id="priority-task"', 1)[1].split("</section>", 1)[0]
         # The fragments sit inside a closed disclosure: a link to one opens its goal without a script.
@@ -523,7 +523,7 @@ class ExampleTests(unittest.TestCase):
         for domain, product in self.domains.items():
             self.assertIn(f'<a href="#case-{domain}" aria-controls="case-{domain}">{escape(product)}</a>', jump_nav)
         self.assertNotIn('public-reports', jump_nav)
-        self.assertIn('<footer><a href="../audit.html">Audit a design</a><a href="rules.html">Browse rules</a></footer>', cases)
+        self.assertIn('<footer><a href="../index.html#audit-tool">Audit a design</a><a href="rules.html">Browse rules</a></footer>', cases)
 
     def test_an_unknown_symbol_in_a_drawing_cannot_ship_blank(self):
         journey = self.journey(subject="rail")
@@ -548,7 +548,7 @@ class ExampleTests(unittest.TestCase):
                 links = re.findall(r'<a (?:class="([^"]+)" )?href="([^"]+)"(?: aria-current="(\w+)")?>([^<]+)</a>', nav)
                 marks = {"rules": "", "cases": "", "constitution": "", current: kind}
                 self.assertEqual(links, [
-                    ("", "../audit.html", "", "Audit"), ("", "rules.html", marks["rules"], "Rules"),
+                    ("", "../index.html#audit-tool", "", "Audit"), ("", "rules.html", marks["rules"], "Rules"),
                     ("", "cases.html", marks["cases"], "Cases"),
                     ("", "constitution.html", marks["constitution"], "Reference"),
                     ("site-source", "https://github.com/OpsiClear-Research/foliopsy", "", "GitHub")])
@@ -1203,10 +1203,11 @@ class LookTests(unittest.TestCase):
         page = pages["rules.html"]
         combined_examples = "\n".join(pages[f"examples-{d}.html"] for d in views_html.EXAMPLE_DOMAINS)
         lessons = dict(re.findall(r'<section class="lesson" id="([^"]+)"[^>]* data-rule="([^"]+)"', combined_examples))
-        # The intro offers each look once, and its link opens that look's audit without a script.
-        claims = page.split('<div class="claims">', 1)[1].split("</div>", 1)[0]
-        self.assertEqual(re.findall(r'<a href="#look-([^"]+)">([^<]+)</a>', claims),
-                         [(look["id"], escape(look["name"])) for look in looks])
+        # The tab bar links to the Claimed looks panel containing every look audit.
+        tab_bar = page.split('<nav class="rule-tabs" aria-label="Rule topics">', 1)[1].split("</nav>", 1)[0]
+        self.assertIn('href="#looks"', tab_bar)
+        looks_panel = page.split('<section class="topic" id="looks"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(re.findall(r'id="look-([^"]+)"', looks_panel), [look["id"] for look in looks])
         for look in looks:
             with self.subTest(look=look["id"]):
                 own = [rid for goal in decisions if goal.get("when") == f"look:{look['id']}" for rid in goal["rules"]]

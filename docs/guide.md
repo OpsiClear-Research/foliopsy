@@ -65,7 +65,7 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 ### Audit a page in your browser
 
-[Audit a design](../audit.html) is a quick check of a web address or a page. It tests part of a few rules and gives no verdict. [The full audit](#verify-with-evidence) runs on your computer.
+[Audit a design](../index.html#audit-tool) is a quick check of a web address or a page. It tests part of a few rules and gives no verdict. [The full audit](#verify-with-evidence) runs on your computer.
 
 1. Choose what to check:
    - **Web address**, for a public page. The address goes to an outside checking service, which opens it in Chrome and returns a [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) report. Never send a private or one-time link.
@@ -75,7 +75,7 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`foliopsy audit`](#verify-with-evidence) either. The report stays in its tab, so that a reload doesn't cost another check. The part of the address after the `?` isn't shown with it or kept.
 
-To share an address, link to `audit.html?address=https://example.com/`. That fills in the box. Nothing is sent until someone presses the button.
+To share an address, link to `index.html?address=https://example.com/#audit-tool` (older `audit.html?address=...` links redirect there). That fills in the box. Nothing is sent until someone presses the button.
 
 ### Read a rule critically
 

@@ -28,7 +28,7 @@
 </head>
 <body class="site">
 <a class="site-skip" href="#main">Skip to content</a>
-<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">Foliopsy</a><nav class="site-links" aria-label="Main"><a href="../audit.html">Audit</a> <a href="rules.html">Rules</a> <a href="cases.html">Cases</a> <a href="constitution.html" aria-current="location">Reference</a> <a class="site-source" href="https://github.com/OpsiClear-Research/foliopsy">GitHub</a></nav></div></header>
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">Foliopsy</a><nav class="site-links" aria-label="Main"><a href="../index.html#audit-tool">Audit</a> <a href="rules.html">Rules</a> <a href="cases.html">Cases</a> <a href="constitution.html" aria-current="location">Reference</a> <a class="site-source" href="https://github.com/OpsiClear-Research/foliopsy">GitHub</a></nav></div></header>
 <main id="main" tabindex="-1">
 <nav class="sub-nav" aria-label="Reference sections"><a href="constitution.html">Constitution</a><a href="references.html">References</a><a href="lean.html" aria-current="page">Lean theorems</a></nav>
 <header class="intro">
@@ -3262,7 +3262,7 @@ def resolveIdRef (ids : List Nat) (target : Nat) : Option Nat := …
     (hsame : look passive = look ctrl) (hctrl : dec (look ctrl) = true) :
     dec (look passive) = true := by …</code></pre></article>
 </details>
-<footer><a href="constitution.html">Constitution</a><a href="references.html">References</a><a href="../audit.html">Audit a design</a></footer>
+<footer><a href="constitution.html">Constitution</a><a href="references.html">References</a><a href="../index.html#audit-tool">Audit a design</a></footer>
 </main>
 <script>
 {
@@ -3271,7 +3271,7 @@ def resolveIdRef (ids : List Nat) (target : Nat) : Option Nat := …
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     const el = document.getElementById(id);
-    if (!el) return;
+    if (!el || el.closest('[hidden]')) return;
     let opened = false;
     for (let node = el; node; node = node.parentElement) {
       if (node.tagName === 'DETAILS' && !node.open) {
@@ -3393,6 +3393,8 @@ def resolveIdRef (ids : List Nat) (target : Nat) : Option Nat := …
     if (filterBtn && qInput) {
       filterBtn.addEventListener('click', () => {
         if (!selected) return;
+        const tablesTab = document.querySelector('.const-tabs a[href="#o-tables"]');
+        if (tablesTab) tablesTab.click();
         qInput.value = selected;
         if (kindSel) kindSel.value = '';
         qInput.dispatchEvent(new Event('input'));

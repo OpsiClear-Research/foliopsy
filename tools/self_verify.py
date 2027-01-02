@@ -145,7 +145,6 @@ ROOT = Path(__file__).resolve().parent.parent
 
 SELF_PAGES: tuple[tuple[str, str], ...] = (
     ("state:home", "index.html"),
-    ("state:audit", "audit.html"),
     ("state:constitution", "views/constitution.html"),
     ("state:rules", "views/rules.html"),
     ("state:cases", "views/cases.html"),
@@ -160,14 +159,13 @@ SELF_PAGES: tuple[tuple[str, str], ...] = (
 
 LIVE_EXPLORE_PAGES: tuple[str, ...] = (
     "index.html",
-    "audit.html",
     "views/constitution.html",
 )
 
-# pagecheck's Foliopsy/site/v2 witness for <span id="sample">D-1042</span>
+# pagecheck's Foliopsy/site/v2 witness for <span id="contrast-sample">D-1042</span>
 # in #chart-check > #contrast. It binds the caption, role and surrounding context;
 # a duplicate ID yields no anchor. Review any change to the lesson before updating.
-_HOME_SAMPLE_ANCHOR = "3ec2ec61a3f04c8fed1d29b66320cf829ef3684f1ac1a6795f69e2f635d30261"
+_HOME_SAMPLE_ANCHOR = "4f5ca034c4224cb62207a27a324ec5f4295c810e75a41e5211379c8eaee7d514"
 
 EPISTEMIC_BOUNDARY = (
     "Per Constitution A1.1/A7.3, closed-loop self-verification checks formal invariants, "
@@ -337,7 +335,7 @@ def partition_waived_fails(
     if len(matches) != 1:
         return failures, []
     waived = [failures.pop(matches[0]) | {
-        "waiver_reason": "Intentional 2.85:1 contrast counterexample specimen (#sample D-1042) for the interactive landing slider.",
+        "waiver_reason": "Intentional 2.85:1 contrast counterexample specimen (#contrast-sample D-1042) for the interactive landing slider.",
     }]
     intent.annotate(waived)
     return failures, waived

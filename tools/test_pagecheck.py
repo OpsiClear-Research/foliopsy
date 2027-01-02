@@ -3333,7 +3333,7 @@ class PageObservationTests(LocalPage):
 
     def tab(self, **options):
         tab = self.wait(self.wait(self.browser.new_context(offline=True, **options)).new_page())
-        self.wait(tab.goto((ROOT / "audit.html").as_uri()))
+        self.wait(tab.goto((ROOT / "index.html").as_uri()))
         return tab
 
     def test_the_command_line_and_the_audit_page_give_the_same_answers(self):

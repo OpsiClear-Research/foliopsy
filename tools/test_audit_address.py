@@ -15,7 +15,7 @@ from primitives import load_yaml
 import policy
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIT = (ROOT / "audit.html").as_uri()
+AUDIT = (ROOT / "index.html").as_uri()
 ADDRESS = "https://www.w3.org/WAI/demos/bad/before/home.html"
 SERVICE = "https://api.microlink.io/"
 PAGESPEED = "https://pagespeedonline.googleapis.com/pagespeedonline/v5/runPagespeed"
@@ -733,7 +733,7 @@ class PageTests(Page):
         found = self.page.locator("#findings").inner_text()
         # A link within the page is a step in the history too.
         self.page.locator('#results a[href="#full-audit"]').press("Enter")
-        self.page.wait_for_url("**/audit.html#full-audit")
+        self.page.wait_for_url("**/index.html#full-audit")
         self.page.locator("#findings a").first.press("Enter")
         self.page.wait_for_url("**/views/examples-*.html*")
         self.page.go_back()
@@ -772,7 +772,7 @@ class PageTests(Page):
     def test_all_of_a_long_address_can_be_read_before_it_is_sent(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         usual, long = "https://example.com/visit?" + "a" * 230 + "&token=secret", "https://example.com/visit?" + "a" * 1900 + "&token=secret"
-        self.open(usual)
+        self.open(usual, AUDIT + "#audit-tool")
         self.expect("#address-sent").to_have_text(usual)
         self.expect("#address-all").to_be_hidden()
         self.page.locator("#source-address").fill(long)
@@ -792,7 +792,7 @@ class PageTests(Page):
         self.addCleanup(server.shutdown)
         Thread(target=server.serve_forever, daemon=True).start()
         # GitHub Pages serves the site from a folder.
-        for url in (AUDIT, f"http://127.0.0.1:{server.server_port}/{ROOT.name}/audit.html"):
+        for url in (AUDIT, f"http://127.0.0.1:{server.server_port}/{ROOT.name}/index.html"):
             with self.subTest(url=url):
                 self.page.goto(url)
                 self.page.locator("#sample").press("Enter")
@@ -934,7 +934,7 @@ class PageTests(Page):
         self.page.goto(AUDIT)
         self.page.locator("#sample").press("Enter")
         self.expect("#findings-title").to_be_focused()
-        fields = self.page.locator("textarea, input:not([type=radio], [type=file])")
+        fields = self.page.locator("#source textarea, #source input:not([type=radio], [type=file])")
         self.assertEqual(fields.count(), 2)
         self.assertEqual(fields.evaluate_all("fields => fields.filter(field => field.spellcheck).map(field => field.id)"), [])
 

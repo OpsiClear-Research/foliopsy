@@ -9,7 +9,7 @@ An interface is a closed control loop between a bounded human and a stateful mac
 ## Key Documents & Views
 
 - [Home](https://opsiclear-research.github.io/foliopsy/index.html)
-- [Quick Audit](https://opsiclear-research.github.io/foliopsy/audit.html)
+- [Quick Audit](https://opsiclear-research.github.io/foliopsy/index.html#audit-tool)
 - [Rules Directory](https://opsiclear-research.github.io/foliopsy/views/rules.html)
 - [Worked Cases](https://opsiclear-research.github.io/foliopsy/views/cases.html)
 - [Examples Guide](https://opsiclear-research.github.io/foliopsy/views/examples.html)

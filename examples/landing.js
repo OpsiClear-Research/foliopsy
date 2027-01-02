@@ -2,8 +2,13 @@
   'use strict';
   const art = document.getElementById('art');
   const toggle = document.getElementById('art-toggle');
+  const contrast = document.getElementById('contrast');
   const ink = document.getElementById('ink');
-  const controls = document.querySelectorAll('a, button, input');
+  const minimum = Number(document.getElementById('minimum').textContent);
+  const verdict = document.getElementById('verdict');
+  const reading = document.getElementById('ratio');
+  const hex = document.getElementById('hex');
+  const controls = document.querySelectorAll('.landing a, .landing button, #chart-check a, #chart-check input');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ENTRANCE = 4.5;
   const START = 30;
@@ -12,6 +17,37 @@
   const DOUBLE_PRESS = 500; // The usual double-click time, in ms.
   // How far each control point of a strand sways, in viewBox units. The meeting point stays put.
   const SWAY = [0, 0, 5, 9, 7, 16, 5, 20, 5, 18, 0, 13];
+
+  // Isolated from audit.js's practiceState so neither overwrites the other on pagehide.
+  const storageKey = `landing:${location.pathname}`;
+  const attempt = action => {
+    try { return action(); } catch { return null; }
+  };
+  const landingState = {
+    load: () => attempt(() => JSON.parse(sessionStorage.getItem(storageKey))),
+    save: state => { attempt(() => sessionStorage.setItem(storageKey, JSON.stringify(state))); }
+  };
+
+  function measure() {
+    // The record number uses equal sRGB channels on opaque white.
+    const channel = 0x99 - ink.valueAsNumber;
+    const colour = '#' + channel.toString(16).padStart(2, '0').repeat(3);
+    const s = channel / 255;
+    const luminance = s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+    const ratio = 1.05 / (luminance + .05);
+    contrast.style.setProperty('--ink', colour);
+    hex.textContent = colour;
+    reading.value = ratio.toFixed(2) + ':1';
+    verdict.textContent = ratio < minimum ? 'Below minimum' : 'Meets minimum';
+    verdict.classList.toggle('below', ratio < minimum);
+    ink.setAttribute('aria-valuetext', `${colour} on white, ${reading.value}. ${verdict.textContent}.`);
+  }
+
+  ink.addEventListener('input', measure);
+  measure();
+  // Back can restore the slider after the first measurement.
+  addEventListener('pageshow', measure);
+  for (const item of document.querySelectorAll('.interactive')) item.hidden = false;
 
   // The markup holds the shape at rest: M x y C x y x y x y S x y x y.
   const strands = Array.from(art.querySelectorAll('.art-silk'), (silk, side) => {
@@ -23,13 +59,13 @@
 
   // Coming back or reloading restores the page as it was left. A link to it starts afresh.
   const arrival = performance.getEntriesByType('navigation')[0]?.type;
-  const left = arrival === 'reload' || arrival === 'back_forward' ? window.practiceState?.load() : null;
+  const left = arrival === 'reload' || arrival === 'back_forward' ? landingState.load() : null;
   if (left) {
     ink.value = left.ink;
     ink.dispatchEvent(new Event('input'));
-    if (arrival === 'back_forward') controls[left.focus]?.focus({ preventScroll: true });
+    if (arrival === 'back_forward' && !history.state?.id) controls[left.focus]?.focus({ preventScroll: true });
   }
-  addEventListener('pagehide', () => window.practiceState?.save({
+  addEventListener('pagehide', () => landingState.save({
     ink: ink.value, paused, focus: Array.prototype.indexOf.call(controls, document.activeElement)
   }));
 
@@ -68,11 +104,27 @@
     }
     frame = requestAnimationFrame(tick);
   }
+  const copyPrompt = document.getElementById('copy-hero-prompt');
+  const heroPrompt = document.getElementById('hero-prompt');
+  const heroStatus = document.getElementById('hero-prompt-status');
+  if (copyPrompt && heroPrompt) {
+    copyPrompt.hidden = false;
+    copyPrompt.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(heroPrompt.textContent.trim());
+        if (heroStatus) heroStatus.textContent = 'Copied';
+      } catch {
+        getSelection().selectAllChildren(heroPrompt);
+        if (heroStatus) heroStatus.textContent = 'Select and copy';
+      }
+    });
+  }
+
   function update() {
     cancelAnimationFrame(frame);
     // A still drawing needs no button. If that one has the focus, the next control takes it.
     if (reduced.matches && document.activeElement === toggle) {
-      document.querySelector('.landing-links a').focus({ preventScroll: true });
+      (copyPrompt && !copyPrompt.hidden ? copyPrompt : heroPrompt ?? document.querySelector('main a'))?.focus({ preventScroll: true });
     }
     toggle.hidden = reduced.matches;
     toggle.title = paused ? 'Play motion' : 'Pause motion';
