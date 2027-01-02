@@ -520,7 +520,7 @@ def rule_neighborhood(ontology, rid):
 
 
 def export_ontology(ontology):
-    """Build deterministic JSON-serializable relational ontology artifact for views/ontology.json."""
+    """Build deterministic JSON-serializable relational ontology artifact (emitted via foliopsy ontology --format json)."""
     voc = ontology["vocabularies"]
     closure = ontology.get("closure") or derive_closure(ontology)
     rule_relations = {

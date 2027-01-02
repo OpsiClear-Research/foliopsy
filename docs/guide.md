@@ -75,7 +75,7 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`foliopsy audit`](#verify-with-evidence) either. The report stays in its tab, so that a reload doesn't cost another check. The part of the address after the `?` isn't shown with it or kept.
 
-To share an address, link to `index.html?address=https://example.com/#audit-tool` (older `audit.html?address=...` links redirect there). That fills in the box. Nothing is sent until someone presses the button.
+To share an address, link to `index.html?address=https://example.com/#audit-tool`. That fills in the box. Nothing is sent until someone presses the button.
 
 ### Read a rule critically
 
@@ -256,7 +256,7 @@ uv run foliopsy ontology --for examples/editor.yaml
 uv run foliopsy explain space-proximity-ratio
 ```
 
-In the [editor](../examples/editor.yaml), bind **Orders — Total → Ledger — Amount** to stable port IDs, not labels or positions. Reorder the rows, verify both endpoints and direction, then undo just that link. Keep commands visible. Restrict printable shortcuts to a focused, non-editing surface; respect text entry, input method composition and browser shortcuts. The [mobile form](../examples/form.yaml) instead asks you to correct a postcode without retyping the address.
+In the [editor](../examples/editor.yaml), bind **Orders — Total → Ledger — Amount** to stable port IDs, not labels or positions. Reorder the rows, verify both endpoints and direction, then undo just that link. Keep commands visible. Restrict printable shortcuts to a focused, non-editing surface; respect text entry, input method composition and browser shortcuts. On a mobile form brief (`product: form`, `platform: mobile`), verify that correcting a postcode never clears the rest of the address.
 
 ## Describe your context
 
@@ -290,7 +290,7 @@ context:
 | `reader` | `read`, `find` | `reading` |
 | `dashboard` | `compare`, `find` | `data` |
 
-Declare capabilities independently. The [read-only dashboard](../examples/dashboard.yaml) adds `features: [graph]` without enabling editing or dragging. Follow the supplier IDs through the collapsed groups: Cedar reaches Mill, but the two disconnected West warehouses don't create a route to Depot. Check the same relationships in a keyboard-accessible text view.
+Declare capabilities independently. For example, a read-only dashboard brief (`product: dashboard`) can add `features: [graph]` without enabling editing or dragging. Follow entity IDs through collapsed groups, verify disconnected nodes never imply a route, and check the same relationships in a keyboard-accessible text view.
 
 **Universal** means shared across briefs, not a law of perception. **Active** rules still have their own conditions. **Conditional** means a feature or style is unconfirmed; **outside** means a known mismatch. None is a waiver. Touch-only briefs still need keyboard access; keyboard-only briefs have no pointer-size recommendation.
 
@@ -330,7 +330,7 @@ In JSON `guidance`, `preferences` are starting choices, `undetermined` lists unr
 
 For either hit-area axis, take the maximum of 24 CSS px and `targets.pointer_min`. With touch, even touch alone, include 44 CSS px and `targets.touch_min` in that maximum. A 52 px pointer minimum still wins over 44 px touch. The [page diagnostic](measurements.md#inspect-one-page) uses the default profile and flags small boxes for review. Measure actual hit areas, not icons.
 
-Copy [the form](../examples/form.yaml) to `brief.yaml` and add `row_limit_px: 44` under `context`. Compare the effective minimum with your row cap using `uv run foliopsy rules --for brief.yaml --json` (and [Lean's target checks](#what-lean-proves)):
+Start from a minimal mobile form brief in `brief.yaml` (`product: form`, `platform: mobile`, `density: regular`, `input: [touch]`, `audience: general`, `theme: light`) and add `row_limit_px: 44` under `context`. Compare the effective minimum with your row cap using `uv run foliopsy rules --for brief.yaml --json` (and [Lean's target checks](#what-lean-proves)):
 
 - **Minimum fits:** 44 CSS px fits a 44 px row, though this doesn't establish space for labels, neighbours or the rendered hit area.
 - **Blocked:** a 32 px cap cannot satisfy a 44 px touch floor. Let the row grow or move the control; reduce padding or move details before shrinking labels.
@@ -433,7 +433,7 @@ Beyond static checks and manual evidence ledgers, the CLI and MCP server support
 - **Formal diagnosis (`diagnose`):** combines deductive verdict/conflict/caveat/prerequisite checks, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and advisory analogical probes. Add `--intents FILE` to evaluate declared user journeys, or `--live --explore --max-states N` for bounded exploration on sandboxed local HTML files.
 - **Explored states:** changing or clearing a nonempty URL fragment counts as a route change. A bare `#` and click focus alone don't create a state. If replay doesn't return to the recorded starting state, that branch stays unexpanded. Use [named steps](measurements.md#inspect-one-page) for visual measurements.
 - **[Recheck a fix](measurements.md#recheck-a-fix) (`verify-fix PAGE --before-page OLD.html`):** compare measurements and screenshots across the same states and colour schemes. Automated success requires no regression and doesn't replace independent verification. A saved report (`--before PREV.json`) lacks the images and is diagnostic only.
-- **Framework-agnostic UI models (`ui`) and ontology exports (`ontology`):** inspect extracted DOM/AX trees and dynamic `aria-live` announcements, audit saved canonical UI snapshots (`--from FILE`), or export the rulebook and Target-UI ontologies via `--format json|ontopsy-ir|on2`. See the [standalone exports](research_strategy.md#stage-4--machine-checked-verification--open-ir-exports).
+- **Framework-agnostic UI models (`ui`) and ontology exports (`ontology`):** inspect extracted DOM/AX trees and dynamic `aria-live` announcements, audit saved canonical UI snapshots (`--from FILE`), or export the rulebook and Target-UI ontologies via `--format json|ontopsy-ir|on2`. See the [standalone exports](constitution.md#research-strategy-and-completeness-methodology).
 - **Calibration and self-verification (`benchmark`, `self-verify`):** `benchmark` scores sensitivity, specificity, and Youden's J across synthetic and realistic clean/flawed slices (Gate #4). `self-verify --with-benchmark` runs all five closed-loop checks on Foliopsy itself (formal ontology, public surfaces, live exploration, deterministic repair convergence, and the calibration benchmark) while preserving the A1.1/A7.3 boundary that human comprehension and `REVIEW` items remain human-gated.
 
 ### Use an ON2 snapshot

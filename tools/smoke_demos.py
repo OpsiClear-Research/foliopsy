@@ -135,7 +135,7 @@ def in_repo(link):
 
 def public_pages():
     """Every page of the site."""
-    urls = [path.as_uri() for folder in ('.', 'views', 'examples') for path in sorted((ROOT / folder).glob('*.html')) if path != ROOT / 'audit.html']
+    urls = [path.as_uri() for folder in ('.', 'views', 'examples') for path in sorted((ROOT / folder).glob('*.html'))]
     assert {HOME, RULES, CASES, GUIDE} < set(urls)
     return urls
 
@@ -153,8 +153,6 @@ def headers(page):
         page.goto(url)
         site_links(page, *current.get(url, ('Cases', 'location')))
         expect(page.locator('.site-header').get_by_role('link', name='GitHub', exact=True)).to_be_in_viewport()
-    page.goto((ROOT / 'audit.html').as_uri())
-    expect(page).to_have_url(HOME + '#audit-tool')
 
 
 def style_sources():
@@ -395,6 +393,95 @@ def artwork(page):
     expect(toggle).to_be_hidden()
     expect(page.locator('#copy-hero-prompt')).to_be_focused()
     assert not moves()
+
+
+def full_screens(page):
+    """Home reads as five screens, and one gesture or page key moves one screen; expanding results drops stops."""
+    viewport = page.viewport_size
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    page.emulate_media(reduced_motion='no-preference')
+    page.goto(HOME)
+    stop_sel = '.landing, #audit-tool, #full-audit, #chart-check, .method'
+    stops = page.locator(stop_sel)
+    expect(stops).to_have_count(5)
+    heights = stops.evaluate_all('stops => stops.map(stop => stop.getBoundingClientRect().height)')
+    assert max(heights) <= 768.5, heights
+    snapping = "getComputedStyle(document.documentElement).scrollSnapType"
+
+    def rests(i):
+        page.wait_for_timeout(500)  # Longer than a glide and the pause between two wheel gestures.
+        page.wait_for_function("""([sel, i]) => {
+            const {top} = document.querySelectorAll(sel)[i].getBoundingClientRect();
+            const end = document.documentElement.scrollHeight - innerHeight;
+            return document.documentElement.style.scrollSnapType === '' &&
+                (i ? Math.abs(top) <= 2 || (top > 0 && scrollY >= end - 2) : scrollY <= 2);
+        }""", arg=[stop_sel, i])
+
+    for keys, i in (('PageDown', 1), ('PageDown', 2), ('PageDown', 3), ('PageDown', 4),
+                    ('PageUp', 3), ('PageUp', 2), ('PageUp', 1), ('PageUp', 0),
+                    # Tab during a glide goes back to the focus, and a key too many at the end changes nothing.
+                    ('PageDown Tab', 0), ('PageDown PageDown PageDown PageDown PageDown', 4), ('Home', 0), ('End', 4)):
+        for key in keys.split():
+            page.keyboard.press(key)
+        rests(i)
+    # A page key isn't lost while the browser still scrolls to the focus.
+    page.keyboard.press('Tab')
+    page.wait_for_timeout(150)
+    page.keyboard.press('End')
+    rests(4)
+    page.keyboard.press('PageUp')
+    rests(3)
+    page.locator('#task').dblclick(position={'x': 40, 'y': 12})
+    selection = "getSelection().toString().length"
+    selected = page.evaluate(selection)
+    page.keyboard.press('Shift+ArrowDown')
+    assert page.evaluate(selection) > selected
+    rests(3)
+    # An arrow key scrolls by line, and the stops don't pull the page back.
+    top = page.evaluate('scrollY')
+    page.keyboard.press('ArrowDown')
+    page.wait_for_timeout(500)
+    assert 0 < page.evaluate('scrollY') - top < 100
+    # Reloading keeps the place: the stops don't come on between two screens.
+    place = page.evaluate('scrollY')
+    page.reload()
+    page.wait_for_timeout(500)
+    assert abs(page.evaluate('scrollY') - place) < 2 and page.evaluate(snapping) == 'none'
+    page.keyboard.press('PageUp')
+    rests(3)
+    page.mouse.move(683, 60)
+    for turns, i in (([100], 4), ([-100], 3), ([100, -100], 3)):
+        for turn in turns:
+            page.mouse.wheel(0, turn)
+        rests(i)
+    zoom = page.context.new_cdp_session(page)
+    zoom.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 2})
+    page.wait_for_function(f"() => {snapping} === 'none'")
+    zoom.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 1})
+    page.wait_for_function(f"() => {snapping} === 'y mandatory'")
+    # A screen taller than the window has no stops, so every key reaches the end.
+    page.set_viewport_size({'width': 965, 'height': 672})
+    page.wait_for_function(f"() => {snapping} === 'none'")
+    page.keyboard.press('End')
+    page.wait_for_timeout(500)
+    assert page.evaluate('scrollY >= document.documentElement.scrollHeight - innerHeight - 1')
+    # Enlarging the window brings the stops back, but not between two screens.
+    place = page.evaluate('scrollY')
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    page.wait_for_timeout(500)
+    assert abs(page.evaluate('scrollY') - place) < 2 and page.evaluate(snapping) == 'none'
+    page.keyboard.press('Home')
+    rests(0)
+    assert page.evaluate(snapping) == 'y mandatory'
+    # Expanding audit results grows a section taller than the viewport, so snap.js drops stops.
+    page.locator('#sample').click()
+    expect(page.locator('#findings-title')).to_contain_text('failed')
+    page.wait_for_function(f"() => {snapping} === 'none'")
+    # Without snap.js, the stylesheet must leave the wheel alone.
+    page.evaluate("document.documentElement.classList.remove('stops')")
+    assert page.evaluate(snapping) == 'none'
+    page.emulate_media(reduced_motion='reduce')
+    page.set_viewport_size(viewport)
 
 
 def introduction(page, *, interactive):
@@ -823,7 +910,7 @@ def audit_by_keyboard(page):
     for block in ('agent-prompt', 'agent-command'):
         tab_to(page, f'[data-copy="{block}"]')
         page.keyboard.press('Enter')
-        expect(page.locator(f'[data-copy="{block}"] + [role="status"]')).to_have_text('Copied')
+        expect(page.locator(f'.command:has([data-copy="{block}"]) [role="status"]')).to_have_text('Copied')
         assert page.evaluate('navigator.clipboard.readText()') == page.locator('#' + block).inner_text()
 
 
@@ -1387,6 +1474,7 @@ def main():
 
         page = visitor()
         introduction(page, interactive=True)
+        full_screens(page)
         for visit in (design_system, story_symptom, story_trust, story_existing_page, story_practice, story_shared_link):
             newcomer = visitor()  # The practice pages remember a tab's step.
             visit(newcomer)

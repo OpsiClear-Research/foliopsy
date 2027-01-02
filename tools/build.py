@@ -873,10 +873,6 @@ def _model_fields(entry, *, markdown=False):
     yield "Still to observe", model["open"]
 
 
-def _theorem_heading(dependencies):
-    return "Lean not checked in this build." if dependencies is None else "Proved in Lean:"
-
-
 def _model_theorems(entry, dependencies, source):
     for name in entry["proofs"]:
         support = ""
@@ -1276,9 +1272,7 @@ def _rules_search_js(decisions, rules, principles, evidence, descriptions, examp
                 continue
             for case in _cases(examples[dom][key]):
                 anchor = _example_anchor(dom, key, case.get("key"))
-                ex_raw = _plain_text(
-                    f"{case['lead']} {case['why']} {case['risk']} {case['do']} {case['avoid']}"
-                )
+                ex_raw = _plain_text(case["lead"])
                 ex_text = _search_tokens(ex_raw, f"{rule['title']} {key} {entry['requirement']} {case['title']}")
                 ex_list.append([domain_idx[dom], anchor, case["title"], case.get("key", ""), ex_text])
         rule_items.append({
@@ -1319,7 +1313,6 @@ def _rules_search_js(decisions, rules, principles, evidence, descriptions, examp
             topic_txt,
             title_txt,
             lead_txt,
-            _search_tokens(_plain_text(inner), f"{kicker_txt} {topic_txt} {title_txt} {lead_txt}"),
         ])
 
     payload = {
@@ -1638,9 +1631,8 @@ def main():
             e for look in looks for e in look["evidence"]
         }
         unused = [eid for eid in evidence if eid not in used_evidence]
-        views["ontology.json"] = json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n"
         skip_filled = {
-            "examples.html", "rules-search.js", "rule-basis.js", "ontology.json",
+            "examples.html", "rules-search.js", "rule-basis.js",
             "references.html", "lean.html", "constitution.html",
             *(_example_page(d) for d in EXAMPLE_DOMAINS),
         }

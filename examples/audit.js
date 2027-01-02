@@ -478,17 +478,23 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     return lines.join('\n');
   }
 
+  const copyTimers = new WeakMap();
   async function copyText({currentTarget: button}) {
-    const block = $(button.dataset.copy), status = button.nextElementSibling;
-    status.textContent = '';
+    const block = $(button.dataset.copy);
+    const status = button.closest('.hero-prompt, .command')?.querySelector('[role="status"]');
+    if (status) status.textContent = '';
+    clearTimeout(copyTimers.get(button));
+    delete button.dataset.copied;
     try {
-      await navigator.clipboard.writeText(block.textContent);
-      status.textContent = 'Copied';
+      await navigator.clipboard.writeText(block.textContent.trim());
+      if (status) status.textContent = 'Copied';
+      button.dataset.copied = 'true';
+      copyTimers.set(button, setTimeout(() => { delete button.dataset.copied; }, 1600));
     } catch {
       // The page may not have permission to use the clipboard.
       block.focus();
       getSelection().selectAllChildren(block);
-      status.textContent = 'Selected. Use your browser’s Copy command.';
+      if (status) status.textContent = 'Selected. Use your browser’s Copy command.';
     }
   }
 

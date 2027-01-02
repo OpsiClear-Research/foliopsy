@@ -64,7 +64,7 @@ These commands describe the current checkout, not an older release. Start each c
 
 Keep the checkout at a reviewed revision for repeatable runs. Changing the rules expires evidence.
 
-Foliopsy runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run foliopsy ontology --format on2 --output ontology.on2` (zlib-compressed v1 by default; `--compression zstd` emits physical v2 with the same logical root). It bundles the canonical `ontopsy-ir/0.1` JSON schema (`ontology`), the asserted rulebook graph (`foliopsy.rulebook`), and 13 × 8 completeness evidence. [Inspect, verify, query, repack and diff ON2 snapshots](docs/guide.md#use-an-on2-snapshot) directly with `foliopsy on2`, `--diff OLD.on2`, or `--export-on2` on audit commands. For flat JSON inspection, see [views/ontology.json](views/ontology.json); emit the canonical `ontopsy-ir/0.1` schema on demand with `foliopsy ontology --format ontopsy-ir`.
+Foliopsy runs standalone. Download the [Ontopsy ON2 archive](views/ontology.on2) or save it with `uv run foliopsy ontology --format on2 --output ontology.on2` (zlib-compressed v1 by default; `--compression zstd` emits physical v2 with the same logical root). It bundles the canonical `ontopsy-ir/0.1` JSON schema (`ontology`), the asserted rulebook graph (`foliopsy.rulebook`), and 13 × 8 completeness evidence. [Inspect, verify, query, repack and diff ON2 snapshots](docs/guide.md#use-an-on2-snapshot) directly with `foliopsy on2`, `--diff OLD.on2`, or `--export-on2` on audit commands. Emit JSON on demand with `foliopsy ontology --format json` or `foliopsy ontology --format ontopsy-ir`.
 
 ## Use the website
 
@@ -107,8 +107,8 @@ This is interface practice, not clinical advice.
 - [100-site field benchmark](docs/authoring.md#check-the-field-benchmark): compare paired, script-free checks on frozen inputs with blind labels for text contrast, title, language and zoom. Results are per sampled observation, not whole-site verdicts.
 - **Formal diagnosis & ontology:** run `uv run foliopsy diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `uv run foliopsy ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
-- [AI-generated UI and anti-slop profile](docs/ai-slop.md): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés
-- [Research strategy and art-history atlas](docs/research_strategy.md): bottom-up primitive × failure-operator coverage methodology (13 × 8 matrix, 25 historical lineages) and pure-Python completeness verification
+- [AI-generated UI and anti-slop profile](docs/constitution.md#ai-generated-ui-and-anti-slop-profile): reputable 2024–2026 empirical sources, measurable user-harm checks and Tier 3 excluded aesthetic clichés
+- [Research strategy and art-history atlas](docs/constitution.md#research-strategy-and-completeness-methodology): bottom-up primitive × failure-operator coverage methodology (13 × 8 matrix, 25 historical lineages) and pure-Python completeness verification
 - [Live constitution summary](views/constitution.html): generated tier, axiom, proof-depth and automation tables
 - [Change Foliopsy](docs/authoring.md): sources, builds and tests
 

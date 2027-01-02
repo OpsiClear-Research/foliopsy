@@ -105,24 +105,25 @@ class OntologyTests(unittest.TestCase):
 
     def test_exported_ontology_json_and_merged_constitution_html(self):
         json_path = catalog.VIEWS / "ontology.json"
+        on2_path = catalog.VIEWS / "ontology.on2"
         const_html_path = catalog.VIEWS / "constitution.html"
         old_html_path = catalog.VIEWS / "ontology.html"
-        self.assertTrue(json_path.is_file(), "views/ontology.json missing; run uv run tools/build.py --strict")
+        self.assertFalse(json_path.exists(), "views/ontology.json was consolidated into views/ontology.on2")
+        self.assertTrue(on2_path.is_file(), "views/ontology.on2 missing; run uv run tools/build.py --strict")
         self.assertTrue(const_html_path.is_file(), "views/constitution.html missing; run uv run tools/build.py --strict")
         self.assertFalse(old_html_path.exists(), "views/ontology.html should be removed after merge into constitution.html")
-        actual = json.loads(json_path.read_text(encoding="utf-8"))
-        expected = ontology.export_ontology(self.ont)
-        self.assertEqual(actual["stats"], expected["stats"])
-        self.assertEqual(actual["tbox"], expected["tbox"])
-        self.assertIn("rule_relations", actual)
-        self.assertNotIn("rules", actual)
-        self.assertNotIn("structural_schemas", actual)
-        self.assertEqual(len(actual["mechanisms"]), len(expected["mechanisms"]))
-        self.assertEqual(len(actual["rule_relations"]), len(expected["rule_relations"]))
+        exported = ontology.export_ontology(self.ont)
+        self.assertIn("stats", exported)
+        self.assertIn("tbox", exported)
+        self.assertIn("rule_relations", exported)
+        self.assertNotIn("rules", exported)
+        self.assertNotIn("structural_schemas", exported)
+        self.assertTrue(exported["mechanisms"])
+        self.assertTrue(exported["rule_relations"])
 
         const_html = const_html_path.read_text(encoding="utf-8")
         for needle in (
-            "Four inference calculi", "Failure mechanisms", "ontology.json",
+            "Four inference calculi", "Failure mechanisms", "ontology.on2",
             'class="ont-svg"', "implied-look-risk-tension",
             "transitive-prerequisite-compromise", "Prerequisite cascade map",
         ):

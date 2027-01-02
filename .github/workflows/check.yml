@@ -95,41 +95,54 @@ jobs:
       - name: Verify fast/browser test partition covers every module
         run: uv run --python ${{ matrix.python }} --locked python tools/run_tests.py --verify-partition
       - name: Run offline unit tests
-        run: |
-          MODULES=$(uv run --python ${{ matrix.python }} --locked python tools/run_tests.py --list fast)
-          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v $MODULES \
-            2>&1 | tee "$RUNNER_TEMP/tests-fast.log"
-          ! grep "skipped ['\"]" "$RUNNER_TEMP/tests-fast.log" | grep -v "'Only Windows"
+        run: uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python tools/run_tests.py --fast --no-skips
 
   tests-browser:
-    name: Browser & CLI tests (Python ${{ matrix.python }})
+    name: Browser & CLI shard (${{ matrix.shard }})
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.14"]
+        include:
+          - shard: pagecheck
+            webkit: true
+            workers: 3
+          - shard: verify-ui
+            webkit: false
+            workers: 3
+          - shard: audit-cli
+            webkit: true
+            workers: 3
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - *checkout
       - *uv
       - name: Cache Playwright browsers
+        if: matrix.webkit
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
       - name: Install WebKit
+        if: matrix.webkit
         run: |
-          uv run --python ${{ matrix.python }} --locked playwright install-deps webkit
+          uv run --python 3.14 --locked playwright install-deps webkit
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
-            uv run --python ${{ matrix.python }} --locked playwright install webkit
+            uv run --python 3.14 --locked playwright install webkit
           fi
-      - name: Run browser and CLI tests, skipping only those for Windows
-        run: |
-          MODULES=$(uv run --python ${{ matrix.python }} --locked python tools/run_tests.py --list browser)
-          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v $MODULES \
-            2>&1 | tee "$RUNNER_TEMP/tests-browser.log"
-          ! grep "skipped ['\"]" "$RUNNER_TEMP/tests-browser.log" | grep -v "'Only Windows"
+      - name: Run ${{ matrix.shard }} shard in parallel
+        run: uv run --python 3.14 --locked --with fonttools==4.61.1 python tools/run_tests.py --shard ${{ matrix.shard }} --workers ${{ matrix.workers }} --no-skips
+
+  tests-py310-cli:
+    name: CLI & ledger compatibility (Python 3.10)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *uv
+      - name: Run Python 3.10 CLI/ledger compatibility shard
+        run: uv run --python 3.10 --locked --with fonttools==4.61.1 python tools/run_tests.py --shard py310-cli --workers 2 --no-skips
 
   self-verify:
     name: Closed-loop self-verification
@@ -144,27 +157,16 @@ jobs:
       - name: Check field accuracy, exceptions and retained measurement coverage offline
         run: uv run --locked tools/field_benchmark.py
 
-  browser-smoke:
-    name: Guide pages in Chrome
+  browser-site:
+    name: Guide and demo pages in Chrome
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - *checkout
       - *uv
       - run: google-chrome --version
-      - name: Guide checks
-        run: uv run tools/smoke.py
-
-  browser-demos:
-    name: Demo pages in Chrome
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - *checkout
-      - *uv
-      - run: google-chrome --version
-      - name: Demo checks
-        run: uv run tools/smoke_demos.py
+      - name: Guide and demo checks
+        run: uv run tools/smoke.py && uv run tools/smoke_demos.py
 
   windows:
     name: Windows checks

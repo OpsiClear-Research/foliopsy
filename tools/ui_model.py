@@ -585,16 +585,6 @@ def validate_intents(spec: dict) -> list[str]:
     return errors
 
 
-def resolve_touchpoint(
-    locator: str | dict,
-    snapshot: dict,
-    descendants: dict[str, set[str]] | None = None,
-) -> tuple[list[str], str]:
-    """Resolve a concrete node_id or semantic {role, name?, region?} locator against a UISnapshot."""
-    nodes = {n["id"]: n for n in (snapshot.get("nodes") or ()) if isinstance(n, dict) and nonblank(n.get("id"))}
-    return _resolve_touchpoint(locator, nodes, descendants)
-
-
 def _resolve_touchpoint(locator, node_map, descendants=None) -> tuple[list[str], str]:
     if isinstance(locator, str):
         return ([locator], "node_id") if locator in node_map else ([], "node_id")

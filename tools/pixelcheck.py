@@ -11,16 +11,6 @@ import policy
 _PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
 
-def _paeth(a: int, b: int, c: int) -> int:
-    p = a + b - c
-    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-    if pa <= pb and pa <= pc:
-        return a
-    if pb <= pc:
-        return b
-    return c
-
-
 def decode_png(data: bytes) -> tuple[int, int, bytes]:
     """Decode an 8-bit non-interlaced RGB or RGBA PNG into (width, height, rgb_bytes)."""
     if not data.startswith(_PNG_SIG):
@@ -467,36 +457,6 @@ def sample_box_contrast(
         "samples_n": len(ratios),
         "mode": "fg_diff_low_delta" if fg_bytes is not None else "bg_sample",
     }
-
-
-def box_diff_pixels(
-    before_img: tuple[int, int, bytes] | bytes,
-    after_img: tuple[int, int, bytes] | bytes,
-    rect: dict,
-    *,
-    dpr: float = 1.0,
-    margin: int = 6,
-    threshold: int = 8,
-) -> int:
-    """Count pixels inside rect (expanded by margin) that changed beyond threshold between two frames."""
-    w1, h1, b1 = decode_png(before_img) if isinstance(before_img, (bytes, bytearray)) else before_img
-    w2, h2, b2 = decode_png(after_img) if isinstance(after_img, (bytes, bytearray)) else after_img
-    if w1 != w2 or h1 != h2:
-        return 0
-    coords = _box_coords(w1, h1, rect, dpr, margin=margin)
-    if coords is None:
-        return 0
-    x0, y0, x1, y1 = coords
-    changed = 0
-    for y in range(y0, y1):
-        row = y * w1 * 3
-        for x in range(x0, x1):
-            idx = row + x * 3
-            if (abs(b1[idx] - b2[idx]) > threshold
-                    or abs(b1[idx + 1] - b2[idx + 1]) > threshold
-                    or abs(b1[idx + 2] - b2[idx + 2]) > threshold):
-                changed += 1
-    return changed
 
 
 def focus_indicator_metrics(

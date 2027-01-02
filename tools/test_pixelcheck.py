@@ -6,6 +6,12 @@ import zlib
 import pixelcheck
 
 
+def _paeth(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    return a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+
+
 def make_png(width: int, height: int, pixels: list[tuple[int, int, int] | tuple[int, int, int, int]], *,
              rgba: bool = False, filt: int | tuple[int, ...] = 0) -> bytes:
     bpp = 4 if rgba else 3
@@ -36,7 +42,7 @@ def make_png(width: int, height: int, pixels: list[tuple[int, int, int] | tuple[
             elif row_filter == 3:
                 val = (row[i] - ((a + b) >> 1)) & 0xFF
             elif row_filter == 4:
-                val = (row[i] - pixelcheck._paeth(a, b, c)) & 0xFF
+                val = (row[i] - _paeth(a, b, c)) & 0xFF
             raw_rows.append(val)
 
     def chunk(kind: bytes, data: bytes) -> bytes:
@@ -247,16 +253,6 @@ class PixelCheckTests(unittest.TestCase):
         self.assertEqual(res["worst_bg"], "#282828")
         self.assertGreater(res["min_ratio"], 7.0)
         self.assertLess(res["min_ratio"], 15.0)
-
-    def test_box_diff_pixels_counts_changed_focus_ring(self):
-        before = make_png(20, 20, [(255, 255, 255)] * 400)
-        after_pixels = [(255, 255, 255)] * 400
-        # Draw a focus ring 2 px outside rect (x=5..15, y=5..15).
-        for x in range(4, 16):
-            after_pixels[3 * 20 + x] = (0, 90, 200)
-        after = make_png(20, 20, after_pixels)
-        self.assertEqual(pixelcheck.box_diff_pixels(before, before, {"x": 5, "y": 5, "w": 10, "h": 10}), 0)
-        self.assertEqual(pixelcheck.box_diff_pixels(before, after, {"x": 5, "y": 5, "w": 10, "h": 10}), 12)
 
     def test_sample_box_contrast_row_skip_preserves_repaint_error_and_repeated_bg(self):
         # 1. Row where black == white != bg by >1 must NOT be skipped; it must return None.

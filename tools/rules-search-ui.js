@@ -131,8 +131,8 @@
   }
 
   function casesFor() {
-    return data.cases.map(([anchor, product, kicker, topic, title, lead, text]) =>
-      caseEntry(domains[product], anchor, kicker, topic, title, lead, text, `examples-${domains[product].key}.html#${anchor}`));
+    return data.cases.map(([anchor, product, kicker, topic, title, lead]) =>
+      caseEntry(domains[product], anchor, kicker, topic, title, lead, '', `examples-${domains[product].key}.html#${anchor}`));
   }
 
   const storageKey = `foliopsy:rules-search:v1:${location.pathname}`;

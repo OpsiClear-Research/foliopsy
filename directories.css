@@ -39,7 +39,6 @@ main li:target {
 .topic { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 
 /* One click from the top of a reference page to a section. */
-.intro-body .intro-links { margin-top: var(--site-space-5); }
 .claims { margin-top: var(--site-space-4); }
 .claims ul { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-2); margin-inline: calc(-1 * var(--site-space-3)); }
 .claims a { justify-content: center; padding-inline: var(--site-space-3); font-weight: 400; text-underline-offset: .3em; }
@@ -81,9 +80,10 @@ main li:target {
   background: none;
   color: var(--site-ink);
   cursor: pointer;
+  text-decoration: none;
 }
-.tab-search:hover { border-color: currentColor; }
-.tab-search:active { color: var(--site-muted); border-color: currentColor; }
+.tab-search:is(:hover, :active) { border-color: currentColor; text-decoration: none; }
+.tab-search:active { color: var(--site-muted); }
 .tab-search:disabled { color: var(--site-muted); cursor: default; }
 .case-tabs, .rule-tabs, .const-tabs {
   display: flex;
@@ -108,8 +108,9 @@ main li:target {
 @media (max-width: 30rem) {
   .sub-nav, .case-tabs, .rule-tabs, .const-tabs, .tab-bar { gap: 0 var(--site-space-4); }
   .sub-nav a, .case-tabs a, .rule-tabs a, .const-tabs a, .tab-search { margin-bottom: 0; border-bottom: 0; }
-  .sub-nav a:hover, .case-tabs a:hover, .rule-tabs a:hover, .const-tabs a:hover, .tab-search:hover { text-decoration: underline var(--site-line-hover); text-underline-offset: .35em; }
-  .sub-nav a[aria-current="page"], .case-tabs a[aria-selected="true"], .rule-tabs a[aria-selected="true"], .const-tabs a[aria-selected="true"], .tab-search:active { text-decoration: underline var(--site-line-strong); text-underline-offset: .35em; }
+  .sub-nav a:hover, .case-tabs a:hover, .rule-tabs a:hover, .const-tabs a:hover { text-decoration: underline var(--site-line-hover); text-underline-offset: .35em; }
+  .sub-nav a[aria-current="page"], .case-tabs a[aria-selected="true"], .rule-tabs a[aria-selected="true"], .const-tabs a[aria-selected="true"] { text-decoration: underline var(--site-line-strong); text-underline-offset: .35em; }
+  .tab-search:is(:hover, :active) { text-decoration: none; color: var(--site-muted); }
 }
 
 /* Rules: keep the topic beside its symptoms. Each symptom opens onto its rules, each look onto its audit. */

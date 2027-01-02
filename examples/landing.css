@@ -6,7 +6,7 @@ main { width: auto; }
 }
 
 #art {
-  --height: clamp(200px, 38svh, 420px);
+  --height: clamp(220px, 46svh, 520px);
   --point: 42%;
   height: var(--height);
 }
@@ -69,21 +69,54 @@ main { width: auto; }
   padding-block: clamp(var(--site-space-6), 13svh - var(--site-space-10), var(--site-space-20)) var(--site-space-4);
 }
 .manifesto h1 { margin: var(--site-space-2) 0 0 -.05em; font-size: var(--size-hero); }
-.hero-prompt { display: grid; gap: var(--site-space-2); }
-.hero-prompt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-3); min-height: var(--site-target); }
-.hero-prompt-bar .site-label { margin-inline-end: auto; color: var(--site-muted); }
+.hero-prompt, .command { display: grid; gap: var(--site-space-2); }
+.hero-prompt-bar, .command-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--site-space-1) var(--site-space-3);
+}
+.hero-prompt-bar .site-label { color: var(--site-muted); }
 @media screen and (scripting: enabled) {
-  .hero-prompt .site-action[hidden] { display: inline-flex !important; visibility: hidden; }
+  .copy-icon[hidden] { display: inline-flex !important; visibility: hidden; }
   .interactive[hidden] { display: block !important; visibility: hidden; }
   .adjust.interactive[hidden] { display: flex !important; visibility: hidden; }
   .issues .interactive[hidden] { display: inline !important; visibility: hidden; }
 }
-.hero-prompt pre {
-  padding: var(--site-space-4);
+.code-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   border-radius: var(--site-radius);
   background: var(--site-tint);
+}
+.code-box pre {
+  padding: var(--site-space-4);
+  padding-inline-end: var(--site-space-2);
+  background: none;
   white-space: pre-wrap;
 }
+.copy-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--site-target);
+  min-height: var(--site-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--site-radius);
+  background: none;
+  color: var(--site-muted);
+  cursor: pointer;
+  text-decoration: none;
+}
+.copy-icon:hover { background: var(--site-hairline); color: var(--site-ink); text-decoration: none; }
+.copy-icon:active { background: var(--site-press); color: var(--site-paper); text-decoration: none; }
+.copy-icon .icon-check { display: none; }
+.copy-icon[data-copied="true"] { color: var(--site-ink); }
+.copy-icon[data-copied="true"] .icon-copy { display: none; }
+.copy-icon[data-copied="true"] .icon-check { display: block; }
 .landing-cue svg, .chart svg {
   flex: none;
   stroke-width: 2;
@@ -91,8 +124,8 @@ main { width: auto; }
   stroke-linecap: round;
 }
 .landing-cue { padding-bottom: var(--site-space-4); }
-.landing-cue a { gap: var(--site-space-2); color: var(--site-muted); }
-.landing-cue a:not(:hover, :active) { text-decoration: none; }
+.landing-cue a { gap: var(--site-space-2); color: var(--site-muted); text-decoration: none; }
+.landing-cue a:is(:hover, :active) { text-decoration: none; }
 .landing-cue a:hover { color: var(--site-ink); }
 .landing-cue a:active { color: var(--site-muted); }
 
@@ -215,14 +248,32 @@ main { width: auto; }
 @media (max-width: 22rem) {
   .source .site-action { width: 100%; }
 }
+@media screen and (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
+  /* Each stop fills the window. When one grows taller, snap.js drops the stops. */
+  :root { --glide: 300ms; scroll-behavior: smooth; }
+  /* Only while snap.js says so: on its own, this pulls each wheel turn back. */
+  :root.stops { scroll-snap-type: y mandatory; }
+  .landing, #audit-tool, #full-audit, #chart-check, .method { scroll-snap-align: start; scroll-snap-stop: always; }
+  #audit-tool, #full-audit, #chart-check, .method { min-height: 100svh; align-content: center; }
+  /* A link to the number should settle on the screen that holds it, not the next one. */
+  #contrast-sample { scroll-margin-top: 50svh; }
+  .landing {
+    /* The first stop is the top of the page, however tall the shared bar grows. */
+    scroll-margin-top: 50svh;
+    min-height: calc(100svh - max(72px, 2.75rem + 24px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+}
 @media (forced-colors: active) {
   #contrast-sample, .ratios code::before { forced-color-adjust: none; }
-  .hero-prompt pre { outline: var(--site-line) solid CanvasText; }
+  .code-box { outline: var(--site-line) solid CanvasText; }
 }
 @media print {
   .manifesto, .landing-cue, .intro, .method { break-inside: avoid; padding-block: var(--site-space-4); }
   .manifesto { grid-template-columns: 1fr; gap: var(--site-space-3); width: 100%; }
   .manifesto h1 { font-size: 3rem; }
-  .interactive, .landing-cue, .hero-prompt button { display: none; }
+  .interactive, .landing-cue, .copy-icon { display: none; }
   #contrast-sample { print-color-adjust: exact; }
 }

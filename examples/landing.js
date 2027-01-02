@@ -106,19 +106,6 @@
   }
   const copyPrompt = document.getElementById('copy-hero-prompt');
   const heroPrompt = document.getElementById('hero-prompt');
-  const heroStatus = document.getElementById('hero-prompt-status');
-  if (copyPrompt && heroPrompt) {
-    copyPrompt.hidden = false;
-    copyPrompt.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(heroPrompt.textContent.trim());
-        if (heroStatus) heroStatus.textContent = 'Copied';
-      } catch {
-        getSelection().selectAllChildren(heroPrompt);
-        if (heroStatus) heroStatus.textContent = 'Select and copy';
-      }
-    });
-  }
 
   function update() {
     cancelAnimationFrame(frame);

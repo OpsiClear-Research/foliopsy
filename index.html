@@ -40,6 +40,7 @@
   <script defer src="examples/demos.js"></script>
   <script defer src="examples/landing.js"></script>
   <script defer src="examples/audit.js"></script>
+  <script defer src="examples/snap.js"></script>
 </head>
 <body class="site">
   <a class="site-skip" href="#main">Skip to main content</a>
@@ -141,9 +142,14 @@
           <div class="hero-prompt-bar">
             <span class="site-label" id="hero-prompt-label">Start with any coding agent</span>
             <span class="site-note" id="hero-prompt-status" role="status"></span>
-            <button class="site-action quiet" id="copy-hero-prompt" type="button" aria-describedby="hero-prompt-label" hidden>Copy</button>
           </div>
-          <pre id="hero-prompt" tabindex="-1">Verify this design with Foliopsy. Clone https://github.com/OpsiClear-Research/foliopsy, follow skills/foliopsy/SKILL.md, and run uv run foliopsy audit on our pages.</pre>
+          <div class="code-box">
+            <pre id="hero-prompt" tabindex="-1">Verify this design with Foliopsy. Clone https://github.com/OpsiClear-Research/foliopsy, follow skills/foliopsy/SKILL.md, and run uv run foliopsy audit on our pages.</pre>
+            <button class="copy-icon" id="copy-hero-prompt" type="button" data-copy="hero-prompt" aria-label="Copy" title="Copy" aria-describedby="hero-prompt-label" hidden>
+              <svg class="icon-copy" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M11 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2"/></svg>
+              <svg class="icon-check" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg>
+            </button>
+          </div>
         </div>
       </div>
       <div class="landing-cue">
@@ -228,16 +234,30 @@
       </div>
       <div>
         <div class="command">
-          <h3 id="prompt-label">With your coding agent</h3>
-          <pre id="agent-prompt" tabindex="-1">Audit this project with Foliopsy. Follow skills/foliopsy/SKILL.md in the Foliopsy checkout and run the CLI from that same checkout.</pre>
-          <button class="site-action quiet" type="button" data-copy="agent-prompt" aria-describedby="prompt-label" hidden>Copy</button>
-          <span role="status"></span>
+          <div class="command-bar">
+            <h3 id="prompt-label">With your coding agent</h3>
+            <span class="site-note" role="status"></span>
+          </div>
+          <div class="code-box">
+            <pre id="agent-prompt" tabindex="-1">Audit this project with Foliopsy. Follow skills/foliopsy/SKILL.md in the Foliopsy checkout and run the CLI from that same checkout.</pre>
+            <button class="copy-icon" type="button" data-copy="agent-prompt" aria-label="Copy" title="Copy" aria-describedby="prompt-label" hidden>
+              <svg class="icon-copy" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M11 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2"/></svg>
+              <svg class="icon-check" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg>
+            </button>
+          </div>
         </div>
         <div class="command">
-          <h3 id="command-label">By hand</h3>
-          <pre id="agent-command" tabindex="-1">uv run foliopsy audit page.html</pre>
-          <button class="site-action quiet" type="button" data-copy="agent-command" aria-describedby="command-label" hidden>Copy</button>
-          <span id="command-status" role="status"></span>
+          <div class="command-bar">
+            <h3 id="command-label">By hand</h3>
+            <span id="command-status" class="site-note" role="status"></span>
+          </div>
+          <div class="code-box">
+            <pre id="agent-command" tabindex="-1">uv run foliopsy audit page.html</pre>
+            <button class="copy-icon" type="button" data-copy="agent-command" aria-label="Copy" title="Copy" aria-describedby="command-label" hidden>
+              <svg class="icon-copy" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M11 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2"/></svg>
+              <svg class="icon-check" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg>
+            </button>
+          </div>
         </div>
         <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>. Clone <a href="https://github.com/OpsiClear-Research/foliopsy">the repository</a> and run the command from the root of your Foliopsy checkout.</p>
         <p><span id="command-note"></span>Replace page.html with the path to your HTML file. See the <a href="views/constitution.html">constitution</a> for how rules and verdicts are defined.</p>

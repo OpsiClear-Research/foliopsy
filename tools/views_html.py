@@ -1271,8 +1271,8 @@ def _ontology_sections(ont_data):
     return f"""<section class="const-panel" id="o-map" tabindex="-1" aria-labelledby="o-map-title">
 <h2 id="o-map-title">Formal ontology map</h2>
 <p>All {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>.</p>
-<div class="intro-links"><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology.json">ontology.json</a></div>
-<p class="site-note ont-exports-note"><code>ontology.on2</code> bundles the Ontopsy IR schema, asserted rulebook graph, and completeness atlas. Emit raw schema JSON with <code>foliopsy ontology --format ontopsy-ir</code>.</p>
+<div class="intro-links"><a href="ontology.on2" download>Download ontology.on2</a></div>
+<p class="site-note ont-exports-note"><code>ontology.on2</code> bundles the Ontopsy IR schema, asserted rulebook graph, and completeness atlas. Emit JSON on demand with <code>foliopsy ontology --format json|ontopsy-ir</code>.</p>
 {_tbox_svg(ont_data)}
 {_prereq_cascade_svg(ont_data)}
 </section>
@@ -1573,8 +1573,7 @@ def _examples_hub_page(primaries, fallbacks):
 }})();
 </script>"""
     rows = "\n".join(
-        f'<li><a href="{_example_page(domain)}">{escape(product)}</a> '
-        f'<span class="row-meta site-note">Rule examples, whole screens and journeys</span></li>'
+        f'<li><a href="{_example_page(domain)}">{escape(product)}</a></li>'
         for domain, product in EXAMPLE_DOMAINS.items()
     )
     return _directory_page(

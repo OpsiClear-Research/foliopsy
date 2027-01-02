@@ -1,6 +1,6 @@
 # Constitution and first principles
 
-[Home](../README.md) · [Design guide](guide.md) · [Research strategy](research_strategy.md) · [Measurements](measurements.md) · [Live summary](../views/constitution.html) · [Authoring](authoring.md)
+[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Live summary](../views/constitution.html) · [Authoring](authoring.md)
 
 [Architecture](#three-layer-architecture) · [Epistemic tiers](#epistemic-tiers) · [Tier 0 constitution](#tier-0--formal-constitution) · [Axiom families](#the-seven-axiom-families) · [Admission gates](#rule-admission-gates) · [Self-critique](#self-critique-biases-and-violations-rejected) · [Excluded myths](#tier-3--excluded-biases-myths-and-hazards)
 
@@ -248,13 +248,13 @@ The following claims are excluded as adopted universal rules:
 - **Mandatory animation or motion cues.** Excludes reduced-motion users; steady non-animated markers work universally.
 - **Processing fluency as beauty or usability proxy.** Reber, Schwarz & Winkielman (2004), *PSPR*, `10.1207/s15327957pspr0804_3` — fluent perception does not prove truth, safety, or task success.
 - **Aesthetic-usability effect as a verification hazard.** Kurosu & Kashimura (1995), `10.1145/223355.223468`; Tractinsky, Katz & Ikar (2000), `10.1016/S0953-5438(00)00031-X`; Tuch et al. (2012), `10.1016/j.chb.2012.03.024`. Attractive interfaces mask small parasitic flaws during casual visual inspection; visual polish is never evidence of correctness.
-- **AI distributional convergence clichés as universal bans.** Purple-to-indigo gradients, *Inter*/*Geist* default fonts, three-column bento grids, large rounded corners, and sparkle icons reflect statistical convergence in training corpora ([Anthropic, 2025](https://claude.com/blog/improving-frontend-design-through-skills)), not universal user harm. Only measurable failures—broken ARIA references, placeholder stubs, false affordances, dead controls, semantic gaps, contrast failures, and cross-view inconsistency—enter the adopted catalogue. See [AI-generated UI and anti-slop rules](ai-slop.md).
+- **AI distributional convergence clichés as universal bans.** Purple-to-indigo gradients, *Inter*/*Geist* default fonts, three-column bento grids, large rounded corners, and sparkle icons reflect statistical convergence in training corpora ([Anthropic, 2025](https://claude.com/blog/improving-frontend-design-through-skills)), not universal user harm. Only measurable failures—broken ARIA references, placeholder stubs, false affordances, dead controls, semantic gaps, contrast failures, and cross-view inconsistency—enter the adopted catalogue. See [AI-generated UI and anti-slop profile](#ai-generated-ui-and-anti-slop-profile).
 
 ## Five-pillar reasoning framework
 
 Foliopsy separates knowledge representation from inference across one lean formal ontology and four distinct reasoning calculi:
 
-1. **Ontology** ([graph/ontology.yaml](../graph/ontology.yaml), [tools/ontology.py](../tools/ontology.py), merged into `views/constitution.html` and exported as relational edges in `views/ontology.json`). Concrete TBox classes and typed relations over the validated rule graph, plus observation caveats, prerequisite DAG edges, context tensions, and engineering failure mechanisms covering every adopted rule.
+1. **Ontology** ([graph/ontology.yaml](../graph/ontology.yaml), [tools/ontology.py](../tools/ontology.py), merged into `views/constitution.html` and bundled in `views/ontology.on2`; flat JSON emitted via `foliopsy ontology --format json`). Concrete TBox classes and typed relations over the validated rule graph, plus observation caveats, prerequisite DAG edges, context tensions, and engineering failure mechanisms covering every adopted rule.
 2. **Deductive calculus** ([tools/calculus.py](../tools/calculus.py)). Four-valued epistemic conjunction (`CONFLICT > FAIL > UNKNOWN > PASS`), `REVIEW` mapped strictly to `UNKNOWN` (Axiom A1.1), static `NO_FAULT_OBSERVED` never certifying whole-rule `PASS`, symmetric evidence revision (`FAIL ⊕ PASS = CONFLICT`), caveat masking, scope derivation chains, look-claim contradiction checks, and transitive prerequisite failure propagation.
 3. **Inductive calculus** ([tools/calculus.py](../tools/calculus.py)). Finite-sample Wilson and exact Clopper–Pearson binomial intervals, conjugate Beta–Binomial posteriors, one-sided zero-defect upper bounds, pessimistic semimeasure coverage closure, distinct style-cluster effective counts, Šidák/Bonferroni family-wise error, minimum sample-size feasibility (`--sample-size`), and executable Gate 4 held-out discrimination.
 4. **Abductive calculus** ([tools/calculus.py](../tools/calculus.py)). Subset-minimal hitting-set (branch-and-bound) search over engineering mechanisms with lexicographic consistency filtering (conjunctive `necessary` and disjunctive `all-primary-clean` refutation), zero-magic-constant Kraft-valid two-part MDL bits, shared-element compression savings, unexplained residuals, and VoI-ranked discriminating tests.
@@ -263,6 +263,38 @@ Foliopsy separates knowledge representation from inference across one lean forma
 Each adopted rule also declares its orthogonal **Popperian verification calculus** (`verification_calculus`): `deductive_exhaustive`, `deductive_falsifiable`, or `inductive_empirical` — never conflating manual review with abduction.
 
 Run the unified engine with `foliopsy diagnose PAGE.html` (or `--diagnose` on `check` / `audit`), inspect the schema and analogies with `foliopsy ontology` (`--check`, `--rule`, `--analogies`, `--overlap-audit`, `--mechanism`, `--for`, `--sample-size`), or call `diagnose_page` and `query_ontology` over MCP.
+
+## AI-generated UI and anti-slop profile
+
+Foliopsy separates **measurable user-harm flaws disproportionately produced by LLMs** from **aesthetic distributional convergence clichés** (listed under Tier 3 above).
+
+| Source ID | Reference | Venue / Year | Empirical Scope |
+| --- | --- | --- | --- |
+| `calo-2026-semantic-gap` | Calò, Guriță & De Russis — [Measuring the Semantic Accessibility Gap in LLM-Generated Web UIs](https://doi.org/10.1145/3772363.3799364) | ACM CHI EA '26 | 541 semantic accessibility violations across 300 LLM-generated UIs (div-soup controls, broken ARIA semantics, tautological `alt="image"`). |
+| `ma-2026-pace` | Ma, Wobbrock, Devon, Gustafson, Fairchild, Mankoff & Potluri — [Prompt and Circumstance (PACE)](https://doi.org/10.1145/3797867.3828975) | ACM ASSETS '26 | Prompt-sensitive fragility in LLM-generated HTML forms: missing labels, broken ARIA associations, accessibility false affordances. |
+| `yoon-2025-a11yn` | Yoon et al. — [A11yn: Aligning LLMs for Web Accessibility-Aware UI Generation](https://arxiv.org/abs/2510.13914) | arXiv (2025) | RealUIReq-300: base LLMs reproduce WCAG contrast/naming/landmark flaws; verifiable reward alignment reduces violations by 58.1%–87.5%. |
+| `sawicki-2026-llm-gui` | Sawicki et al. — [Qualitative Evaluation of LLM-Designed GUI](https://arxiv.org/abs/2601.22759) | arXiv (2026) | Expert evaluation of Claude/GPT/DeepSeek mockups: polished visuals paired with dead/mock controls, placeholder text, and false affordances. |
+| `leviathan-2026-genui` | Leviathan et al. — [Generative UI: LLMs are Effective UI Generators](https://arxiv.org/abs/2604.09577) | Google Research / arXiv (2026) | PAGEN benchmark documenting dummy/placeholder text and stubbed interactive components without strict grounding tools. |
+| `webaim-million-aria` | [WebAIM Million (2026)](https://webaim.org/projects/million/) & [W3C First Rule of ARIA](https://www.w3.org/TR/using-aria/#firstrule) | Industry survey / W3C | ARIA-using home pages averaged 59.1 vs. 42.0 detected WCAG errors in 2026; 22% of ARIA menus introduced structural/interaction barriers. |
+| `nng-generative-ui` | NN/g — [Generative UI](https://www.nngroup.com/articles/generative-ui/), [GenUI vs. Vibe Coding](https://www.nngroup.com/articles/genui-vs-vibe-coding/), [Custodial Era of UX](https://www.nngroup.com/articles/custodial-era-ux/) | NN/g (2024–2026) | UX debt, inconsistent regenerated layouts breaking mental models, and superficial decoration lacking task intent. |
+| `anthropic-distributional-convergence` | Anthropic — [Improving frontend design through Skills](https://claude.com/blog/improving-frontend-design-through-skills) | Anthropic (2025) | Explains distributional convergence toward high-frequency training templates (taste clichés excluded as universal bans). |
+
+Add `ai-generated` to `context.features` in a brief (`foliopsy ontology --for brief.yaml`) to highlight the 16-rule tension profile:
+
+- **Four AI-slop rules:** [`state-aria-reference-integrity`](../views/rules.html#rule-state-aria-reference-integrity) (`must`, `tier0`, `A2`, `auto`), [`state-placeholder-content`](../views/rules.html#rule-state-placeholder-content) (`must`, `tier0-normative`, `A7`, `review`), [`shape-false-affordance`](../views/rules.html#rule-shape-false-affordance) (`must`, `tier0`, `A2`, `visual`), and [`state-generative-consistency`](../views/rules.html#rule-state-generative-consistency) (`should`, `H6`, `A6`, `review`, `when: ai-generated`).
+- **Twelve existing rules covering AI-slop failures:** `state-dead-controls`, `state-semantic-structure`, `state-accessible-names`, `state-forms`, `shape-text-alternatives`, `color-contrast`, `depth-effects`, `state-empty`, `state-operational-states`, `state-focus-visible`, `state-keyboard`, and `space-silent-truncation`.
+- **Verification limits:** static checks (`dangling-aria-ref`, `aria-state-mismatch`, `placeholder-stub-text`, `placeholder-asset-url`, `decorative-control-mimic`, `tautological-alt`, `generic-aria-label`, `empty-hash-control`, `stub-click-handler`, `unfocusable-aria-control`, `nested-interactive`), live probes (`--live` — automatic interactions run only on sandboxed local HTML files), and multi-page UI audits (`foliopsy ui DIR` → `cross-view-nav-drift`) never prove factual accuracy of business metrics or human comprehension.
+
+## Research strategy and completeness methodology
+
+Foliopsy audits its rule inventory using a **four-stage, primitive-first methodology** verified by Lean 4 and pure-Python completeness checks, with zero external runtime dependencies:
+
+1. **Bottom-up primitive decomposition:** 13 irreducible material primitives defined in [graph/art_reference.yaml](../graph/art_reference.yaml) (`point`, `line`, `plane`, `shape`, `value`, `color`, `texture`, `space`, `depth`, `time`, `sound`, `typography`, `state`).
+2. **Eight orthogonal failure operators (`O1`–`O8`):** crossing 13 primitives × 8 operators yields a **104-cell matrix** (`O1-threshold-floor`, `O2-projection-collapse`, `O3-collision-occlusion`, `O4-scale-distortion`, `O5-grouping-hierarchy-inversion`, `O6-perturbation-instability`, `O7-biological-temporal-hazard`, `O8-control-loop-agency`). Every cell is explicitly `covered`, `vacuous`, or `tier3_excluded` — zero cells may be omitted.
+3. **Historical lineage crosswalk & admission gates:** 25 lineages in `graph/art_reference.yaml` map each concept to one of five honest dispositions (`adopted_rule`, `auditor_defense`, `narrow_review`, `generator_preset`, `tier3_excluded_or_diagnostic`) through the 7 Admission Gates above.
+4. **Machine-checked verification & open IR exports:** Lean 4 (`Foliopsy.lean` + `EpistemicKernel.lean`) checks parameter-free structural invariants; `foliopsy ontology --completeness` audits the 13 × 8 matrix and lineage crosswalk in pure Python; `tools/build.py --strict` publishes the single canonical [views/ontology.on2](../views/ontology.on2) archive (`ontology`, `graph`, `completeness`). Emit flat JSON or canonical `ontopsy-ir/0.1` JSON on demand via `foliopsy ontology --format json|ontopsy-ir`.
+
+**Known open boundary:** this proves structural completeness relative to the 13 primitives × 8 operators × 25 lineages. It does not certify empirical human comprehension, cover unmodeled future hardware modalities until added, or replace independent user testing (Proof Ceiling D).
 
 ## Live classification and audit
 

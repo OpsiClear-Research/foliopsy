@@ -2502,7 +2502,7 @@ def reference_pages(page):
             const_tabs.get_by_role("tab", name="Ontology map", exact=True).press("Enter")
             omap = page.locator("#o-map")
             expect(omap).to_be_visible()
-            expect(omap.locator('a[href="ontology.json"]')).to_be_visible()
+            expect(omap.locator('a[href="ontology.on2"]')).to_be_visible()
             expect(omap.locator('a[href="ontology.ontopsy"]')).to_have_count(0)
             expect(omap.locator('a[href="ontology.ontopsy.json"]')).to_have_count(0)
             expect(omap.locator('a[href="ontology-ir.json"]')).to_have_count(0)

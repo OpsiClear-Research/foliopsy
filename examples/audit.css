@@ -91,6 +91,9 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 .audit-link { padding-inline: 0; }
 .preview-btn[aria-pressed="true"] { background: var(--site-ink); color: var(--site-paper); }
 .preview-btn[aria-disabled="true"] { color: var(--site-muted); cursor: default; text-decoration: none; }
+.preview-btn:not([aria-disabled="true"]):is(:hover, :active) { text-decoration: none; }
+.preview-btn:not([aria-disabled="true"], [aria-pressed="true"]):hover { background: var(--site-hairline); }
+.preview-btn:not([aria-disabled="true"]):active { background: var(--site-press); color: var(--site-paper); }
 #abductive-summary {
   margin-top: var(--site-space-6);
   border-top: var(--site-line) solid var(--site-hairline);
@@ -225,19 +228,7 @@ main p > a {
   padding: var(--site-space-3) var(--site-space-4);
   margin: calc(-1 * var(--site-space-3)) calc(-1 * var(--site-space-4));
 }
-.command { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-3); margin-bottom: var(--site-space-6); }
-/* A script adds the button. Keep its place until then. */
-.command .site-action[hidden] { display: inline-flex !important; visibility: hidden; }
-.command h3 { order: -2; display: flex; align-items: center; min-height: var(--site-target); margin-inline-end: auto; }
-.command span { order: -1; }
-.command pre {
-  order: 1;
-  width: 100%;
-  padding: var(--site-space-4);
-  border-radius: var(--site-radius);
-  background: var(--site-tint);
-  white-space: pre-wrap;
-}
+.command { margin-bottom: var(--site-space-6); }
 .command .keep { white-space: nowrap; }
 
 /* Without room for both pictures, the close-up is enough: Up and Down take it from one place to the next. The whole
@@ -273,7 +264,6 @@ main p > a {
   #abductive-summary summary::after { transition: none; }
 }
 @media (forced-colors: active) {
-  .command pre { outline: var(--site-line) solid CanvasText; }
   /* A border is never transparent here, so keep it clear of the line below. */
   .choice label { margin-bottom: 0; border-bottom-color: Canvas; }
   .choice label:has(:checked) { border-bottom-color: CanvasText; }
@@ -285,5 +275,5 @@ main p > a {
   .sheet, .swatch { forced-color-adjust: none; }
 }
 @media print {
-  .tool, .preview, .command button { display: none; }
+  .tool, .preview { display: none; }
 }
