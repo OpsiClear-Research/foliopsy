@@ -23,27 +23,30 @@ main li:target {
   main :is(.topic, .case, .goal ul, .look > div, li, figure, .reference, .reference h2, .lean span):target:focus-visible { outline: none; }
 }
 
-/* The page title shares its columns with the first section. */
-.intro, .topic, .band {
+.intro {
+  display: grid;
+  gap: var(--site-space-3);
+  padding-block: var(--site-space-10) var(--site-space-8);
+}
+.intro .site-lead { max-width: 58ch; }
+.topic, .band {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: start;
   gap: var(--column-gap);
 }
-.intro { align-items: baseline; padding-block: var(--site-space-12) var(--site-space-10); }
 /* A topic is a few words. Its rules need the room. */
-.topic, .intro:has(+ .topic) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.topic { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 .intro:has(+ .topic) {
-  padding-block: var(--site-space-12) var(--site-space-12);
-  margin-bottom: var(--site-space-12);
+  padding-block: var(--site-space-10) var(--site-space-10);
+  margin-bottom: var(--site-space-10);
   border-bottom: var(--site-line) solid var(--site-hairline);
 }
 
 /* One click from the top of Rules to a topic or the audit of a claimed look. */
 .intro-body .intro-links { margin-top: var(--site-space-5); }
-.jump-links { margin-top: var(--site-space-7); }
-.claims { margin-top: var(--site-space-5); }
-.intro:has(+ .case) .claims { margin-top: var(--site-space-3); }
+.jump-links { margin-top: var(--site-space-6); }
+.claims { margin-top: var(--site-space-4); }
 :is(.claims, .jump-links) ul { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-2); margin-inline: calc(-1 * var(--site-space-3)); }
 :is(.claims, .jump-links) a { justify-content: center; padding-inline: var(--site-space-3); font-weight: 400; text-underline-offset: .3em; }
 .sub-nav {
@@ -220,16 +223,16 @@ main footer {
 
 /* On a tablet two columns leave the names of rules too little room. */
 @media (max-width: 1020px) {
-  .topic, .intro:has(+ .topic) { grid-template-columns: minmax(0, 1fr); row-gap: var(--site-space-5); }
+  .topic { grid-template-columns: minmax(0, 1fr); row-gap: var(--site-space-5); }
 }
 @media screen and (width > 1020px) and (min-height: 32rem) {
   .topic > header { position: sticky; top: var(--site-space-6); }
 }
 @media (max-width: 760px) {
   main { --section-space: var(--site-space-16); --column-gap: var(--site-space-5); }
-  .intro, .band { grid-template-columns: minmax(0, 1fr); }
-  .intro { row-gap: var(--site-space-2); padding-block: var(--site-space-7); }
-  .intro:has(+ .topic) { padding-block: var(--site-space-8); margin-bottom: var(--site-space-8); }
+  .band { grid-template-columns: minmax(0, 1fr); }
+  .intro { gap: var(--site-space-2); padding-block: var(--site-space-7); }
+  .intro:has(+ .topic) { padding-block: var(--site-space-7); margin-bottom: var(--site-space-8); }
   .case { padding-top: var(--site-space-2); }
   .case:not([hidden]) ~ .case:not([hidden]) { margin-top: var(--site-space-12); padding-top: var(--site-space-8); }
   .band { grid-template-rows: auto; }

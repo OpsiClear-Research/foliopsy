@@ -10,23 +10,10 @@ html { scroll-padding-block: var(--site-space-2); }
   gap: var(--site-space-16);
 }
 .split > * { min-width: 0; }
-.start { padding-block: var(--site-space-6) var(--site-space-12); row-gap: var(--site-space-8); }
+.start { padding-block: var(--site-space-6) var(--site-space-12); }
 /* Level with the choice beside it, and still there when that panel changes height. */
 .start > div { padding-block-start: clamp(var(--site-space-3), 2.5vw, var(--site-space-7)); }
 .start > div > * + * { margin-top: var(--site-space-5); }
-.audit-steps {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--site-space-6);
-  margin: 0;
-  padding-block-start: var(--site-space-6);
-  padding-inline-start: 0;
-  list-style: none;
-  border-top: var(--site-line) solid var(--site-hairline);
-}
-.audit-steps li { display: grid; align-content: start; gap: var(--site-space-1); }
-.step-tag { color: var(--site-muted); }
 main > section:not(.start) { border-top: var(--site-line) solid var(--site-hairline); padding-block: var(--site-space-12) var(--site-space-14); }
 #full-audit { padding-top: var(--site-space-12); }
 
@@ -269,7 +256,6 @@ main p > a {
   .split { grid-template-columns: minmax(0, 1fr); gap: var(--site-space-6); }
   .start { padding-block: var(--site-space-4) var(--site-space-10); }
   .start > div > * + * { margin-top: var(--site-space-3); }
-  .audit-steps { grid-template-columns: minmax(0, 1fr); gap: var(--site-space-3); padding-block-start: var(--site-space-4); }
   main > section:not(.start) { padding-block: var(--site-space-8) var(--site-space-10); }
   #full-audit { padding-top: var(--site-space-8); }
   #findings li { grid-template-columns: 5.5rem minmax(0, 1fr); }

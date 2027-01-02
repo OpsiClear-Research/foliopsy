@@ -1071,7 +1071,7 @@ def _tbox_svg(ont_data):
 </svg>
 </div>
 <div class="ont-bar interactive">
-<span id="ont-bar-text" class="ont-bar-text" role="status" aria-live="polite">Select any class box above to highlight its relations, then filter the tables below (Esc clears).</span>
+<span id="ont-bar-text" class="ont-bar-text" role="status" aria-live="polite">Select a class to highlight its relations (Esc clears).</span>
 <div class="ont-bar-actions" id="ont-bar-actions" hidden>
 <button type="button" id="ont-filter-btn" class="site-action" disabled>Filter tables</button>
 <button type="button" id="ont-clear-btn" class="site-action" disabled>Clear</button>
@@ -1253,7 +1253,7 @@ def _ontology_sections(ont_data):
 </details>
 <section class="const-section" aria-labelledby="o-map">
 <h2 id="o-map">Formal ontology map</h2>
-<p>Deterministic build-time view of all {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>. No external libraries or layout jitter; full text tables follow below.</p>
+<p>All {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>.</p>
 <p class="site-kicker ont-exports-label">Machine-readable exports</p>
 <div class="intro-links"><a href="ontology.on2" download>Download ontology.on2</a><a href="ontology.json">ontology.json</a></div>
 <p class="site-note ont-exports-note"><code>ontology.on2</code> bundles the Ontopsy IR schema, asserted rulebook graph, and completeness atlas. Emit raw schema JSON with <code>foliopsy ontology --format ontopsy-ir</code>.</p>
